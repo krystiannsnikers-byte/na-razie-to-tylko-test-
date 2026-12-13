@@ -3,8 +3,10 @@ name: Build and publish BIKI Launcher
 on:
   workflow_dispatch:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+    paths:
+      - "*.zip"
 
 permissions:
   contents: write
@@ -24,8 +26,8 @@ jobs:
       - name: Extract launcher project
         shell: pwsh
         run: |
-          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter "biki-launcher*.zip" | Select-Object -First 1
-          if (-not $zip) { throw "Nie znaleziono pliku biki-launcher ZIP w repozytorium." }
+          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter "*.zip" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $zip) { throw "Nie znaleziono pliku ZIP z projektem BIKI w repozytorium." }
           $extract = Join-Path $env:RUNNER_TEMP "biki-source"
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath $extract -Force
           $package = Get-ChildItem -Path $extract -Filter "package.json" -Recurse | Select-Object -First 1
