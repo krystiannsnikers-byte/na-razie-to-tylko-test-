@@ -40,6 +40,8 @@ jobs:
           fi
           MOD_DIR="$(dirname "$MOD_BUILD")"
           echo "Znaleziono źródła moda: $MOD_DIR"
+          # Use a published stable Loom version; 1.7-SNAPSHOT is unavailable.
+          sed -i "s/1.7-SNAPSHOT/1.7.4/g" "$MOD_DIR/build.gradle"
           echo "dir=$MOD_DIR" >> "$GITHUB_OUTPUT"
       - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
