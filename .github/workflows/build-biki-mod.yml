@@ -23,21 +23,30 @@ jobs:
           gradle-version: '8.8'
       - name: Extract launcher source and locate BIKI MOD
         id: mod
+        shell: bash
         run: |
-          unzip -q Wyrzutnia biki (4).zip -d source
-          MOD_DIR="$(find source -type f -path '*/biki-mod/build.gradle' -print -quit | xargs -r dirname)"
+          set -euo pipefail
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\\n' | sort | tail -n 1)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Nie znaleziono ZIP-a launchera w repozytorium."
+            exit 1
+          fi
+          echo "Rozpakowuję: $ZIP_FILE"
+          mkdir -p source
+          unzip -q "$ZIP_FILE" -d source
+          MOD_DIR="$(find source -type f -name 'build.gradle' -path '*/biki-mod/*' -print -quit | xargs -r dirname)"
           if [ -z "$MOD_DIR" ]; then
-            echo "BIKI MOD source not found in the launcher source ZIP."
+            echo "W ZIP-ie nie znaleziono źródeł BIKI MOD (biki-mod/build.gradle)."
             exit 1
           fi
           echo "dir=$MOD_DIR" >> "$GITHUB_OUTPUT"
-      - name: Build Fabric mod
+      - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
       - name: Publish mod release asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: biki-mod-v0.3.2
-          name: BIKI MOD 0.3.2 (Fabric 1.21.1)
+          name: BIKI MOD 0.3.2
           target_commitish: ${{ github.sha }}
           files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           fail_on_unmatched_files: true
