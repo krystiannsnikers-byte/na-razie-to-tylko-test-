@@ -24,7 +24,7 @@ jobs:
       - name: Extract launcher source and locate BIKI MOD
         id: mod
         run: |
-          unzip -q BIKI-Launcher-0.2.0-Source.zip -d source
+          unzip -q Wyrzutnia biki (4).zip -d source
           MOD_DIR="$(find source -type f -path '*/biki-mod/build.gradle' -print -quit | xargs -r dirname)"
           if [ -z "$MOD_DIR" ]; then
             echo "BIKI MOD source not found in the launcher source ZIP."
