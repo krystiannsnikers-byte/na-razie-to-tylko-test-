@@ -58,8 +58,8 @@ jobs:
       - name: Publish mod release asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: biki-mod-v0.3.2
-          name: BIKI MOD 0.3.2 (Fabric 1.21.1)
+          tag_name: biki-mod-v0.3.3
+          name: BIKI MOD 0.3.3 (Fabric 1.21.1)
           target_commitish: ${{ github.sha }}
           files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           fail_on_unmatched_files: true
