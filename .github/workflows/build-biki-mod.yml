@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\\n' | sort -V | tail -n 1)"
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\n' | sort -V | tail -n 1)"
           if [ -z "$ZIP_FILE" ]; then
             echo "Nie znaleziono archiwum launchera."
             exit 1
