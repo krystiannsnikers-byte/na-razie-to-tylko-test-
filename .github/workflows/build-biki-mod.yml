@@ -73,11 +73,23 @@ jobs:
           mkdir -p "$(dirname "$TARGET")"
           cp "$GITHUB_WORKSPACE/mod-fixes/PlayerCache.java" "$TARGET"
           cp "$GITHUB_WORKSPACE/mod-fixes/BikiPerformance.java" "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
+          MIXIN="$MOD_DIR/src/main/java/gg/biki/mod/mixin/PlayerEntityMixin.java"
+          if [ -f "$MIXIN" ] && ! grep -q 'import gg.biki.mod.PlayerCache;' "$MIXIN"; then
+            sed -i '/import gg.biki.mod.BikiModClient;/a import gg.biki.mod.PlayerCache;' "$MIXIN"
+          fi
           test -s "$TARGET"
           test -s "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
       - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
+      - name: Save BIKI MOD JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-MOD-0.3.5-Fabric-1.21.1
+          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish mod release asset
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: biki-mod-v0.3.5
