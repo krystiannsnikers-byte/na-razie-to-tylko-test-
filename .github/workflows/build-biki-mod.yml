@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/build-biki-mod.yml"
       - "*.zip"
+      - "mod-fixes/**"
 permissions:
   contents: write
 jobs:
@@ -58,7 +59,7 @@ jobs:
           set -euo pipefail
           MOD_DIR="${{ steps.mod.outputs.dir }}"
           echo "=== PlayerCache.java ==="
-          find "$MOD_DIR/src/main/java" -name "PlayerCache.java" -exec cat {} ;
+          find "$MOD_DIR/src/main/java" -name "PlayerCache.java" -print
           echo "=== PlayerEntityMixin.java ==="
           sed -n '1,180p' "$MOD_DIR/src/main/java/"*/*/*/mixin/PlayerEntityMixin.java 2>/dev/null || find "$MOD_DIR/src/main/java" -name 'PlayerEntityMixin.java' -exec sed -n '1,180p' {} \;
           echo "=== PlayerCache declarations/usages ==="
