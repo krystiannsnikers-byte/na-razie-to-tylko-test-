@@ -120,53 +120,7 @@ jobs:
           }
           $props = Join-Path $modDir "gradle.properties"
           $p = Get-Content $props -Raw
-          $p = [regex]::Replace($p, '(?m)^mod_version=.*        shell: pwsh
-        run: |
-          Set-Location $env:BIKI_PROJECT_DIR
-          Write-Host "=== src/biki.tsx ==="
-          if (Test-Path "src/biki.tsx") { Get-Content "src/biki.tsx" | Select-Object -First 100 }
-          Write-Host "=== Wardrobe.tsx ==="
-          if (Test-Path "src/pages/Wardrobe.tsx") { Get-Content "src/pages/Wardrobe.tsx" | Select-Object -First 130 }
-          Write-Host "=== preload and biki API type declarations ==="
-          Get-ChildItem -Path . -Recurse -File -Include "*preload*.ts","*.d.ts" | Where-Object { $_.FullName -notmatch "node_modules|dist" } | ForEach-Object { Write-Host "--- $($_.FullName)"; Select-String -Path $_.FullName -Pattern "interface.*Biki|link\(|wardrobe|items:" -Context 2,3 }
-
-      - name: Install dependencies
-        shell: pwsh
-        run: |
-          Set-Location $env:BIKI_PROJECT_DIR
-          npm install
-
-      - name: Build Windows installer
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          Set-Location $env:BIKI_PROJECT_DIR
-          npm run dist
-          $installer = Get-ChildItem -Path "release" -Filter "*.exe" -Recurse | Select-Object -First 1
-          if (-not $installer) { throw "Build zakończył się bez instalatora EXE." }
-          Write-Host "Gotowy instalator: $($installer.FullName)"
-
-      - name: Save Windows installer artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-Launcher-0.6.7-Windows-x64
-          path: ${{ runner.temp }}/biki-source/**/release/*.exe
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish GitHub Release
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.6.7
-          name: BIKI Launcher 0.6.7
-          target_commitish: ${{ github.sha }}
-          files: ${{ runner.temp }}/biki-source/**/release/*.exe
-          fail_on_unmatched_files: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-, 'mod_version=0.3.5')
+          $p = $p -replace '(?m)^mod_version=[^\r\n]*', 'mod_version=0.3.5'
           Set-Content -Path $props -Value $p -NoNewline
           gradle -p $modDir build --no-daemon
           $jar = Join-Path $modDir "build/libs/biki-mod-fabric-1.21.1-0.3.5.jar"
@@ -175,31 +129,29 @@ jobs:
           New-Item -ItemType Directory -Force -Path $resources | Out-Null
           Copy-Item $jar (Join-Path $resources "biki-mod.jar") -Force
           @'
-          import json
+          import json, re
           from pathlib import Path
           p = Path("package.json")
           data = json.loads(p.read_text(encoding="utf-8"))
           build = data.setdefault("build", {})
-          extra = build.setdefault("extraResources", [])
-          extra = [x for x in extra if x.get("to") != "biki-mod.jar"]
+          extra = [x for x in build.setdefault("extraResources", []) if x.get("to") != "biki-mod.jar"]
           extra.append({"from": "resources/biki-mod.jar", "to": "biki-mod.jar"})
           build["extraResources"] = extra
-          p.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+          p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
           p = Path("electron/mods.ts")
           s = p.read_text(encoding="utf-8")
           s = s.replace("const version = '0.3.3';", "const version = '0.3.5';")
-          import re
           pattern = r"  const response = await fetch\(url, \{ headers: \{.*?  const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);\n"
           new = """  const bundledPath = app.isPackaged ? path.join(process.resourcesPath, 'biki-mod.jar') : path.join(app.getAppPath(), 'resources', 'biki-mod.jar');
-  let bytes: Buffer;
-  if (fs.existsSync(bundledPath)) {
-    bytes = fs.readFileSync(bundledPath);
-  } else {
-    const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.7', 'Accept': 'application/octet-stream' } });
-    if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
-    bytes = Buffer.from(await response.arrayBuffer());
-  }
-"""
+          let bytes: Buffer;
+          if (fs.existsSync(bundledPath)) {
+            bytes = fs.readFileSync(bundledPath);
+          } else {
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.7', 'Accept': 'application/octet-stream' } });
+            if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
+            bytes = Buffer.from(await response.arrayBuffer());
+          }
+          """
           s, count = re.subn(pattern, new, s, count=1, flags=re.S)
           if count != 1:
               raise SystemExit("Nie znaleziono bloku pobierania BIKI MOD w electron/mods.ts")
