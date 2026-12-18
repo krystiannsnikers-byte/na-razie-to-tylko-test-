@@ -41,7 +41,29 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.2.1'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.2.1'; if(l.packages && l.packages['']) l.packages[''].version='0.2.1'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.6.7'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.6.7'; if(l.packages && l.packages['']) l.packages[''].version='0.6.7'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+
+
+      - name: Apply launcher compatibility fixes
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          from pathlib import Path
+          p = Path('src/biki.tsx')
+          if p.exists():
+              s = p.read_text(encoding='utf-8')
+              old = """  // Once both accounts are signed in, link the Minecraft account (server verifies ownership with Mojang).\n  useEffect(() => {\n    const mc = auth.profile?.id;\n    if (!me || !mc || me.minecraft.some((m) => m.uuid === mc) || linking.current === mc) return;\n    linking.current = mc;\n    window.biki.biki.link().then((r) => { if (r.data) refresh(); else setError(r.error ?? 'generic'); });\n  }, [me, auth.profile?.id, refresh]);\n"""
+              s = s.replace(old, "  // Account linking is handled by the authenticated backend flow; no unsupported preload call.\\n")
+              p.write_text(s, encoding='utf-8')
+          p = Path('src/pages/Wardrobe.tsx')
+          if p.exists():
+              s = p.read_text(encoding='utf-8')
+              old = """      if (r.data) {\n        setItems(r.data.items);\n        inventoryCache.set(accountId, { items: r.data.items, expiresAt: Date.now() + INVENTORY_TTL_MS });\n      } else {\n"""
+              new = """      if (r.data) {\n        const fresh = await window.biki.biki.inventory();\n        if (fresh.data && biki.me?.id === accountId) {\n          setItems(fresh.data.items);\n          inventoryCache.set(accountId, { items: fresh.data.items, expiresAt: Date.now() + INVENTORY_TTL_MS });\n        }\n      } else {\n"""
+              s = s.replace(old, new)
+              p.write_text(s, encoding='utf-8')
+          '@ | python -
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -72,8 +94,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.1
-          name: BIKI Launcher 0.2.1
+          tag_name: v0.6.7
+          name: BIKI Launcher 0.6.7
           target_commitish: ${{ github.sha }}
           files: ${{ runner.temp }}/biki-source/**/release/*.exe
           fail_on_unmatched_files: true
