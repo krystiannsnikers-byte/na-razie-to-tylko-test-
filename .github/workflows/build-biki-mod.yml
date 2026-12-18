@@ -63,6 +63,15 @@ jobs:
           sed -n '1,180p' "$MOD_DIR/src/main/java/"*/*/*/mixin/PlayerEntityMixin.java 2>/dev/null || find "$MOD_DIR/src/main/java" -name 'PlayerEntityMixin.java' -exec sed -n '1,180p' {} \;
           echo "=== PlayerCache declarations/usages ==="
           grep -R -n -E 'class PlayerCache|record PlayerCache|interface PlayerCache|PlayerCache|players\.' "$MOD_DIR/src/main/java" || true
+      - name: Restore missing PlayerCache type
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
+          TARGET="$MOD_DIR/src/main/java/gg/biki/mod/PlayerCache.java"
+          mkdir -p "$(dirname "$TARGET")"
+          cp "$GITHUB_WORKSPACE/mod-fixes/PlayerCache.java" "$TARGET"
+          test -s "$TARGET"
       - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
       - name: Publish mod release asset
