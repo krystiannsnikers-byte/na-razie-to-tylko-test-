@@ -34,13 +34,12 @@ jobs:
           unzip -q "./$ZIP_FILE" -d source
           MOD_BUILD="$(find source -type f -path '*/biki-mod/build.gradle' -print -quit)"
           if [ -z "$MOD_BUILD" ]; then
-            echo "Nie znaleziono biki-mod/build.gradle. Zawartość source:"
-            find source -maxdepth 5 -type f -name 'build.gradle' -print
+            echo "Nie znaleziono biki-mod/build.gradle."
+            find source -maxdepth 6 -type f -name 'build.gradle' -print
             exit 1
           fi
           MOD_DIR="$(dirname "$MOD_BUILD")"
           echo "Znaleziono źródła moda: $MOD_DIR"
-          # Use a published stable Loom version; 1.7-SNAPSHOT is unavailable.
           sed -i "s/1.7-SNAPSHOT/1.7.4/g" "$MOD_DIR/build.gradle"
           cat > "$MOD_DIR/settings.gradle" <<'EOF'
           pluginManagement {
@@ -53,13 +52,22 @@ jobs:
           rootProject.name = 'biki-mod-fabric-1.21.1'
           EOF
           echo "dir=$MOD_DIR" >> "$GITHUB_OUTPUT"
+      - name: Inspect PlayerCache source before compile
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
+          echo "=== PlayerEntityMixin.java ==="
+          sed -n '1,180p' "$MOD_DIR/src/main/java/"*/*/*/mixin/PlayerEntityMixin.java 2>/dev/null || find "$MOD_DIR/src/main/java" -name 'PlayerEntityMixin.java' -exec sed -n '1,180p' {} \;
+          echo "=== PlayerCache declarations/usages ==="
+          grep -R -n -E 'class PlayerCache|record PlayerCache|interface PlayerCache|PlayerCache|players\.' "$MOD_DIR/src/main/java" || true
       - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
       - name: Publish mod release asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: biki-mod-v0.3.3
-          name: BIKI MOD 0.3.3 (Fabric 1.21.1)
+          tag_name: biki-mod-v0.3.4
+          name: BIKI MOD 0.3.4 (Fabric 1.21.1)
           target_commitish: ${{ github.sha }}
           files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           fail_on_unmatched_files: true
