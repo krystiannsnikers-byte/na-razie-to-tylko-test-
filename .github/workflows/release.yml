@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - "*.zip"
+      - "launcher-ui-overrides.css"
+      - "launcher-logo.svg"
 
 permissions:
   contents: write
@@ -63,6 +65,27 @@ jobs:
               new = """      if (r.data) {\n        const fresh = await window.biki.biki.inventory();\n        if (fresh.data && biki.me?.id === accountId) {\n          setItems(fresh.data.items);\n          inventoryCache.set(accountId, { items: fresh.data.items, expiresAt: Date.now() + INVENTORY_TTL_MS });\n        }\n      } else {\n"""
               s = s.replace(old, new)
               p.write_text(s, encoding='utf-8')
+          '@ | python -
+
+
+      - name: Apply redesigned BIKI interface and new logo
+        shell: pwsh
+        run: |
+          $override = Join-Path $env:GITHUB_WORKSPACE "launcher-ui-overrides.css"
+          $logo = Join-Path $env:GITHUB_WORKSPACE "launcher-logo.svg"
+          if (-not (Test-Path $override) -or -not (Test-Path $logo)) { throw "Brak plików nowego UI lub logo BIKI." }
+          Copy-Item $logo (Join-Path $env:BIKI_PROJECT_DIR "src/assets/logo.svg") -Force
+          Copy-Item $logo (Join-Path $env:BIKI_PROJECT_DIR "public/logo.svg") -Force
+          Add-Content -Path (Join-Path $env:BIKI_PROJECT_DIR "src/styles.css") -Value (Get-Content $override -Raw)
+          @'
+          from pathlib import Path
+          root = Path('.')
+          for name in ['src/components/Sidebar.tsx','src/components/AuthGate.tsx','src/components/LaunchOverlay.tsx']:
+              p=root/name
+              if p.exists(): p.write_text(p.read_text(encoding='utf-8').replace("../assets/logo.png","../assets/logo.svg"),encoding='utf-8')
+          for name in ['src/pages/Accounts.tsx','index.html','src/styles.css']:
+              p=root/name
+              if p.exists(): p.write_text(p.read_text(encoding='utf-8').replace('/logo.png','/logo.svg'),encoding='utf-8')
           '@ | python -
 
       - name: Inspect launcher TypeScript integration
