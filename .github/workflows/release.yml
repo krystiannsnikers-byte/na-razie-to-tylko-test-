@@ -37,11 +37,11 @@ jobs:
           "BIKI_PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "Projekt: $project"
 
-      - name: Configure GitHub Releases destination
+      - name: Set launcher version
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.build=p.build||{}; p.build.publish=[{provider:'github',owner:'krystiannsnikers-byte',repo:'na-razie-to-tylko-test-',releaseType:'release'}]; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.2.1'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.2.1'; if(l.packages && l.packages['']) l.packages[''].version='0.2.1'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
       - name: Install dependencies
         shell: pwsh
@@ -49,10 +49,22 @@ jobs:
           Set-Location $env:BIKI_PROJECT_DIR
           npm install
 
-      - name: Build and publish Windows installer
+      - name: Build Windows installer
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          npm run release
+          npm run dist
+          $installer = Get-ChildItem -Path "release" -Filter "*.exe" -Recurse | Select-Object -First 1
+          if (-not $installer) { throw "Build zakończył się bez instalatora EXE." }
+          Write-Host "Gotowy instalator: $($installer.FullName)"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.1
+          name: BIKI Launcher 0.2.1
+          target_commitish: ${{ github.sha }}
+          files: ${{ runner.temp }}/biki-source/**/release/*.exe
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
