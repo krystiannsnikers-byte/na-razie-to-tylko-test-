@@ -72,7 +72,9 @@ jobs:
           TARGET="$MOD_DIR/src/main/java/gg/biki/mod/PlayerCache.java"
           mkdir -p "$(dirname "$TARGET")"
           cp "$GITHUB_WORKSPACE/mod-fixes/PlayerCache.java" "$TARGET"
+          cp "$GITHUB_WORKSPACE/mod-fixes/BikiPerformance.java" "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
           test -s "$TARGET"
+          test -s "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
       - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
       - name: Publish mod release asset
