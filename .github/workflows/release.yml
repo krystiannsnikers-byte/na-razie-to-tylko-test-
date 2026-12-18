@@ -43,6 +43,17 @@ jobs:
           Set-Location $env:BIKI_PROJECT_DIR
           node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.2.1'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.2.1'; if(l.packages && l.packages['']) l.packages[''].version='0.2.1'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
+      - name: Inspect launcher TypeScript integration
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          Write-Host "=== src/biki.tsx ==="
+          if (Test-Path "src/biki.tsx") { Get-Content "src/biki.tsx" | Select-Object -First 100 }
+          Write-Host "=== Wardrobe.tsx ==="
+          if (Test-Path "src/pages/Wardrobe.tsx") { Get-Content "src/pages/Wardrobe.tsx" | Select-Object -First 130 }
+          Write-Host "=== preload and biki API type declarations ==="
+          Get-ChildItem -Path . -Recurse -File -Include "*preload*.ts","*.d.ts" | Where-Object { $_.FullName -notmatch "node_modules|dist" } | ForEach-Object { Write-Host "--- $($_.FullName)"; Select-String -Path $_.FullName -Pattern "interface.*Biki|link\(|wardrobe|items:" -Context 2,3 }
+
       - name: Install dependencies
         shell: pwsh
         run: |
