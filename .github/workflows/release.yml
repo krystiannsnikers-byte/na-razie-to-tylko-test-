@@ -188,10 +188,8 @@ jobs:
           p = Path("electron/mods.ts")
           s = p.read_text(encoding="utf-8")
           s = s.replace("const version = '0.3.3';", "const version = '0.3.5';")
-          old = """  const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.6', 'Accept': 'application/octet-stream' } });
-  if (!response.ok) throw new Error('BIKI MOD release not ready');
-  const bytes = Buffer.from(await response.arrayBuffer());
-"""
+          import re
+          pattern = r"  const response = await fetch\\(url, \\{ headers: \\{.*?  const bytes = Buffer\\.from\\(await response\\.arrayBuffer\\(\\)\\);\\n"
           new = """  const bundledPath = app.isPackaged ? path.join(process.resourcesPath, 'biki-mod.jar') : path.join(app.getAppPath(), 'resources', 'biki-mod.jar');
   let bytes: Buffer;
   if (fs.existsSync(bundledPath)) {
@@ -202,9 +200,9 @@ jobs:
     bytes = Buffer.from(await response.arrayBuffer());
   }
 """
-          if old not in s:
-              raise SystemExit("Nie znaleziono oczekiwanego bloku pobierania moda w electron/mods.ts")
-          s = s.replace(old, new)
+          s, count = re.subn(pattern, new, s, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit("Nie znaleziono bloku pobierania BIKI MOD w electron/mods.ts")
           p.write_text(s, encoding="utf-8")
           '@ | python -
           Write-Host "BIKI MOD 0.3.5 dołączony do instalatora Biki Launcher."
