@@ -10,8 +10,6 @@ on:
       - "*.zip"
       - "launcher-ui-overrides.css"
       - "launcher-logo.svg"
-      - "launcher-ui-overrides.css"
-      - "launcher-logo.svg"
 
 permissions:
   contents: write
@@ -118,7 +116,16 @@ jobs:
           if (-not $installer) { throw "Build zakończył się bez instalatora EXE." }
           Write-Host "Gotowy instalator: $($installer.FullName)"
 
+      - name: Save Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-Launcher-0.6.7-Windows-x64
+          path: ${{ runner.temp }}/biki-source/**/release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish GitHub Release
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.6.7
