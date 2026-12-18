@@ -33,3 +33,6 @@ main{padding-top:42px!important;padding-bottom:112px!important;min-width:0}
 .sidebar .brand img,.account-head-mark img,#boot-splash img{object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 .sidebar .brand img{filter:drop-shadow(0 4px 14px rgba(161,106,255,.3))}
 #boot-splash img{width:104px;height:104px;filter:drop-shadow(0 0 22px rgba(156,91,255,.38))}
+
+/* BIKI identity refresh: transparent logo without a badge */
+.sidebar .brand img,.account-head-mark img,#boot-splash img{object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}.sidebar .brand img{filter:drop-shadow(0 4px 14px rgba(161,106,255,.3))}#boot-splash img{width:104px;height:104px;filter:drop-shadow(0 0 22px rgba(156,91,255,.38))}
