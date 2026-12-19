@@ -517,7 +517,7 @@ jobs:
               raise SystemExit("Nie znaleziono starego przełącznika aktualizacji w panelu DEV.")
           s = s.replace(old_dev, "          <div className=\"chips\">", 1)
           settings.write_text(s, encoding="utf-8")
-          print("OK: ręczne sprawdzanie aktualizacji widoczne w pasku; auto-check w zwykłych ustawieniach.")
+          print("OK: visible manual update check and regular auto-update setting.")
           '@ | python -
 
       - name: Inspect BIKI UI structure for redesign
