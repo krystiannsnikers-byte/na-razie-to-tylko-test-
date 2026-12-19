@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.6'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.6'; if(l.packages && l.packages['']) l.packages[''].version='0.8.6'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.7'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.7'; if(l.packages && l.packages['']) l.packages[''].version='0.8.7'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -699,7 +699,7 @@ jobs:
             const [error, setError] = useState('');
             const [page, setPage] = useState(0);
 
-            const refreshInstalled = useCallback(async (targetKind: Kind = 'mod') => {
+            const refreshInstalled = useCallback(async () => {
               try {
                 const r = unwrap(await api().list(pid));
                 setInstalled(Array.isArray(r) ? r : (r?.mods ?? []));
@@ -769,7 +769,7 @@ jobs:
               <div className="mods-discovery-tabs">
                 <button className={tab === 'popular' ? 'active' : ''} onClick={() => { setTab('popular'); void load('', 0, 'downloads'); }}>Popularne mody</button>
                 <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka modów</button>
-                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setKind('mod'); setTab('installed'); void refreshInstalled('mod'); }}>Zainstalowane ({installed.length})</button>
+                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setKind('mod'); setTab('installed'); void refreshInstalled(); }}>Zainstalowane ({installed.length})</button>
               </div>
               {tab === 'search' && <form className="mods-search" onSubmit={(e) => { e.preventDefault(); void load(query, 0, 'relevance'); }}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Wpisz nazwę moda, np. Sodium, minimapa…" /><button className="btn primary" type="submit" disabled={loading}>Szukaj</button></form>}
               {message && <p className="biki-mod-install-message" role="status">{message}</p>}
@@ -839,7 +839,7 @@ jobs:
 
             const refreshInstalled = useCallback(async () => {
               try {
-                const rows = unwrap(await api().list(pid, targetKind));
+                const rows = unwrap(await api().list(pid, 'mod'));
                 setInstalled(Array.isArray(rows) ? rows : Array.isArray(rows?.mods) ? rows.mods : []);
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Nie udało się odczytać folderu mods.');
@@ -858,7 +858,7 @@ jobs:
               } finally { setLoading(false); }
             }, [mc, loader, kind]);
 
-            useEffect(() => { void refreshInstalled(tab === 'installed' ? 'mod' : kind); }, [tab, kind, refreshInstalled]);
+            useEffect(() => { void refreshInstalled(); }, [refreshInstalled]);
             useEffect(() => { if (tab === 'search') void load(query, 0); }, [tab, kind, mc, loader]);
 
             const installedIds = useMemo(() => new Set(installed.flatMap((m) => [m.id, m.file].filter(Boolean))), [installed]);
@@ -871,7 +871,7 @@ jobs:
                 const result = unwrap(await api().install(pid, mc, loader, item.id, kind, 'modrinth'));
                 const titles = Array.isArray(result?.titles) ? result.titles : [];
                 setMessage('Pobrano i zainstalowano: ' + (titles.length ? titles.join(', ') : item.title));
-                await refreshInstalled(kind);
+                await refreshInstalled();
               } catch (e) {
                 setMessage('');
                 setError(e instanceof Error ? e.message : 'Nie udało się pobrać moda. Sprawdź połączenie i zgodność wersji.');
@@ -883,7 +883,7 @@ jobs:
               setBusy(true); setError('');
               try {
                 unwrap(await api().toggle(pid, item.file, !item.enabled, 'mod'));
-                await refreshInstalled('mod');
+                await refreshInstalled();
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Nie udało się włączyć lub wyłączyć moda.');
               } finally { setBusy(false); }
