@@ -1009,7 +1009,7 @@ jobs:
               if ($name -eq "electron/mods.ts") {
                 $lines | Select-String -Pattern "export (async )?function|installBiki|installMod|listMods|setEnabled|removeMod|kindDir|function list" -Context 2,5
               } else {
-                $lines | Select-String -Pattern "ipcMain|ipcRenderer|contextBridge|exposeInMainWorld|mods:|mods\\.|interface Window|interface Biki|type Biki|invoke\\(" -Context 2,5
+                $lines | Select-String -SimpleMatch -Pattern @("ipcMain","ipcRenderer","contextBridge","exposeInMainWorld","mods:","mods.","interface Window","interface Biki","type Biki","invoke(") -Context 2,5
               }
             } else { Write-Host "MISSING: $name" }
           }
