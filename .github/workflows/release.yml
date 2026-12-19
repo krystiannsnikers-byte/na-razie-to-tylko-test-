@@ -379,6 +379,7 @@ jobs:
       - name: Apply redesigned BIKI interface and new logo
         shell: pwsh
         run: |
+          Set-Location $env:BIKI_PROJECT_DIR
           $logo = Join-Path $env:GITHUB_WORKSPACE "launcher-logo.svg"
           if (-not (Test-Path $logo)) { throw "Brak logo BIKI." }
           Copy-Item $logo (Join-Path $env:BIKI_PROJECT_DIR "src/assets/logo.svg") -Force
