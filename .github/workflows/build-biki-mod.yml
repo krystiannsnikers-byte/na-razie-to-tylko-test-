@@ -94,6 +94,21 @@ jobs:
           fi
           test -s "$TARGET"
           test -s "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
+      - name: Audit all BIKI MOD features before packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_DIR="source/biki-launcher/biki-mod"
+          echo "=== ALL JAVA SOURCES ==="
+          while IFS= read -r file; do
+            echo "===== $file ====="
+            sed -n '1,260p' "$file"
+          done < <(find "$MOD_DIR/src/main/java" -type f -name '*.java' | sort)
+          echo "=== RESOURCE AND MIXIN CONFIG ==="
+          while IFS= read -r file; do
+            echo "===== $file ====="
+            sed -n '1,220p' "$file"
+          done < <(find "$MOD_DIR/src/main/resources" -type f \( -name '*.json' -o -name '*.properties' \) | sort)
       - name: Set real BIKI MOD version to 0.3.5
         shell: bash
         run: |
