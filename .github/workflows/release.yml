@@ -699,7 +699,7 @@ jobs:
             const [error, setError] = useState('');
             const [page, setPage] = useState(0);
 
-            const refreshInstalled = useCallback(async () => {
+            const refreshInstalled = useCallback(async (targetKind: Kind = 'mod') => {
               try {
                 const r = unwrap(await api().list(pid));
                 setInstalled(Array.isArray(r) ? r : (r?.mods ?? []));
@@ -769,7 +769,7 @@ jobs:
               <div className="mods-discovery-tabs">
                 <button className={tab === 'popular' ? 'active' : ''} onClick={() => { setTab('popular'); void load('', 0, 'downloads'); }}>Popularne mody</button>
                 <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka modów</button>
-                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setTab('installed'); void refreshInstalled(); }}>Zainstalowane ({installed.length})</button>
+                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setKind('mod'); setTab('installed'); void refreshInstalled('mod'); }}>Zainstalowane ({installed.length})</button>
               </div>
               {tab === 'search' && <form className="mods-search" onSubmit={(e) => { e.preventDefault(); void load(query, 0, 'relevance'); }}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Wpisz nazwę moda, np. Sodium, minimapa…" /><button className="btn primary" type="submit" disabled={loading}>Szukaj</button></form>}
               {message && <p className="biki-mod-install-message" role="status">{message}</p>}
@@ -839,7 +839,7 @@ jobs:
 
             const refreshInstalled = useCallback(async () => {
               try {
-                const rows = unwrap(await api().list(pid, 'mod'));
+                const rows = unwrap(await api().list(pid, targetKind));
                 setInstalled(Array.isArray(rows) ? rows : Array.isArray(rows?.mods) ? rows.mods : []);
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Nie udało się odczytać folderu mods.');
@@ -858,7 +858,7 @@ jobs:
               } finally { setLoading(false); }
             }, [mc, loader, kind]);
 
-            useEffect(() => { void refreshInstalled(); }, [refreshInstalled]);
+            useEffect(() => { void refreshInstalled(tab === 'installed' ? 'mod' : kind); }, [tab, kind, refreshInstalled]);
             useEffect(() => { if (tab === 'search') void load(query, 0); }, [tab, kind, mc, loader]);
 
             const installedIds = useMemo(() => new Set(installed.flatMap((m) => [m.id, m.file].filter(Boolean))), [installed]);
@@ -871,7 +871,7 @@ jobs:
                 const result = unwrap(await api().install(pid, mc, loader, item.id, kind, 'modrinth'));
                 const titles = Array.isArray(result?.titles) ? result.titles : [];
                 setMessage('Pobrano i zainstalowano: ' + (titles.length ? titles.join(', ') : item.title));
-                await refreshInstalled();
+                await refreshInstalled(kind);
               } catch (e) {
                 setMessage('');
                 setError(e instanceof Error ? e.message : 'Nie udało się pobrać moda. Sprawdź połączenie i zgodność wersji.');
@@ -883,7 +883,7 @@ jobs:
               setBusy(true); setError('');
               try {
                 unwrap(await api().toggle(pid, item.file, !item.enabled, 'mod'));
-                await refreshInstalled();
+                await refreshInstalled('mod');
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Nie udało się włączyć lub wyłączyć moda.');
               } finally { setBusy(false); }
@@ -895,7 +895,7 @@ jobs:
               try {
                 unwrap(await api().remove(pid, item.file, 'mod'));
                 setMessage('Usunięto: ' + item.name);
-                await refreshInstalled();
+                await refreshInstalled('mod');
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Nie udało się usunąć pliku moda.');
               } finally { setBusy(false); }
@@ -909,7 +909,7 @@ jobs:
                 const result = unwrap(await api().installBiki(pid, mc, loader));
                 if (!result?.supported) throw new Error('BIKI MOD wymaga Fabric 1.21 lub 1.21.1.');
                 setBikiMessage(result.installed ? 'BIKI MOD zainstalowany / naprawiony: ' + result.file : 'BIKI MOD jest aktualny: ' + result.file);
-                await refreshInstalled();
+                await refreshInstalled('mod');
               } catch (e) {
                 setBikiMessage('');
                 setBikiError(e instanceof Error ? e.message : 'Nie udało się pobrać lub zaktualizować BIKI MOD.');
@@ -1071,13 +1071,15 @@ jobs:
           print("OK: startup screen contents visible; stable BIKI logo pulse replaces spinning text.")
           '@ | python -
 
-      - name: Download successfully compiled BIKI MOD 0.3.8
+      - name: Download successfully compiled BIKI MOD 0.4.0
         uses: dawidd6/action-download-artifact@v6
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           repo: ${{ github.repository }}
-          run_id: 50527900412
-          name: BIKI-MOD-0.3.8-Fabric-1.21-1.21.1
+          workflow: build-biki-mod.yml
+          branch: main
+          workflow_conclusion: success
+          name: BIKI-MOD-0.4.0-Fabric-1.21-1.21.1
           path: ${{ runner.temp }}/biki-mod-artifact
 
       - name: Bundle BIKI MOD into the launcher
@@ -1085,7 +1087,7 @@ jobs:
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
           $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
-          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.8 w artefakcie." }
+          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.4.0 w artefakcie." }
           @'
           import json, sys, zipfile
           jar = zipfile.ZipFile(sys.argv[1])
@@ -1119,7 +1121,7 @@ jobs:
               raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
           modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
           source = modfile.read_text(encoding="utf-8")
-          source = source.replace("const version = '0.3.3';", "const version = '0.3.8';")
+          source = source.replace("const version = '0.3.3';", "const version = '0.4.0';")
           pattern = r"const response = await fetch\(url,\s*\{[\s\S]*?const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);"
           replacement = """const bundledPath = app.isPackaged
             ? path.join(process.resourcesPath, 'biki-mod.jar')
@@ -1166,10 +1168,10 @@ jobs:
           line_end = source.find("\n", for_at)
           source = source[:line_start] + new_write + source[line_end:]
           modfile.write_text(source, encoding="utf-8")
-          print("BIKI MOD 0.3.8 bundled, verified and configured to force-refresh: " + str(modfile))
+          print("BIKI MOD 0.4.0 bundled, verified and configured to force-refresh: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD 0.3.8 dołączony do BIKI Launcher 0.7.9."
+          Write-Host "BIKI MOD 0.4.0 dołączony do BIKI Launcher 0.7.9."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
