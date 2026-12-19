@@ -405,117 +405,13 @@ jobs:
           MOD_DIR="${{ steps.mod.outputs.dir }}"
           JAR="$(find "$MOD_DIR/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*sources*' | head -n 1)"
           test -n "$JAR"
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiModClient.class
-      - name: Save BIKI MOD JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.9
-          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHubScreen.class
-      - name: Save BIKI MOD JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.9
-          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHud.class
-      - name: Save BIKI MOD JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.9
-          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
-          jar tf "$JAR" | grep -q '^gg/biki/mod/mixin/PlayerEntityMixin.class
-      - name: Save BIKI MOD JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.9
-          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
-          jar tf "$JAR" | grep -q '^gg/biki/mod/mixin/AbstractClientPlayerMixin.class
-      - name: Save BIKI MOD JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.9
-          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
-          jar tf "$JAR" | grep -q '^gg/biki/mod/mixin/PlayerModelMixin.class
-      - name: Save BIKI MOD JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.9
-          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
+          jar tf "$JAR" | grep -Fxq 'gg/biki/mod/BikiModClient.class'
+          jar tf "$JAR" | grep -Fxq 'gg/biki/mod/BikiHubScreen.class'
+          jar tf "$JAR" | grep -Fxq 'gg/biki/mod/BikiHud.class'
           unzip -p "$JAR" fabric.mod.json | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.3.9'; assert d['depends']['minecraft']=='>=1.21 <=1.21.1'"
           unzip -p "$JAR" biki-mod.mixins.json | python -c "import json,sys,zipfile; d=json.load(sys.stdin); z=zipfile.ZipFile(sys.argv[1]); p=d['package'].replace('.','/')+'/'; missing=[x for x in d.get('client',[])+d.get('mixins',[])+d.get('server',[]) if p+x+'.class' not in z.namelist()]; assert not missing, 'Missing mixin classes: '+str(missing)" "$JAR"
-          echo "Verified all BIKI MOD 0.3.9 mixin classes and Fabric metadata."
+          echo "Verified BIKI MOD 0.3.9: client, HUD, HUB, metadata and all mixin classes."
+
       - name: Save BIKI MOD JAR artifact
         uses: actions/upload-artifact@v4
         with:
@@ -523,6 +419,7 @@ jobs:
           path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
+
       - name: Publish mod release asset
         if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
         uses: softprops/action-gh-release@v2
