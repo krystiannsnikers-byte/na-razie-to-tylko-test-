@@ -193,7 +193,7 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        # Publikuj instalator automatycznie po udanym buildzie.
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.6.8
