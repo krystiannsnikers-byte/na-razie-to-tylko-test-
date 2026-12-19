@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.4'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.4'; if(l.packages && l.packages['']) l.packages[''].version='0.8.4'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.5'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.5'; if(l.packages && l.packages['']) l.packages[''].version='0.8.5'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -823,10 +823,9 @@ jobs:
             const locked = game.state !== 'idle';
             const supportedBiki = loader === 'fabric' && ['1.21', '1.21.1'].includes(mc);
             const [kind, setKind] = useState<Kind>('mod');
-            const [tab, setTab] = useState<'popular' | 'search' | 'installed'>('installed');
+            const [tab, setTab] = useState<'installed' | 'search'>('installed');
             const [query, setQuery] = useState('');
             const [hits, setHits] = useState<ModHit[]>([]);
-            const [total, setTotal] = useState(0);
             const [installed, setInstalled] = useState<Installed[]>([]);
             const [page, setPage] = useState(0);
             const [loading, setLoading] = useState(false);
@@ -841,90 +840,70 @@ jobs:
             const refreshInstalled = useCallback(async () => {
               try {
                 const rows = unwrap(await api().list(pid, 'mod'));
-                setInstalled(Array.isArray(rows) ? rows : []);
+                setInstalled(Array.isArray(rows) ? rows : Array.isArray(rows?.mods) ? rows.mods : []);
               } catch (e) {
-                setInstalled([]);
-                setError(e instanceof Error ? e.message : 'Nie udało się odczytać folderu dodatków.');
+                setError(e instanceof Error ? e.message : 'Nie udało się odczytać folderu mods.');
               }
             }, [pid]);
 
-            const load = useCallback(async (term: string, pageNo = 0, sort = 'downloads') => {
-              setLoading(true);
-              setError('');
+            const load = useCallback(async (term: string, pageNo = 0) => {
+              setLoading(true); setError('');
               try {
-                const result = unwrap(await api().search(term, mc, loader, kind, pageNo, sort, 'modrinth'));
+                const result = unwrap(await api().search(term, mc, loader, kind, pageNo, term.trim() ? 'relevance' : 'downloads', 'modrinth'));
                 setHits(Array.isArray(result?.hits) ? result.hits : []);
-                setTotal(Number(result?.total) || 0);
                 setPage(pageNo);
               } catch (e) {
                 setHits([]);
-                setTotal(0);
                 setError(e instanceof Error ? e.message : 'Nie udało się połączyć z Modrinth.');
-              } finally {
-                setLoading(false);
-              }
+              } finally { setLoading(false); }
             }, [mc, loader, kind]);
 
-            useEffect(() => {
-              if (tab !== 'installed') void load(tab === 'search' ? query : '', 0, tab === 'search' ? 'relevance' : 'downloads');
-            }, [kind, mc, loader, tab]);
-
             useEffect(() => { void refreshInstalled(); }, [refreshInstalled]);
+            useEffect(() => { if (tab === 'search') void load(query, 0); }, [tab, kind, mc, loader]);
 
-            const installedIds = useMemo(() => new Set(installed.map((m) => m.id).filter(Boolean)), [installed]);
+            const installedIds = useMemo(() => new Set(installed.flatMap((m) => [m.id, m.file].filter(Boolean))), [installed]);
+            const isInstalled = (hit: ModHit) => installedIds.has(hit.id) || installed.some((m) => m.name.toLowerCase() === hit.title.toLowerCase() || m.file.toLowerCase().includes(hit.slug.toLowerCase()));
 
             const install = async (item: ModHit) => {
-              if (locked || busy) return;
-              setBusy(true);
-              setError('');
-              setMessage('Pobieranie: ' + item.title + '…');
+              if (locked || busy || isInstalled(item)) return;
+              setBusy(true); setError(''); setMessage('Pobieranie: ' + item.title + '…');
               try {
                 const result = unwrap(await api().install(pid, mc, loader, item.id, kind, 'modrinth'));
                 const titles = Array.isArray(result?.titles) ? result.titles : [];
-                setMessage('Zainstalowano: ' + (titles.length ? titles.join(', ') : item.title));
+                setMessage('Pobrano i zainstalowano: ' + (titles.length ? titles.join(', ') : item.title));
                 await refreshInstalled();
               } catch (e) {
                 setMessage('');
-                setError(e instanceof Error ? e.message : 'Nie udało się pobrać dodatku.');
-              } finally {
-                setBusy(false);
-              }
+                setError(e instanceof Error ? e.message : 'Nie udało się pobrać moda. Sprawdź połączenie i zgodność wersji.');
+              } finally { setBusy(false); }
             };
 
             const toggle = async (item: Installed) => {
               if (locked || busy) return;
-              setBusy(true);
-              setError('');
+              setBusy(true); setError('');
               try {
                 unwrap(await api().toggle(pid, item.file, !item.enabled, 'mod'));
                 await refreshInstalled();
               } catch (e) {
-                setError(e instanceof Error ? e.message : 'Nie udało się zmienić stanu pliku.');
-              } finally {
-                setBusy(false);
-              }
+                setError(e instanceof Error ? e.message : 'Nie udało się włączyć lub wyłączyć moda.');
+              } finally { setBusy(false); }
             };
 
             const remove = async (item: Installed) => {
               if (locked || busy) return;
-              setBusy(true);
-              setError('');
+              setBusy(true); setError('');
               try {
                 unwrap(await api().remove(pid, item.file, 'mod'));
                 setMessage('Usunięto: ' + item.name);
                 await refreshInstalled();
               } catch (e) {
-                setError(e instanceof Error ? e.message : 'Nie udało się usunąć pliku.');
-              } finally {
-                setBusy(false);
-              }
+                setError(e instanceof Error ? e.message : 'Nie udało się usunąć pliku moda.');
+              } finally { setBusy(false); }
             };
 
             const updateBiki = useCallback(async () => {
               if (!supportedBiki || locked || bikiRunning.current) return;
-              bikiRunning.current = true;
-              setBikiBusy(true);
-              setBikiError('');
+              bikiRunning.current = true; setBikiBusy(true); setBikiError('');
               setBikiMessage('Sprawdzam plik BIKI MOD i aktualizacje…');
               try {
                 const result = unwrap(await api().installBiki(pid, mc, loader));
@@ -934,109 +913,87 @@ jobs:
               } catch (e) {
                 setBikiMessage('');
                 setBikiError(e instanceof Error ? e.message : 'Nie udało się pobrać lub zaktualizować BIKI MOD.');
-              } finally {
-                bikiRunning.current = false;
-                setBikiBusy(false);
-              }
+              } finally { bikiRunning.current = false; setBikiBusy(false); }
             }, [pid, mc, loader, supportedBiki, locked, refreshInstalled]);
 
             useEffect(() => { void updateBiki(); }, [updateBiki]);
 
             return <div className="page mods">
               <section className="mods-heading">
-                <div>
-                  <span className="mods-eyebrow">BIKI LAUNCHER / MODRINTH</span>
-                  <h1>Dodatki do Minecraft</h1>
-                  <p>Wyszukuj, pobieraj i zarządzaj plikami w wybranym profilu.</p>
-                </div>
+                <div><span className="mods-eyebrow">BIKI LAUNCHER / MODRINTH</span><h1>Mody</h1><p>Zarządzaj pobranymi modami albo wyszukuj nowe dodatki.</p></div>
                 <div className="mods-profile-pill">Minecraft <b>{mc}</b><i /> <b>{loader === 'forge' ? 'Forge' : 'Fabric'}</b></div>
               </section>
-
               <section className="biki-mod-feature">
                 <div className="biki-mod-feature-icon"><span>BIKI</span></div>
-                <div className="biki-mod-feature-copy">
-                  <strong>BIKI MOD</strong>
-                  <small>Oficjalny mod BIKI — automatyczne sprawdzanie, pobieranie i naprawa pliku.</small>
-                  <small className="biki-mod-feature-meta">Fabric 1.21–1.21.1 · Java 21</small>
-                </div>
-                <div className="biki-mod-feature-actions">
-                  <span className="biki-mod-feature-state">{supportedBiki ? 'OBSŁUGIWANY PROFIL' : 'WYMAGA FABRIC 1.21–1.21.1'}</span>
-                  <button className="btn small primary" onClick={() => void updateBiki()} disabled={!supportedBiki || locked || bikiBusy}>
-                    {bikiBusy ? 'Pobieranie…' : 'Pobierz / napraw / aktualizuj'}
-                  </button>
-                </div>
+                <div className="biki-mod-feature-copy"><strong>BIKI MOD</strong><small>Oficjalny mod BIKI — automatyczne sprawdzanie i naprawa instalacji.</small><small className="biki-mod-feature-meta">Fabric 1.21–1.21.1 · Java 21</small></div>
+                <div className="biki-mod-feature-actions"><span className="biki-mod-feature-state">{supportedBiki ? 'OBSŁUGIWANY PROFIL' : 'WYMAGA FABRIC 1.21–1.21.1'}</span><button className="btn small primary" onClick={() => void updateBiki()} disabled={!supportedBiki || locked || bikiBusy}>{bikiBusy ? 'Pobieranie…' : 'Pobierz / napraw / aktualizuj'}</button></div>
               </section>
               {bikiMessage && <p className="biki-mod-install-message" role="status">{bikiMessage}</p>}
               {bikiError && <p className="mods-error" role="alert">{bikiError}</p>}
-
               <div className="mods-discovery-tabs">
-                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setKind('mod'); setTab('installed'); void refreshInstalled(); }}>Zainstalowane ({installed.length})</button>
-                <button className={tab === 'popular' ? 'active' : ''} onClick={() => { setKind('mod'); setTab('popular'); }}>Popularne</button>
+                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setTab('installed'); void refreshInstalled(); }}>Zainstalowane ({installed.length})</button>
                 <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
               </div>
-
-              {tab === 'search' && <div className="mods-kind-tabs" role="tablist" aria-label="Rodzaj dodatków">
-                {(['mod', 'resourcepack', 'shader'] as Kind[]).map((value) =>
-                  <button key={value} className={kind === value ? 'active' : ''} onClick={() => { setKind(value); setPage(0); setMessage(''); setError(''); }}>
-                    {KIND_LABEL[value]}
-                  </button>
-                )}
-              </div>}
-
-              {tab === 'search' && <form className="mods-search" onSubmit={(e) => { e.preventDefault(); void load(query, 0, 'relevance'); }}>
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={'Szukaj: ' + (kind === 'mod' ? 'Sodium, minimapa…' : kind === 'resourcepack' ? 'Faithful, tekstury…' : 'BSL, Complementary…')} />
-                <button className="btn primary" type="submit" disabled={loading}>Szukaj</button>
-              </form>}
-
+              {tab === 'installed' ? <section className="mods-installed-panel">
+                <div className="mods-panel-heading"><strong>Twoje pobrane mody</strong><button className="btn small" onClick={() => void refreshInstalled()} disabled={busy}>Odśwież</button></div>
+                {installed.length ? <div className="mods-results">{installed.map((m) => <article className="mods-result" key={m.file}>
+                  <div className="mods-result-icon">{m.icon ? <img src={m.icon} alt="" /> : 'MOD'}</div>
+                  <div className="mods-result-copy"><strong>{m.name}</strong><small>{m.version || 'Zainstalowany'} · {m.file}</small></div>
+                  <label className="mods-switch" title={m.enabled ? 'Wyłącz mod' : 'Włącz mod'}>
+                    <input type="checkbox" checked={!!m.enabled} disabled={locked || busy} onChange={() => void toggle(m)} />
+                    <span className="mods-switch-track"><i /></span><small>{m.enabled ? 'WŁ.' : 'WYŁ.'}</small>
+                  </label>
+                  <button className="btn small danger" disabled={locked || busy} onClick={() => void remove(m)}>Usuń</button>
+                </article>)}</div> : <p className="mods-empty">Nie masz jeszcze pobranych modów w tym profilu. Przejdź do wyszukiwarki.</p>}
+              </section> : <section className="mods-search-panel">
+                <div className="mods-kind-tabs" role="tablist" aria-label="Rodzaj dodatków">
+                  {(['mod', 'resourcepack', 'shader'] as Kind[]).map((value) => <button key={value} className={kind === value ? 'active' : ''} onClick={() => { setKind(value); setPage(0); }}>{KIND_LABEL[value]}</button>)}
+                </div>
+                <form className="mods-search" onSubmit={(e) => { e.preventDefault(); void load(query, 0); }}>
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === 'mod' ? 'Szukaj modów, np. Sodium…' : kind === 'resourcepack' ? 'Szukaj paczek tekstur…' : 'Szukaj shaderów…'} />
+                  <button className="btn primary" type="submit" disabled={loading}>Szukaj</button>
+                </form>
+                {error && <p className="mods-error" role="alert">{error}</p>}
+                <div className="mods-results">{loading ? <p className="mods-empty">Ładowanie wyników…</p> : hits.length ? hits.map((m) => {
+                  const downloaded = isInstalled(m);
+                  return <article className="mods-result" key={m.id}>
+                    <div className="mods-result-icon">{m.icon ? <img src={m.icon} alt="" /> : 'MOD'}</div>
+                    <div className="mods-result-copy"><strong>{m.title}</strong><small>{m.author} · {count(m.downloads)} pobrań</small><p>{m.description}</p></div>
+                    {downloaded ? <span className="mods-downloaded-label">POBRANO</span> : <button className="btn small primary" disabled={locked || busy} onClick={() => void install(m)}>{busy ? 'Pobieranie…' : 'Pobierz'}</button>}
+                  </article>;
+                }) : <p className="mods-empty">{error ? 'Nie udało się załadować wyników.' : 'Brak wyników. Zmień frazę lub rodzaj dodatku.'}</p>}</div>
+                <div className="mods-pagination"><button className="btn small" disabled={page <= 0 || loading} onClick={() => void load(query, page - 1)}>Poprzednie</button><span>Strona {page + 1}</span><button className="btn small" disabled={hits.length < 20 || loading} onClick={() => void load(query, page + 1)}>Następne</button></div>
+              </section>}
               {message && <p className="biki-mod-install-message" role="status">{message}</p>}
-              {error && <p className="mods-error" role="alert">{error}</p>}
-
-              {tab === 'installed' ? <div className="mods-results">
-                {installed.length ? installed.map((item) => <article className="mods-result" key={item.file}>
-                  <div className="mods-result-icon">{item.icon ? <img src={item.icon} alt="" /> : kind === 'shader' ? 'SHADER' : kind === 'resourcepack' ? 'TXT' : 'MOD'}</div>
-                  <div className="mods-result-copy">
-                    <strong>{item.name}</strong>
-                    <small>{item.version || 'Zainstalowany'} · {item.file}</small>
-                  </div>
-                  <span className="mods-installed-state">{item.enabled ? 'WŁĄCZONY' : 'WYŁĄCZONY'}</span>
-                  <button className="btn small" disabled={locked || busy} onClick={() => void toggle(item)}>{item.enabled ? 'Wyłącz' : 'Włącz'}</button>
-                  <button className="btn small danger" disabled={locked || busy} onClick={() => void remove(item)}>Usuń</button>
-                </article>) : <p className="mods-empty">Brak plików w folderze {kind === 'mod' ? 'mods' : kind === 'resourcepack' ? 'resourcepacks' : 'shaderpacks'} tego profilu.</p>}
-                <button className="btn small" onClick={() => void refreshInstalled()} disabled={busy}>Odśwież listę</button>
-              </div> : <>
-                <div className="mods-results">
-                  {loading ? <p className="mods-empty">Ładowanie wyników z Modrinth…</p> : hits.length ? hits.map((item) => <article className="mods-result" key={item.id}>
-                    <div className="mods-result-icon">{item.icon ? <img src={item.icon} alt="" /> : kind === 'shader' ? 'SHADER' : kind === 'resourcepack' ? 'TXT' : 'MOD'}</div>
-                    <div className="mods-result-copy">
-                      <strong>{item.title}</strong>
-                      <small>{item.author} · {count(item.downloads)} pobrań</small>
-                      <p>{item.description}</p>
-                    </div>
-                    <button className="btn small primary" disabled={locked || busy || (kind === 'mod' && installedIds.has(item.id))} onClick={() => void install(item)}>
-                      {kind === 'mod' && installedIds.has(item.id) ? 'Zainstalowano' : busy ? 'Pobieranie…' : 'Pobierz'}
-                    </button>
-                  </article>) : <p className="mods-empty">{error ? 'Wystąpił błąd wyszukiwania.' : 'Brak wyników dla tego profilu.'}</p>}
-                </div>
-                <div className="mods-pagination">
-                  <button className="btn small" disabled={page <= 0 || loading} onClick={() => void load(tab === 'search' ? query : '', page - 1, tab === 'search' ? 'relevance' : 'downloads')}>Poprzednie</button>
-                  <span>Strona {page + 1} · {count(total)} wyników</span>
-                  <button className="btn small" disabled={(page + 1) * 20 >= total || loading} onClick={() => void load(tab === 'search' ? query : '', page + 1, tab === 'search' ? 'relevance' : 'downloads')}>Następne</button>
-                </div>
-              </>}
-              <p className="mods-footnote">Źródło: Modrinth. Wersje są dobierane do Minecraft {mc} i {loader}. Mody pobierają wymagane zależności; paczki tekstur i shadery trafiają do osobnych folderów gry.</p>
+              {error && tab === 'installed' && <p className="mods-error" role="alert">{error}</p>}
+              <p className="mods-footnote">Wyszukiwarka korzysta z Modrinth. Dodatki są dobierane do wersji Minecraft i loadera profilu.</p>
             </div>;
           }
           """
           p.write_text(source, encoding="utf-8")
           css = Path("src/styles.css")
           css.write_text(css.read_text(encoding="utf-8") + """
-          .mods-kind-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
-          .mods-kind-tabs button{border:1px solid #392b4e;background:#100b19;color:#b9a9d2;padding:10px 15px;border-radius:9px;cursor:pointer;font-weight:750}
-          .mods-kind-tabs button.active{background:rgba(139,61,255,.2);border-color:#9c69ed;color:#f3eaff;box-shadow:0 0 18px rgba(139,61,255,.12)}
-          .mods-result .danger{border-color:rgba(255,100,120,.35);color:#ff9ba8}
-          .mods-result button{flex:0 0 auto}
-          .mods-results .mods-result-copy{min-width:0}
-          .mods-results .mods-result-copy strong{overflow:hidden;text-overflow:ellipsis}
+          .mods-discovery-tabs{display:flex;gap:8px;margin:22px 0 14px;border-bottom:1px solid var(--border,#302642);padding-bottom:10px}
+          .mods-discovery-tabs button{border:1px solid transparent;background:transparent;color:var(--muted,#a99bbd);padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:700}
+          .mods-discovery-tabs button.active{background:rgba(139,61,255,.16);border-color:rgba(170,120,255,.38);color:#e8d8ff}
+          .mods-kind-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;padding:5px;background:rgba(12,8,19,.65);border:1px solid #30233f;border-radius:10px;width:max-content;max-width:100%}
+          .mods-kind-tabs button{padding:8px 13px;border:0;border-radius:7px;background:transparent;color:#a99bbd;cursor:pointer}
+          .mods-kind-tabs button.active{background:rgba(139,61,255,.25);color:#f3eaff}
+          .mods-search{display:flex;gap:10px;margin:12px 0 16px}.mods-search input{flex:1;min-width:0;background:#100b19;border:1px solid #392b4e;border-radius:9px;color:#fff;padding:12px 14px}
+          .mods-results{display:flex;flex-direction:column;gap:9px}.mods-result{display:flex;align-items:center;gap:14px;padding:12px;background:rgba(22,15,34,.86);border:1px solid #30233f;border-radius:10px;min-width:0}
+          .mods-result-icon{width:44px;height:44px;flex:0 0 44px;border-radius:8px;background:#211532;display:grid;place-items:center;overflow:hidden;font-size:10px;font-weight:900;color:#c7a6ff}.mods-result-icon img{width:100%;height:100%;object-fit:cover}
+          .mods-result-copy{flex:1;min-width:0}.mods-result-copy strong{display:block;color:#f3edff}.mods-result-copy small,.mods-result-copy p{display:block;color:#a99bbd;font-size:11px;margin:4px 0 0}.mods-result-copy p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:680px}
+          .mods-empty{padding:24px;text-align:center;color:#a99bbd}.mods-error{color:#ff8795;padding:8px 12px;background:rgba(150,25,55,.12);border-radius:8px}
+          .mods-pagination{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px}.mods-pagination span,.mods-footnote{font-size:11px;color:#9d90ae}
+          .mods-panel-heading{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px;color:#eee4ff}
+          .mods-switch{display:flex;align-items:center;gap:7px;cursor:pointer;color:#a99bbd;font-size:10px;font-weight:800}.mods-switch input{position:absolute;opacity:0;width:1px;height:1px}
+          .mods-switch-track{width:38px;height:22px;border-radius:20px;background:#44394f;padding:3px;transition:background .18s;display:inline-flex;align-items:center}
+          .mods-switch-track i{display:block;width:16px;height:16px;border-radius:50%;background:#c9bdd8;transition:transform .18s}
+          .mods-switch input:checked + .mods-switch-track{background:#783be0}.mods-switch input:checked + .mods-switch-track i{transform:translateX(16px);background:white}
+          .mods-switch input:focus-visible + .mods-switch-track{outline:2px solid #c9a7ff;outline-offset:3px}
+          .mods-downloaded-label{font-size:10px;font-weight:900;color:#9be0b1;border:1px solid rgba(155,224,177,.28);background:rgba(75,150,100,.12);padding:7px 10px;border-radius:7px;white-space:nowrap}
+          .mods-result .danger{border-color:rgba(255,110,130,.3);color:#ff9baa}
+          @media(max-width:700px){.mods-result{flex-wrap:wrap}.mods-result-copy{min-width:55%}.mods-search{flex-wrap:wrap}.mods-search input{flex-basis:100%}}
           """, encoding="utf-8")
           print("OK: Modrinth search now passes the selected project type and source; installed files use the real preload signatures.")
           '@ | python -
