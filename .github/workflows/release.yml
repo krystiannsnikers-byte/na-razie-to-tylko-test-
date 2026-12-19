@@ -587,6 +587,58 @@ jobs:
           print("OK: uproszczone kategorie i automatyczna kontrola BIKI MOD.")
           '@ | python -
 
+      - name: Add offline login and replace the old boot splash
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          from pathlib import Path
+          p = Path("src/App.tsx")
+          s = p.read_text(encoding="utf-8")
+          old = "  const [version, setVersion] = useState('');"
+          new = """  const [version, setVersion] = useState('');
+            const [offlineNick, setOfflineNick] = useState('');
+            useEffect(() => { window.biki.store.get('offlineNick').then((value) => setOfflineNick(typeof value === 'string' ? value : '')).catch(() => {}); }, []);"""
+          if old not in s: raise SystemExit("Nie znaleziono stanu wersji w App.tsx.")
+          s = s.replace(old, new, 1)
+          old = "  const gated = (biki.configured && !biki.me && !auth.signedIn) || !!biki.needsProfile;"
+          new = "  const gated = !offlineNick.trim() && ((biki.configured && !biki.me && !auth.signedIn) || !!biki.needsProfile);"
+          if old not in s: raise SystemExit("Nie znaleziono blokady logowania BIKI.")
+          s = s.replace(old, new, 1)
+          old = "        {gated ? <AuthGate /> : <Sidebar page={page} onNavigate={setPage} version={version} />}"
+          new = """        {gated ? <><AuthGate /><section className="offline-entry"><h2>Graj bez konta BIKI</h2><p>Wpisz nick Minecraft i uruchom tryb offline.</p><input value={offlineNick} maxLength={16} onChange={(e) => setOfflineNick(e.target.value.replace(/[^A-Za-z0-9_]/g, ''))} placeholder="Twój nick" /><button className="btn primary" disabled={!offlineNick.trim()} onClick={async () => { const nick = offlineNick.trim(); await window.biki.store.set('offlineNick', nick); setOfflineNick(nick); }}>Graj offline</button></section></> : <Sidebar page={page} onNavigate={setPage} version={version} />}"""
+          if old not in s: raise SystemExit("Nie znaleziono miejsca ekranu logowania.")
+          s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+
+          p = Path("src/pages/Home.tsx")
+          s = p.read_text(encoding="utf-8")
+          old = "  const nickname = biki.me?.nickname ?? auth.profile?.name ?? null;"
+          new = """  const [offlineNick, setOfflineNick] = useState('');
+            useEffect(() => { window.biki.store.get('offlineNick').then((value) => setOfflineNick(typeof value === 'string' ? value : '')).catch(() => {}); }, []);
+            const nickname = biki.me?.nickname ?? auth.profile?.name ?? (offlineNick || null);"""
+          if old not in s: raise SystemExit("Nie znaleziono nicku profilu w Home.tsx.")
+          s = s.replace(old, new, 1)
+          s = s.replace("  const canOffline = !!biki.me?.nickname;", "  const canOffline = !!biki.me?.nickname || !!offlineNick.trim();", 1)
+          p.write_text(s, encoding="utf-8")
+
+          css = Path("src/styles.css")
+          css.write_text(css.read_text(encoding="utf-8") + """
+          /* BIKI 0.7.9 — actual first-render splash and offline sign-in */
+          #boot-splash { background: radial-gradient(ellipse at 50% 35%,#2b1550 0%,#120b20 52%,#08060d 100%) !important; color:#f5efff !important; display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:12px !important; }
+          #boot-splash > * { opacity:0 !important; visibility:hidden !important; }
+          #boot-splash::before { content:'BIKI'; display:grid; place-items:center; width:104px; height:104px; border:2px solid #a875ff; border-right-color:transparent; border-radius:50%; color:#f5efff; font:900 29px 'Segoe UI',sans-serif; letter-spacing:.16em; text-shadow:0 0 22px #a875ff; box-shadow:0 0 35px rgba(145,75,255,.25),inset 0 0 24px rgba(145,75,255,.12); animation:bikiBootSpin 2s linear infinite; }
+          #boot-splash::after { content:'PRZYGOTOWUJĘ LAUNCHER'; display:block; color:#cbb6ed; font:700 10px 'Segoe UI',sans-serif; letter-spacing:.2em; }
+          @keyframes bikiBootSpin { to { transform:rotate(360deg); } }
+          .offline-entry { position:fixed; z-index:1000; left:50%; bottom:26px; transform:translateX(-50%); width:min(420px,calc(100vw - 36px)); box-sizing:border-box; display:grid; gap:10px; padding:18px; border:1px solid rgba(185,153,255,.24); border-radius:14px; background:linear-gradient(145deg,#1b142b,#100b19); box-shadow:0 18px 50px rgba(0,0,0,.5); }
+          .offline-entry h2 { margin:0; color:#f5efff; font-size:17px; }
+          .offline-entry p { margin:0; color:#b9a9d2; font-size:12px; }
+          .offline-entry input { min-width:0; padding:11px 12px; border:1px solid #493465; border-radius:9px; color:#fff; background:#0b0812; outline:none; }
+          .offline-entry input:focus { border-color:#a875ff; box-shadow:0 0 0 2px rgba(145,75,255,.18); }
+          """, encoding="utf-8")
+          print("OK: offline nick storage, offline gate and new first-render BIKI splash.")
+          '@ | python -
+
       - name: Download successfully compiled BIKI MOD 0.3.8
         uses: dawidd6/action-download-artifact@v6
         with:
