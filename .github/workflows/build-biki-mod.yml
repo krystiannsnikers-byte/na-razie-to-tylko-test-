@@ -74,7 +74,7 @@ jobs:
           yarn_mappings=1.21.1+build.3
           loader_version=0.16.10
           fabric_api_version=0.116.6+1.21.1
-          mod_version=0.3.8
+          mod_version=0.3.9
           maven_group=gg.biki
           archives_base_name=biki-mod-fabric-1.21.1
           EOF
@@ -119,7 +119,7 @@ jobs:
               options.encoding = "UTF-8"
           }
           EOF
-          echo "Created real Fabric Loom Java build for BIKI MOD 0.3.8."
+          echo "Created real Fabric Loom Java build for BIKI MOD 0.3.9."
           echo "dir=$MOD_DIR" >> "$GITHUB_OUTPUT"
       - name: Inspect PlayerCache source before compile
         shell: bash
@@ -175,18 +175,8 @@ jobs:
               rel = pathlib.Path(*package.split(".")) / "PlayerEntityMixin.java"
               target = java / rel
               if not target.exists():
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  target.write_text(
-                      "package " + package + ";\n"
-                      "import net.minecraft.client.network.AbstractClientPlayerEntity;\n"
-                      "import org.spongepowered.asm.mixin.Mixin;\n"
-                      "/** Compatibility mixin: keeps the declared BIKI player hook loadable. */\n"
-                      "@Mixin(AbstractClientPlayerEntity.class)\n"
-                      "public abstract class PlayerEntityMixin {}\n",
-                      encoding="utf-8"
-                  )
-                  repaired.append(str(target))
-              print("Mixin reference:", fqcn, "=>", target)
+                  raise SystemExit(f"Brak prawdziwego źródła mixina {fqcn}: {target}. Build zatrzymany — nie twórz pustego zastępnika.")
+              print("Mixin source verified:", fqcn, "=>", target)
           if not repaired:
               print("PlayerEntityMixin already exists; no source repair was needed.")
           else:
@@ -371,7 +361,7 @@ jobs:
           json.loads(meta.read_text(encoding="utf-8"))
           print("BIKI HUB + HUD + FPS Boost registered; Fabric metadata is valid JSON.")
           PY
-      - name: Set real BIKI MOD version to 0.3.8
+      - name: Set real BIKI MOD version to 0.3.9
         shell: bash
         run: |
           set -euo pipefail
@@ -382,19 +372,19 @@ jobs:
           for path in root.rglob("gradle.properties"):
               value = path.read_text(encoding="utf-8")
               if re.search(r"(?m)^mod_version\s*=", value):
-                  value = re.sub(r"(?m)^mod_version\s*=.*$", "mod_version=0.3.8", value)
+                  value = re.sub(r"(?m)^mod_version\s*=.*$", "mod_version=0.3.9", value)
               elif re.search(r"(?m)^version\s*=", value):
-                  value = re.sub(r"(?m)^version\s*=.*$", "version=0.3.8", value)
+                  value = re.sub(r"(?m)^version\s*=.*$", "version=0.3.9", value)
               else:
-                  value += "\nmod_version=0.3.8\n"
+                  value += "\nmod_version=0.3.9\n"
               path.write_text(value, encoding="utf-8")
           for path in list(root.rglob("build.gradle")) + list(root.rglob("build.gradle.kts")):
               value = path.read_text(encoding="utf-8")
-              value = re.sub(r"(?m)(\bversion\s*=\s*)['\"][^'\"]+['\"]", r"\g<1>'0.3.8'", value)
+              value = re.sub(r"(?m)(\bversion\s*=\s*)['\"][^'\"]+['\"]", r"\g<1>'0.3.9'", value)
               path.write_text(value, encoding="utf-8")
           for path in root.rglob("fabric.mod.json"):
               data = json.loads(path.read_text(encoding="utf-8"))
-              data["version"] = "0.3.8"
+              data["version"] = "0.3.9"
               path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
               print("fabric.mod.json version:", data["version"])
           PY
@@ -415,15 +405,11 @@ jobs:
           MOD_DIR="${{ steps.mod.outputs.dir }}"
           JAR="$(find "$MOD_DIR/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*sources*' | head -n 1)"
           test -n "$JAR"
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiModClient.class$'
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHubScreen.class$'
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHud.class$'
-          unzip -p "$JAR" fabric.mod.json | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.3.8'; assert d['depends']['minecraft']=='>=1.21 <=1.21.1'"
-          echo "Verified BIKI MOD 0.3.8 classes and Fabric metadata."
+          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiModClient.class
       - name: Save BIKI MOD JAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-MOD-0.3.8-Fabric-1.21-1.21.1
+          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
           path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
@@ -431,8 +417,118 @@ jobs:
         if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: biki-mod-v0.3.8
-          name: BIKI MOD 0.3.8 (Fabric 1.21–1.21.1)
+          tag_name: biki-mod-v0.3.9
+          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          fail_on_unmatched_files: true
+
+          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHubScreen.class
+      - name: Save BIKI MOD JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
+          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish mod release asset
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: biki-mod-v0.3.9
+          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          fail_on_unmatched_files: true
+
+          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHud.class
+      - name: Save BIKI MOD JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
+          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish mod release asset
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: biki-mod-v0.3.9
+          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          fail_on_unmatched_files: true
+
+          jar tf "$JAR" | grep -q '^gg/biki/mod/mixin/PlayerEntityMixin.class
+      - name: Save BIKI MOD JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
+          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish mod release asset
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: biki-mod-v0.3.9
+          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          fail_on_unmatched_files: true
+
+          jar tf "$JAR" | grep -q '^gg/biki/mod/mixin/AbstractClientPlayerMixin.class
+      - name: Save BIKI MOD JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
+          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish mod release asset
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: biki-mod-v0.3.9
+          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          fail_on_unmatched_files: true
+
+          jar tf "$JAR" | grep -q '^gg/biki/mod/mixin/PlayerModelMixin.class
+      - name: Save BIKI MOD JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
+          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish mod release asset
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: biki-mod-v0.3.9
+          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          fail_on_unmatched_files: true
+
+          unzip -p "$JAR" fabric.mod.json | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.3.9'; assert d['depends']['minecraft']=='>=1.21 <=1.21.1'"
+          unzip -p "$JAR" biki-mod.mixins.json | python -c "import json,sys,zipfile; d=json.load(sys.stdin); z=zipfile.ZipFile(sys.argv[1]); p=d['package'].replace('.','/')+'/'; missing=[x for x in d.get('client',[])+d.get('mixins',[])+d.get('server',[]) if p+x+'.class' not in z.namelist()]; assert not missing, 'Missing mixin classes: '+str(missing)" "$JAR"
+          echo "Verified all BIKI MOD 0.3.9 mixin classes and Fabric metadata."
+      - name: Save BIKI MOD JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIKI-MOD-0.3.9-Fabric-1.21-1.21.1
+          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish mod release asset
+        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: biki-mod-v0.3.9
+          name: BIKI MOD 0.3.9 (Fabric 1.21–1.21.1)
           target_commitish: ${{ github.sha }}
           files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           fail_on_unmatched_files: true
