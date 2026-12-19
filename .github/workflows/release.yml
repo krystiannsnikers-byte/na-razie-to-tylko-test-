@@ -389,6 +389,23 @@ jobs:
               if p.exists(): p.write_text(p.read_text(encoding='utf-8').replace('/logo.png','/logo.svg'),encoding='utf-8')
           '@ | python -
 
+      - name: Inspect BIKI UI structure for redesign
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          from pathlib import Path
+          root = Path(".")
+          for p in sorted((root / "src").rglob("*")):
+              if p.is_file() and (p.suffix in {".css", ".tsx"} and ("node_modules" not in p.parts)):
+                  if p.suffix == ".css" or p.name in {"App.tsx", "Sidebar.tsx", "Home.tsx", "Start.tsx"}:
+                      print("\n===== " + p.as_posix() + " =====")
+                      print(p.read_text(encoding="utf-8")[:18000])
+          for p in [Path("electron/main.ts"), Path("electron/window.ts")]:
+              if p.exists():
+                  print("\n===== " + p.as_posix() + " =====")
+                  print(p.read_text(encoding="utf-8")[:12000])
+          '@ | python -
       - name: Download successfully compiled BIKI MOD 0.3.6
         uses: dawidd6/action-download-artifact@v6
         with:
