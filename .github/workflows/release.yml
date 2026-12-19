@@ -134,8 +134,8 @@ jobs:
               raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
           modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
           source = modfile.read_text(encoding="utf-8")
-          source, _ = re.subn(r"const version = ['\"]0\\.3\\.\\d+['\"];", "const version = '0.3.5';", source, count=1)
-          pattern = r"const response = await fetch\\(url,\\s*\\{[\\s\\S]*?const bytes = Buffer\\.from\\(await response\\.arrayBuffer\\(\\)\\);"
+          source = source.replace("const version = '0.3.3';", "const version = '0.3.5';")
+          pattern = r"const response = await fetch\(url,\s*\{[\s\S]*?const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);"
           replacement = """const bundledPath = app.isPackaged
             ? path.join(process.resourcesPath, 'biki-mod.jar')
             : path.join(app.getAppPath(), 'resources', 'biki-mod.jar');
