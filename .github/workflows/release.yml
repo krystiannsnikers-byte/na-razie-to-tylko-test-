@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.0'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.0'; if(l.packages && l.packages['']) l.packages[''].version='0.7.0'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.1'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.1'; if(l.packages && l.packages['']) l.packages[''].version='0.7.1'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -81,15 +81,224 @@ jobs:
           '@ | python -
 
 
+      - name: Fix BIKI store, Minecraft compatibility, startup and launch speed
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          from pathlib import Path
+          import re
+
+          def patch(path, old, new, label):
+              p = Path(path)
+              if not p.exists():
+                  raise SystemExit(f"Brak pliku {path} ({label})")
+              s = p.read_text(encoding="utf-8")
+              if old not in s:
+                  raise SystemExit(f"Nie znaleziono fragmentu do poprawy: {label} ({path})")
+              p.write_text(s.replace(old, new, 1), encoding="utf-8")
+              print("OK:", label)
+
+          # Sklep: katalog jest publiczny; inventory pobieramy tylko po zalogowaniu do BIKI.
+          p = Path("src/pages/Store.tsx")
+          s = p.read_text(encoding="utf-8")
+          old = """const CATS = ['all', 'capes', 'animations', 'auras', 'wings', 'hats', 'accessories', 'bundles'] as const;
+          type Cat = (typeof CATS)[number] | 'owned';
+          """
+          new = old + """const CATEGORY_ALIAS: Record<string, string> = { cape: 'capes', animation: 'animations', aura: 'auras', hat: 'hats', accessory: 'accessories', bundle: 'bundles' };
+          const categoryForFilter = (category: string) => CATEGORY_ALIAS[category] ?? category;
+          """
+          if old not in s: raise SystemExit("Nie znaleziono kategorii sklepu.")
+          s = s.replace(old, new, 1)
+          old = """  const load = useCallback(async () => {
+              setError(null); setProducts(null);
+              const [c, i] = await Promise.all([window.biki.biki.catalog(), window.biki.biki.inventory()]);
+              if (c.error) { setError(c.error); return; }
+              setProducts(c.data!.products);
+              setOwned(new Set([...(i.data?.items ?? []).map((x) => x.id), ...c.data!.products.filter((x) => x.owned).map((x) => x.id)]));
+            }, []);
+            useEffect(() => { if (biki.configured && biki.me) load(); }, [biki.configured, biki.me?.id, load]);
+          """
+          new = """  const load = useCallback(async () => {
+              setError(null); setProducts(null);
+              const c = await window.biki.biki.catalog();
+              if (c.error || !c.data) { setError(c.error ?? 'generic'); return; }
+              const i = biki.me ? await window.biki.biki.inventory() : null;
+              setProducts(c.data.products);
+              setOwned(new Set([...(i?.data?.items ?? []).map((x) => x.id), ...c.data.products.filter((x) => x.owned).map((x) => x.id)]));
+            }, [biki.me?.id]);
+            useEffect(() => { if (biki.configured) load(); }, [biki.configured, biki.me?.id, load]);
+          """
+          if old not in s: raise SystemExit("Nie znaleziono ładowania katalogu sklepu.")
+          s = s.replace(old, new, 1)
+          old = "cat === 'owned' ? owned.has(p.id) : p.category === cat"
+          if old not in s: raise SystemExit("Nie znaleziono filtra kategorii sklepu.")
+          s = s.replace(old, "cat === 'owned' ? owned.has(p.id) : categoryForFilter(p.category) === cat", 1)
+          old = """  const buy = async (p: Product) => {
+              if (owned.has(p.id) || buying) return;
+          """
+          new = """  const buy = async (p: Product) => {
+              if (!biki.me) { setMsg({ ok: false, text: t('store.needLogin') }); return; }
+              if (owned.has(p.id) || buying) return;
+          """
+          if old not in s: raise SystemExit("Nie znaleziono obsługi zakupu.")
+          s = s.replace(old, new, 1)
+          old = """  else if (!biki.me) body = <div className="state-card"><h2>{t('nav.store')}</h2><p>{t('store.needLogin')}</p><button className="btn primary" onClick={biki.login} disabled={biki.busy}>{biki.busy ? <span className="spinner" /> : null}{t('biki.signIn')}</button></div>;
+          """
+          if old not in s: raise SystemExit("Nie znaleziono blokady sklepu dla wylogowanych.")
+          s = s.replace(old, "", 1)
+          old = """              {owned.has(open.id) ? <span className="price owned">{t('store.owned')}</span>
+                : <button className="btn primary" disabled={buying} onClick={() => buy(open)}>{buying ? <><span className="spinner" />{t('store.buying')}</> : `${t('store.buy')} · ${open.price}`}</button>}
+          """
+          new = """              {owned.has(open.id) ? <span className="price owned">{t('store.owned')}</span>
+                : !biki.me ? <button className="btn primary" onClick={biki.login} disabled={biki.busy}>{t('biki.signIn')}</button>
+                : <button className="btn primary" disabled={buying} onClick={() => buy(open)}>{buying ? <><span className="spinner" />{t('store.buying')}</> : `${t('store.buy')} · ${open.price}`}</button>}
+          """
+          if old not in s: raise SystemExit("Nie znaleziono przycisku zakupu w podglądzie.")
+          s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          print("OK: publiczny katalog i zgodne kategorie sklepu")
+
+          # Artwork: backendowy produkt Christmas Wings PRO dostaje prawdziwy podgląd skrzydeł.
+          patch("src/art.ts",
+                "'biki-wings':['#e6d7ff','#7a2df0','#fff'],",
+                "'biki-wings':['#e6d7ff','#7a2df0','#fff'],'christmas-wings-pro':['#fff5e8','#c62845','#ffffff'],",
+                "paleta Christmas Wings PRO")
+          patch("src/art.ts", "if(wingIds.includes(productId)){", "if(wingIds.includes(productId)||category==='wings'){", "grafika kategorii skrzydeł")
+          patch("src/components/ProductImage.tsx",
+                "capes: 'cape', animations: 'animation',",
+                "capes: 'cape', wings: 'wings', animations: 'animation',",
+                "mapowanie kategorii skrzydeł")
+
+          # Mods: wcześniej zdefiniowane grupy zgodności były ignorowane przez funkcję zwracającą wyłącznie [mc].
+          patch("electron/mods.ts",
+                "export const compatVersions = (mc: string): string[] => [mc];",
+                "export const compatVersions = (mc: string): string[] => COMPAT.find((versions) => versions.includes(mc)) ?? [mc];",
+                "włączenie grup zgodnych wersji Minecraft")
+          patch("electron/mods.ts",
+                "const pickVersion = (vs: any[], mc: string) => vs.find((v) => v.version_type === 'release' && Array.isArray(v.game_versions) && v.game_versions.includes(mc)) ?? null;",
+                """const pickVersion = (vs: any[], mc: string) => {
+            const compatible = compatVersions(mc);
+            return vs.find((v) => v.version_type === 'release' && Array.isArray(v.game_versions) && v.game_versions.includes(mc))
+              ?? vs.find((v) => v.version_type === 'release' && Array.isArray(v.game_versions) && compatible.some((version) => v.game_versions.includes(version)))
+              ?? null;
+          };""",
+                "wybór wersji moda zgodnej z profilem")
+
+          # BIKI MOD 0.3.5 jest skompilowany dla Fabric 1.21.1, a jego metadata jawnie dopuszcza 1.21–1.21.1.
+          patch("electron/mods.ts",
+                "if (profile.loader !== 'fabric' || profile.mcVersion !== '1.21.1') return;",
+                "if (profile.loader !== 'fabric' || !['1.21', '1.21.1'].includes(profile.mcVersion)) return;",
+                "instalacja BIKI MOD na Minecraft 1.21 i 1.21.1")
+          patch("electron/mods.ts",
+                "const supported = profile.loader === 'fabric' && profile.mcVersion === '1.21.1';",
+                "const supported = profile.loader === 'fabric' && ['1.21', '1.21.1'].includes(profile.mcVersion);",
+                "status obsługi BIKI MOD dla obu wersji")
+
+          # Mniejszy splash startowy, z zachowaniem logo i paska ładowania.
+          p = Path("electron/splash.ts")
+          s = p.read_text(encoding="utf-8")
+          for old, new in [
+              ("gap:18px", "gap:12px"),
+              ("width:120px;height:120px", "width:96px;height:96px"),
+              ("width:104px;height:104px;border-radius:24px", "width:80px;height:80px;border-radius:18px"),
+              (".bar{width:220px;height:4px", ".bar{width:180px;height:4px"),
+              ("width: 420, height: 300", "width: 360, height: 230")
+          ]:
+              if old not in s: raise SystemExit(f"Nie znaleziono stylu splash: {old}")
+              s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          print("OK: mniejsze okno startowe")
+
+          # Skrócenie oczekiwania: sprzęt skanujemy równolegle z Java/loaderem,
+          # Fabric loader instalujemy równolegle z Java, a rejestrację BIKI uruchamiamy w tle.
+          p = Path("electron/game.ts")
+          s = p.read_text(encoding="utf-8")
+          old = """    const root = sharedRoot();
+              fs.mkdirSync(root, { recursive: true });
+
+              let javaPath = st.javaPath as string;
+              if (!javaPath) {
+                set(win, { state: 'preparing', message: 'java', progress: 0 });
+                javaPath = await ensureJava(requiredJava(profile.mcVersion), root, (pct) => set(win, { state: 'preparing', message: 'java', progress: pct }));
+              } else if (!fs.existsSync(javaPath)) return fail(win, 'java-missing');
+
+              let custom: string | undefined;
+              if (profile.loader === 'fabric') {
+                set(win, { state: 'preparing', message: 'loader', progress: 0 });
+                custom = await installLoaderProfile(profile.loader, profile.mcVersion, root);
+              } else if (profile.loader === 'forge') {
+                set(win, { state: 'preparing', message: 'loader', progress: 0 });
+                custom = await installForgeProfile(profile.mcVersion, root, javaPath);
+              } else if (profile.loader !== 'vanilla') return fail(win, 'loader-unsupported');
+          """
+          new = """    const root = sharedRoot();
+              fs.mkdirSync(root, { recursive: true });
+              const hardwarePromise = scanHardware();
+
+              let javaPath = st.javaPath as string;
+              const javaPromise = (async (): Promise<string> => {
+                if (!javaPath) {
+                  set(win, { state: 'preparing', message: 'java', progress: 0 });
+                  return ensureJava(requiredJava(profile.mcVersion), root, (pct) => set(win, { state: 'preparing', message: 'java', progress: pct }));
+                }
+                if (!fs.existsSync(javaPath)) throw new Error('java-missing');
+                return javaPath;
+              })();
+
+              let custom: string | undefined;
+              if (profile.loader === 'fabric') {
+                set(win, { state: 'preparing', message: 'loader', progress: 0 });
+                const [resolvedJava, resolvedLoader] = await Promise.all([javaPromise, installLoaderProfile(profile.loader, profile.mcVersion, root)]);
+                javaPath = resolvedJava;
+                custom = resolvedLoader;
+              } else if (profile.loader === 'forge') {
+                javaPath = await javaPromise;
+                set(win, { state: 'preparing', message: 'loader', progress: 0 });
+                custom = await installForgeProfile(profile.mcVersion, root, javaPath);
+              } else if (profile.loader === 'vanilla') {
+                javaPath = await javaPromise;
+              } else return fail(win, 'loader-unsupported');
+          """
+          if old not in s: raise SystemExit("Nie znaleziono sekwencji Java/loader w game.ts.")
+          s = s.replace(old, new, 1)
+          old = """    try {
+                const bikiUser = await api.me();
+                if (bikiUser.nickname && (bikiUser.role === 'owner' || bikiUser.nickname.toLowerCase() === account.name.toLowerCase())) {
+                  await api.registerGameProfile(account.uuid, account.name);
+                }
+              } catch { /* playing without a linked BIKI account remains supported */ }
+          """
+          new = """    void api.me().then(async (bikiUser) => {
+                if (bikiUser.nickname && (bikiUser.role === 'owner' || bikiUser.nickname.toLowerCase() === account.name.toLowerCase())) {
+                  await api.registerGameProfile(account.uuid, account.name);
+                }
+              }).catch(() => { /* registration is optional and must not delay game launch */ });
+          """
+          if old not in s: raise SystemExit("Nie znaleziono rejestracji profilu BIKI w game.ts.")
+          s = s.replace(old, new, 1)
+          patch("electron/game.ts", "const hw = await scanHardware();", "const hw = await hardwarePromise;", "równoległy skan sprzętu")
+          old = """    await prepareMods(profile, compat ? hw.perfMods.filter((s) => !heavy.includes(s)) : hw.perfMods, st.perfMods !== false, () => set(win, { state: 'preparing', message: 'mods', progress: 0 }), compat ? heavy : []);
+                await installBikiMod(profile, gameDirectory).catch((e: any) => log('biki-mod', `install skipped: ${e?.message ?? e}`));
+          """
+          new = """    await Promise.all([
+                  prepareMods(profile, compat ? hw.perfMods.filter((s) => !heavy.includes(s)) : hw.perfMods, st.perfMods !== false, () => set(win, { state: 'preparing', message: 'mods', progress: 0 }), compat ? heavy : []),
+                  installBikiMod(profile, gameDirectory).catch((e: any) => log('biki-mod', `install skipped: ${e?.message ?? e}`))
+                ]);
+          """
+          if old not in s: raise SystemExit("Nie znaleziono przygotowania modów w game.ts.")
+          s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          print("OK: równoległe przygotowanie gry")
+          '@ | python -
+
       - name: Apply redesigned BIKI interface and new logo
         shell: pwsh
         run: |
-          $override = Join-Path $env:GITHUB_WORKSPACE "launcher-ui-overrides.css"
           $logo = Join-Path $env:GITHUB_WORKSPACE "launcher-logo.svg"
-          if (-not (Test-Path $override) -or -not (Test-Path $logo)) { throw "Brak plików nowego UI lub logo BIKI." }
+          if (-not (Test-Path $logo)) { throw "Brak logo BIKI." }
           Copy-Item $logo (Join-Path $env:BIKI_PROJECT_DIR "src/assets/logo.svg") -Force
           Copy-Item $logo (Join-Path $env:BIKI_PROJECT_DIR "public/logo.svg") -Force
-          Add-Content -Path (Join-Path $env:BIKI_PROJECT_DIR "src/styles.css") -Value (Get-Content $override -Raw)
           @'
           from pathlib import Path
           root = Path('.')
@@ -144,7 +353,7 @@ jobs:
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
           } else {
-            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.0', 'Accept': 'application/octet-stream' } });
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.1', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
           }"""
@@ -155,7 +364,7 @@ jobs:
           print("BIKI MOD 0.3.5 bundled: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.7.0."
+          Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.7.1."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -205,7 +414,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.7.0-Windows-x64
+          name: BIKI-Launcher-0.7.1-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
