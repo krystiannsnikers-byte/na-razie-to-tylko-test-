@@ -106,7 +106,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           repo: ${{ github.repository }}
-          run_id: 50397994506
+          run_id: 50505696163
           name: BIKI-MOD-0.3.5-Fabric-1.21-1.21.1
           path: ${{ runner.temp }}/biki-mod-artifact
 
