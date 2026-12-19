@@ -74,7 +74,7 @@ jobs:
           yarn_mappings=1.21.1+build.3
           loader_version=0.16.10
           fabric_api_version=0.116.6+1.21.1
-          mod_version=0.4.0
+          mod_version=0.4.1
           maven_group=gg.biki
           archives_base_name=biki-mod-fabric-1.21.1
           EOF
@@ -361,6 +361,31 @@ jobs:
           json.loads(meta.read_text(encoding="utf-8"))
           print("BIKI HUB + HUD + FPS Boost registered; Fabric metadata is valid JSON.")
           PY
+      - name: Install draggable HUD, movable HUB and low-end FPS profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
+          PKG="$MOD_DIR/src/main/java/gg/biki/mod"
+          cp "$GITHUB_WORKSPACE/mod-fixes/BikiHud.java" "$PKG/BikiHud.java"
+          cp "$GITHUB_WORKSPACE/mod-fixes/BikiHudEditorScreen.java" "$PKG/BikiHudEditorScreen.java"
+          cp "$GITHUB_WORKSPACE/mod-fixes/BikiHubScreen.java" "$PKG/BikiHubScreen.java"
+          cp "$GITHUB_WORKSPACE/mod-fixes/BikiPerformance.java" "$PKG/BikiPerformance.java"
+          python - "$PKG/BikiModClient.java" <<'PY'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1]); s=p.read_text(encoding="utf-8")
+          old="} else performanceApplied = false;"
+          new="} else { BikiPerformance.restore(net.minecraft.client.MinecraftClient.getInstance()); performanceApplied = false; }"
+          if old not in s: raise SystemExit("Cannot find FPS Boost disable branch; refusing to publish without settings restore.")
+          s=s.replace(old,new,1)
+          p.write_text(s,encoding="utf-8")
+          print("Installed draggable HUD editor, movable HUB and safe FPS settings restore.")
+          PY
+          test -s "$PKG/BikiHud.java"
+          test -s "$PKG/BikiHudEditorScreen.java"
+          test -s "$PKG/BikiHubScreen.java"
+          test -s "$PKG/BikiPerformance.java"
+
       - name: Set real BIKI MOD version to 0.4.0
         shell: bash
         run: |
