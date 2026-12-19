@@ -424,6 +424,7 @@ jobs:
         # Publish the compiled mod on every successful build so the launcher can download it.
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: biki-mod-v0.4.0
           name: BIKI MOD 0.4.0 (Fabric 1.21–1.21.1)
           target_commitish: ${{ github.sha }}
