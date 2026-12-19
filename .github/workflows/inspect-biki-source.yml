@@ -1,0 +1,30 @@
+name: Inspect BIKI launcher source
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-biki-source.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect source
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter "*.zip" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          $extract = Join-Path $env:RUNNER_TEMP "biki-inspect"
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $extract -Force
+          $package = Get-ChildItem -Path $extract -Filter "package.json" -Recurse | Select-Object -First 1
+          $project = $package.Directory.FullName
+          foreach ($name in @("src/components/ProductImage.tsx","electron/main.ts","electron/launcher.ts","electron/game.ts","electron/minecraft.ts","src/components/LaunchOverlay.tsx","src/App.tsx","src/main.tsx")) {
+            $p = Join-Path $project $name
+            if (Test-Path $p) {
+              Write-Host "=== FILE: $name ==="
+              Get-Content $p | Select-Object -First 260
+            }
+          }
+          Write-Host "=== FILES MATCHING LAUNCH ==="
+          Get-ChildItem -Path $project -Recurse -File -Include "*.ts","*.tsx" | Where-Object { $_.FullName -notmatch "node_modules|dist" -and $_.Name -match "launch|main|game|ProductImage" } | ForEach-Object { $_.FullName.Substring($project.Length+1) }
