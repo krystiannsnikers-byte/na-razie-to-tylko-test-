@@ -421,7 +421,7 @@ jobs:
           retention-days: 30
 
       - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
+        # Publish the compiled mod on every successful build so the launcher can download it.
         uses: softprops/action-gh-release@v2
         with:
           tag_name: biki-mod-v0.4.0
