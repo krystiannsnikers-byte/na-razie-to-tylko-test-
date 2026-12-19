@@ -67,6 +67,59 @@ jobs:
           }
           rootProject.name = 'biki-mod-fabric-1.21.1'
           EOF
+          cat > "$MOD_DIR/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx2G
+          org.gradle.parallel=true
+          minecraft_version=1.21.1
+          yarn_mappings=1.21.1+build.3
+          loader_version=0.16.10
+          fabric_api_version=0.116.6+1.21.1
+          mod_version=0.3.7
+          maven_group=gg.biki
+          archives_base_name=biki-mod-fabric-1.21.1
+          EOF
+          cat > "$MOD_DIR/build.gradle" <<'EOF'
+          plugins {
+              id 'fabric-loom' version '1.7.4'
+              id 'maven-publish'
+          }
+
+          version = project.mod_version
+          group = project.maven_group
+          base {
+              archivesName = project.archives_base_name
+          }
+
+          repositories {
+              mavenCentral()
+          }
+
+          dependencies {
+              minecraft "com.mojang:minecraft:${project.minecraft_version}"
+              mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+              modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+              modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+          }
+
+          processResources {
+              inputs.property "version", project.version
+              filesMatching("fabric.mod.json") {
+                  expand "version": project.version
+              }
+          }
+
+          java {
+              sourceCompatibility = JavaVersion.VERSION_21
+              targetCompatibility = JavaVersion.VERSION_21
+              withSourcesJar()
+          }
+
+          tasks.withType(JavaCompile).configureEach {
+              options.release = 21
+              options.encoding = "UTF-8"
+          }
+          EOF
+          echo "Created real Fabric Loom Java build for BIKI MOD 0.3.7."
           echo "dir=$MOD_DIR" >> "$GITHUB_OUTPUT"
       - name: Inspect PlayerCache source before compile
         shell: bash
@@ -273,7 +326,7 @@ jobs:
           json.loads(meta.read_text(encoding="utf-8"))
           print("BIKI HUB + HUD + FPS Boost registered; Fabric metadata is valid JSON.")
           PY
-      - name: Set real BIKI MOD version to 0.3.6
+      - name: Set real BIKI MOD version to 0.3.7
         shell: bash
         run: |
           set -euo pipefail
@@ -284,24 +337,32 @@ jobs:
           for path in root.rglob("gradle.properties"):
               value = path.read_text(encoding="utf-8")
               if re.search(r"(?m)^mod_version\s*=", value):
-                  value = re.sub(r"(?m)^mod_version\s*=.*$", "mod_version=0.3.6", value)
+                  value = re.sub(r"(?m)^mod_version\s*=.*$", "mod_version=0.3.7", value)
               elif re.search(r"(?m)^version\s*=", value):
-                  value = re.sub(r"(?m)^version\s*=.*$", "version=0.3.6", value)
+                  value = re.sub(r"(?m)^version\s*=.*$", "version=0.3.7", value)
               else:
-                  value += "\nmod_version=0.3.6\n"
+                  value += "\nmod_version=0.3.7\n"
               path.write_text(value, encoding="utf-8")
           for path in list(root.rglob("build.gradle")) + list(root.rglob("build.gradle.kts")):
               value = path.read_text(encoding="utf-8")
-              value = re.sub(r"(?m)(\bversion\s*=\s*)['\"][^'\"]+['\"]", r"\g<1>'0.3.6'", value)
+              value = re.sub(r"(?m)(\bversion\s*=\s*)['\"][^'\"]+['\"]", r"\g<1>'0.3.7'", value)
               path.write_text(value, encoding="utf-8")
           for path in root.rglob("fabric.mod.json"):
               data = json.loads(path.read_text(encoding="utf-8"))
-              data["version"] = "0.3.6"
+              data["version"] = "0.3.7"
               path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
               print("fabric.mod.json version:", data["version"])
           PY
-      - name: Build BIKI MOD
-        run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
+      - name: Build BIKI MOD with Fabric Loom
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
+          rm -rf "$MOD_DIR/build"
+          gradle -p "$MOD_DIR" clean build --no-daemon --stacktrace --info | tee "$RUNNER_TEMP/biki-mod-build.log"
+          grep -q '> Task :compileJava' "$RUNNER_TEMP/biki-mod-build.log"
+          grep -q 'BUILD SUCCESSFUL' "$RUNNER_TEMP/biki-mod-build.log"
+          echo "Confirmed: Java sources were compiled by Fabric Loom."
       - name: Verify compiled BIKI MOD archive
         shell: bash
         run: |
@@ -312,12 +373,12 @@ jobs:
           jar tf "$JAR" | grep -q '^gg/biki/mod/BikiModClient.class$'
           jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHubScreen.class$'
           jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHud.class$'
-          unzip -p "$JAR" fabric.mod.json | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.3.6'; assert d['depends']['minecraft']=='>=1.21 <=1.21.1'"
-          echo "Verified BIKI MOD 0.3.6 classes and Fabric metadata."
+          unzip -p "$JAR" fabric.mod.json | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.3.7'; assert d['depends']['minecraft']=='>=1.21 <=1.21.1'"
+          echo "Verified BIKI MOD 0.3.7 classes and Fabric metadata."
       - name: Save BIKI MOD JAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-MOD-0.3.6-Fabric-1.21-1.21.1
+          name: BIKI-MOD-0.3.7-Fabric-1.21-1.21.1
           path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
@@ -325,8 +386,8 @@ jobs:
         if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: biki-mod-v0.3.6
-          name: BIKI MOD 0.3.6 (Fabric 1.21–1.21.1)
+          tag_name: biki-mod-v0.3.7
+          name: BIKI MOD 0.3.7 (Fabric 1.21–1.21.1)
           target_commitish: ${{ github.sha }}
           files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           fail_on_unmatched_files: true
