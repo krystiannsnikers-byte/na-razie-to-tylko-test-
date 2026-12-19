@@ -403,7 +403,7 @@ jobs:
           s = p.read_text(encoding="utf-8")
           s = s.replace("import { useApp } from './state';", "import { useApp } from './state';" + chr(10) + "import { Head } from './components/Head';" + chr(10) + "import { useAccountSkin } from './skin';", 1)
           s = s.replace("  const biki = useBiki(); const { auth } = useApp();", "  const biki = useBiki(); const { auth } = useApp();" + chr(10) + "  const accountName = biki.me?.nickname ?? auth.profile?.name ?? 'zupel_';" + chr(10) + "  const accountSkin = useAccountSkin(biki.me?.nickname ?? auth.profile?.name ?? null);", 1)
-          s = s.replace("        <TitleBar />", "        <TitleBar />" + chr(10) + "        <div className=\\"top-account\\"><Head skin={auth.profile?.skinDataUrl ?? accountSkin} size={30} /><div className=\\"top-account-copy\\"><strong>{accountName}</strong><small>BIKI ACCOUNT</small></div><span className=\\"top-account-status\\" /></div>", 1)
+          s = s.replace("        <TitleBar />", "        <TitleBar />" + chr(10) + '        <div className="top-account"><Head skin={auth.profile?.skinDataUrl ?? accountSkin} size={30} /><div className="top-account-copy"><strong>{accountName}</strong><small>BIKI ACCOUNT</small></div><span className="top-account-status" /></div>', 1)
           if "top-account" not in s: raise SystemExit("Nie udało się dodać plakietki konta.")
           p.write_text(s, encoding="utf-8")
 
