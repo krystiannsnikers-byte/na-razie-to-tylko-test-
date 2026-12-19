@@ -730,8 +730,8 @@ jobs:
           write_at = source.find("fs.writeFileSync(temp, bytes);")
           for_at = source.find("for (const f of fs.readdirSync(dir))", write_at)
           if write_at < 0 or for_at < 0: raise SystemExit("Nie znaleziono fragmentu instalatora JAR — build zatrzymany.")
-          line_start = source.rfind("\\n", 0, write_at) + 1
-          line_end = source.find("\\n", for_at)
+          line_start = source.rfind("\n", 0, write_at) + 1
+          line_end = source.find("\n", for_at)
           source = source[:line_start] + new_write + source[line_end:]
           modfile.write_text(source, encoding="utf-8")
           print("BIKI MOD 0.3.8 bundled, verified and configured to force-refresh: " + str(modfile))
