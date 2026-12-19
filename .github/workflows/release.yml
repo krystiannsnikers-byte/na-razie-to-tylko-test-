@@ -168,6 +168,22 @@ jobs:
           Write-Host "=== preload and biki API type declarations ==="
           Get-ChildItem -Path . -Recurse -File -Include "*preload*.ts","*.d.ts" | Where-Object { $_.FullName -notmatch "node_modules|dist" } | ForEach-Object { Write-Host "--- $($_.FullName)"; Select-String -Path $_.FullName -Pattern "interface.*Biki|link\(|wardrobe|items:" -Context 2,3 }
 
+      - name: Inspect store, mods and 3D preview source
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          foreach ($name in @("src/pages/Mods.tsx","src/pages/Wardrobe.tsx","src/pages/Store.tsx","src/preview3d.ts","src/preview3d.tsx","src/styles.css")) {
+            if (Test-Path $name) {
+              Write-Host "=== SOURCE: $name ==="
+              Get-Content $name | Select-Object -First 260
+            }
+          }
+          Write-Host "=== MOD GRADLE VERSION ==="
+          Get-ChildItem -Path (Join-Path $env:BIKI_PROJECT_DIR "biki-mod") -Recurse -File -Include "gradle.properties","build.gradle","fabric.mod.json" -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "--- $($_.FullName)"
+            Get-Content $_.FullName | Select-Object -First 100
+          }
+
       - name: Install dependencies
         shell: pwsh
         run: |
