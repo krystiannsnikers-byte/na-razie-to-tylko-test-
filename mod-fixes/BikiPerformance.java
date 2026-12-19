@@ -1,27 +1,12 @@
 package gg.biki.mod;
-
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.CloudRenderMode;
-import net.minecraft.client.option.ParticlesMode;
-
-/** Applies safe client-side quality presets; no game files or server settings are changed. */
-public final class BikiPerformance {
-    public enum Preset { LOW, BALANCED, QUALITY }
-    private BikiPerformance() {}
-
-    public static boolean apply(MinecraftClient client, Preset preset) {
-        if (client == null || client.options == null || preset == null) return false;
-        int view = switch (preset) { case LOW -> 4; case BALANCED -> 8; case QUALITY -> 12; };
-        int simulation = switch (preset) { case LOW -> 4; case BALANCED -> 6; case QUALITY -> 8; };
-        boolean shadows = preset == Preset.QUALITY;
-        double entityDistance = switch (preset) { case LOW -> 0.5; case BALANCED -> 0.75; case QUALITY -> 1.0; };
-        client.options.getViewDistance().setValue(view);
-        client.options.getSimulationDistance().setValue(simulation);
-        client.options.getEntityShadows().setValue(shadows);
-        client.options.getEntityDistanceScaling().setValue(entityDistance);
-        client.options.getParticles().setValue(preset == Preset.LOW ? ParticlesMode.MINIMAL : preset == Preset.BALANCED ? ParticlesMode.DECREASED : ParticlesMode.ALL);
-        client.options.getCloudRenderMode().setValue(preset == Preset.LOW ? CloudRenderMode.OFF : preset == Preset.BALANCED ? CloudRenderMode.FAST : CloudRenderMode.FANCY);
-        client.options.write();
-        return true;
-    }
+import net.minecraft.client.MinecraftClient;import net.minecraft.client.option.CloudRenderMode;import net.minecraft.client.option.ParticlesMode;
+/** Conservative low-end client preset. Changes local graphics only, never server settings. */
+public final class BikiPerformance{
+ public enum Preset{LOW,BALANCED,QUALITY}
+ private static boolean captured;private static int oldView,oldSimulation;private static boolean oldShadows;private static double oldEntityDistance;private static ParticlesMode oldParticles;private static CloudRenderMode oldClouds;
+ private BikiPerformance(){}
+ public static boolean apply(MinecraftClient c,Preset p){if(c==null||c.options==null||p==null)return false;if(!captured){oldView=c.options.getViewDistance().getValue();oldSimulation=c.options.getSimulationDistance().getValue();oldShadows=c.options.getEntityShadows().getValue();oldEntityDistance=c.options.getEntityDistanceScaling().getValue();oldParticles=c.options.getParticles().getValue();oldClouds=c.options.getCloudRenderMode().getValue();captured=true;}
+ int view=switch(p){case LOW->4;case BALANCED->7;case QUALITY->12;};int sim=switch(p){case LOW->3;case BALANCED->5;case QUALITY->8;};double entities=switch(p){case LOW->0.35;case BALANCED->0.65;case QUALITY->1.0;};
+ c.options.getViewDistance().setValue(view);c.options.getSimulationDistance().setValue(sim);c.options.getEntityShadows().setValue(p==Preset.QUALITY);c.options.getEntityDistanceScaling().setValue(entities);c.options.getParticles().setValue(p==Preset.LOW?ParticlesMode.MINIMAL:p==Preset.BALANCED?ParticlesMode.DECREASED:ParticlesMode.ALL);c.options.getCloudRenderMode().setValue(p==Preset.LOW?CloudRenderMode.OFF:p==Preset.BALANCED?CloudRenderMode.FAST:CloudRenderMode.FANCY);c.options.write();return true;}
+ public static void restore(MinecraftClient c){if(c==null||c.options==null||!captured)return;c.options.getViewDistance().setValue(oldView);c.options.getSimulationDistance().setValue(oldSimulation);c.options.getEntityShadows().setValue(oldShadows);c.options.getEntityDistanceScaling().setValue(oldEntityDistance);c.options.getParticles().setValue(oldParticles);c.options.getCloudRenderMode().setValue(oldClouds);c.options.write();captured=false;}
 }
