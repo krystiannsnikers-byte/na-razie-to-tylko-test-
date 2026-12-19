@@ -42,9 +42,9 @@ jobs:
           MOD_DIR="$(dirname "$MOD_BUILD")"
           echo "Znaleziono źródła moda: $MOD_DIR"
           # Użyj stabilnej wersji Fabric Loom we wszystkich plikach konfiguracyjnych.
-          grep -RIl --include='*.gradle' --include='*.gradle.kts' --include='gradle.properties' '1.7-SNAPSHOT' "$MOD_DIR" | while read -r file; do
+          while IFS= read -r file; do
             sed -i 's/1.7-SNAPSHOT/1.7.4/g' "$file"
-          done
+          done < <(grep -RIl --include='*.gradle' --include='*.gradle.kts' --include='gradle.properties' '1.7-SNAPSHOT' "$MOD_DIR" || true)
           # Mod kompilujemy na 1.21.1, a metadata deklaruje obsługę 1.21–1.21.1.
           python - "$MOD_DIR" <<'PY'
           import json, pathlib, sys
