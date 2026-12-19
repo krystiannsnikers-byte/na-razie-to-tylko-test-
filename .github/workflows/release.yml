@@ -127,7 +127,7 @@ jobs:
           extra = [x for x in build.setdefault("extraResources", []) if x.get("to") != "biki-mod.jar"]
           extra.append({"from": "resources/biki-mod.jar", "to": "biki-mod.jar"})
           build["extraResources"] = extra
-          package.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+          package.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
           candidates = [p for p in Path(".").rglob("mods.ts") if "node_modules" not in p.parts and "dist" not in p.parts]
           if not candidates:
@@ -151,7 +151,7 @@ jobs:
           if count != 1:
               raise SystemExit(f"Nie znaleziono bloku pobierania JAR w {modfile}; przerwano, aby nie wypuścić launchera bez moda.")
           modfile.write_text(source, encoding="utf-8")
-          print(f"Dołączono BIKI MOD 0.3.5 przez {modfile}")
+          print("BIKI MOD 0.3.5 bundled: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
           Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.6.8."
