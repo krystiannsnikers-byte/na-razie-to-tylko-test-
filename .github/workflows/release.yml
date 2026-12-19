@@ -502,7 +502,7 @@ jobs:
                   print("\n===== " + name + " =====")
                   print(p.read_text(encoding="utf-8", errors="replace")[:8000])
           '@ | python -
-      - name: Download successfully compiled BIKI MOD 0.3.6
+      - name: Download successfully compiled BIKI MOD 0.3.7
         uses: dawidd6/action-download-artifact@v6
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -516,7 +516,7 @@ jobs:
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
           $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
-          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.6 w artefakcie." }
+          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.7 w artefakcie." }
           $resources = Join-Path $env:BIKI_PROJECT_DIR "resources"
           New-Item -ItemType Directory -Force -Path $resources | Out-Null
           Copy-Item $jar.FullName (Join-Path $resources "biki-mod.jar") -Force
@@ -536,7 +536,7 @@ jobs:
               raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
           modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
           source = modfile.read_text(encoding="utf-8")
-          source = source.replace("const version = '0.3.3';", "const version = '0.3.6';")
+          source = source.replace("const version = '0.3.3';", "const version = '0.3.7';")
           pattern = r"const response = await fetch\(url,\s*\{[\s\S]*?const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);"
           replacement = """const bundledPath = app.isPackaged
             ? path.join(process.resourcesPath, 'biki-mod.jar')
@@ -553,10 +553,10 @@ jobs:
           if count != 1:
               raise SystemExit(f"Nie znaleziono bloku pobierania JAR w {modfile}; przerwano, aby nie wypuścić launchera bez moda.")
           modfile.write_text(source, encoding="utf-8")
-          print("BIKI MOD 0.3.6 bundled: " + str(modfile))
+          print("BIKI MOD 0.3.7 bundled: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD 0.3.6 dołączony do BIKI Launcher 0.7.3."
+          Write-Host "BIKI MOD 0.3.7 dołączony do BIKI Launcher 0.7.5."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -606,7 +606,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.7.3-Windows-x64
+          name: BIKI-Launcher-0.7.5-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
