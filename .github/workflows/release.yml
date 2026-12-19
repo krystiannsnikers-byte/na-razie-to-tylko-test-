@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.0'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.9'; if(l.packages && l.packages['']) l.packages[''].version='0.7.9'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.1'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.1'; if(l.packages && l.packages['']) l.packages[''].version='0.8.1'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -664,6 +664,137 @@ jobs:
           """
           p.write_text(source, encoding="utf-8")
           print("OK: Mods page now contains only BIKI MOD and its updater.")
+          '@ | python -
+
+      - name: Restore Modrinth discovery, popular mods and installer
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          from pathlib import Path
+          p = Path("src/pages/Mods.tsx")
+          source = r"""import { useCallback, useEffect, useMemo, useState } from 'react';
+          import { useApp } from '../state';
+
+          type ModHit = { id: string; slug: string; title: string; description: string; icon?: string | null; downloads: number; author: string };
+          type Installed = { file: string; enabled: boolean; name: string; version: string; id: string; icon?: string };
+          const api = () => (window.biki as any).mods;
+          const unwrap = (r: any) => { if (r?.error) throw new Error(String(r.error)); return r?.data ?? r; };
+          const count = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(1) + ' mln' : n >= 1e3 ? (n / 1e3).toFixed(1) + ' tys.' : String(n);
+
+          export function Mods() {
+            const { game, selected } = useApp();
+            const mc = selected?.mcVersion ?? '1.21.1';
+            const loader = selected?.loader === 'forge' ? 'forge' : 'fabric';
+            const pid = selected?.id ?? `${mc}-${loader}`;
+            const locked = game.state !== 'idle';
+            const supportedBiki = loader === 'fabric' && ['1.21', '1.21.1'].includes(mc);
+            const [tab, setTab] = useState<'popular' | 'search' | 'installed'>('popular');
+            const [query, setQuery] = useState('');
+            const [hits, setHits] = useState<ModHit[]>([]);
+            const [installed, setInstalled] = useState<Installed[]>([]);
+            const [busy, setBusy] = useState(false);
+            const [loading, setLoading] = useState(false);
+            const [message, setMessage] = useState('');
+            const [error, setError] = useState('');
+            const [page, setPage] = useState(0);
+
+            const refreshInstalled = useCallback(async () => {
+              try {
+                const r = unwrap(await api().list(pid));
+                setInstalled(Array.isArray(r) ? r : (r?.mods ?? []));
+              } catch { setInstalled([]); }
+            }, [pid]);
+
+            const load = useCallback(async (term: string, pageNo = 0, sort = 'downloads') => {
+              setLoading(true); setError('');
+              try {
+                const r = unwrap(await api().search(term, mc, loader, 'mod', pageNo, sort));
+                setHits(Array.isArray(r?.hits) ? r.hits : []);
+                setPage(pageNo);
+              } catch (e) {
+                setHits([]);
+                setError(e instanceof Error ? e.message : 'Nie udało się pobrać listy modów.');
+              } finally { setLoading(false); }
+            }, [mc, loader]);
+
+            useEffect(() => { void load('', 0, 'downloads'); void refreshInstalled(); }, [load, refreshInstalled]);
+
+            const installedIds = useMemo(() => new Set(installed.map((m) => m.id)), [installed]);
+            const install = async (mod: ModHit) => {
+              if (locked || busy) return;
+              setBusy(true); setMessage('Pobieranie ' + mod.title + '…'); setError('');
+              try {
+                const r = unwrap(await api().install(pid, mc, loader, mod.id));
+                const titles = Array.isArray(r) ? r : (r?.titles ?? []);
+                setMessage('Zainstalowano: ' + (titles.length ? titles.join(', ') : mod.title));
+                await refreshInstalled();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'Nie udało się zainstalować moda.');
+                setMessage('');
+              } finally { setBusy(false); }
+            };
+
+            const updateBiki = async () => {
+              if (!supportedBiki || locked || busy) return;
+              setBusy(true); setMessage('Sprawdzam i aktualizuję BIKI MOD…'); setError('');
+              try {
+                const r = unwrap(await api().installBiki(pid, mc, loader));
+                setMessage(r?.installed ? 'BIKI MOD zainstalowany / zaktualizowany: ' + r.file : 'BIKI MOD jest aktualny.');
+              } catch (e) { setError(e instanceof Error ? e.message : 'Nie udało się zaktualizować BIKI MOD.'); setMessage(''); }
+              finally { setBusy(false); }
+            };
+
+            useEffect(() => {
+              if (!supportedBiki || locked) return;
+              let active = true;
+              api().installBiki(pid, mc, loader).then((raw: any) => {
+                if (!active) return;
+                const r = unwrap(raw);
+                setMessage(r?.installed ? 'BIKI MOD automatycznie zaktualizowany: ' + r.file : 'BIKI MOD jest aktualny.');
+              }).catch((e: any) => { if (active) setError(e instanceof Error ? e.message : 'Błąd aktualizacji BIKI MOD.'); });
+              return () => { active = false; };
+            }, [pid, mc, loader, supportedBiki, locked]);
+
+            return <div className="page mods">
+              <section className="mods-heading">
+                <div><span className="mods-eyebrow">BIKI LAUNCHER / MODRINTH</span><h1>Mody</h1><p>Popularne dodatki, wyszukiwanie i zarządzanie modami dla wybranego profilu.</p></div>
+                <div className="mods-profile-pill">Minecraft <b>{mc}</b><i /> <b>{loader === 'forge' ? 'Forge' : 'Fabric'}</b></div>
+              </section>
+              <section className="biki-mod-feature">
+                <div className="biki-mod-feature-icon"><span>BIKI</span></div>
+                <div className="biki-mod-feature-copy"><strong>BIKI MOD</strong><small>Oficjalny mod BIKI — automatyczne sprawdzanie aktualizacji.</small><small className="biki-mod-feature-meta">Fabric 1.21–1.21.1 · Java 21</small></div>
+                <div className="biki-mod-feature-actions"><span className="biki-mod-feature-state">{supportedBiki ? 'GOTOWY DO AKTUALIZACJI' : 'WYMAGA FABRIC 1.21–1.21.1'}</span><button className="btn small primary" onClick={() => void updateBiki()} disabled={!supportedBiki || locked || busy}>{busy ? 'Pobieranie…' : 'Aktualizuj BIKI MOD'}</button></div>
+              </section>
+              <div className="mods-discovery-tabs">
+                <button className={tab === 'popular' ? 'active' : ''} onClick={() => { setTab('popular'); void load('', 0, 'downloads'); }}>Popularne mody</button>
+                <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka modów</button>
+                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setTab('installed'); void refreshInstalled(); }}>Zainstalowane ({installed.length})</button>
+              </div>
+              {tab === 'search' && <form className="mods-search" onSubmit={(e) => { e.preventDefault(); void load(query, 0, 'relevance'); }}><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Wpisz nazwę moda, np. Sodium, minimapa…" /><button className="btn primary" type="submit" disabled={loading}>Szukaj</button></form>}
+              {message && <p className="biki-mod-install-message" role="status">{message}</p>}
+              {error && <p className="mods-error" role="alert">{error}</p>}
+              {tab === 'installed' ? <div className="mods-results">{installed.length ? installed.map((m) => <article className="mods-result" key={m.file}><div className="mods-result-icon">{m.icon ? <img src={m.icon} /> : 'MOD'}</div><div className="mods-result-copy"><strong>{m.name}</strong><small>{m.version || 'Zainstalowany'} · {m.file}</small></div><span className="mods-installed-state">{m.enabled ? 'WŁĄCZONY' : 'WYŁĄCZONY'}</span></article>) : <p className="mods-empty">Nie znaleziono zainstalowanych modów w tym profilu.</p>}</div> :
+              <><div className="mods-results">{loading ? <p className="mods-empty">Ładowanie modów…</p> : hits.length ? hits.map((m) => <article className="mods-result" key={m.id}><div className="mods-result-icon">{m.icon ? <img src={m.icon} alt="" /> : 'MOD'}</div><div className="mods-result-copy"><strong>{m.title}</strong><small>{m.author} · {count(m.downloads)} pobrań</small><p>{m.description}</p></div><button className="btn small primary" disabled={locked || busy || installedIds.has(m.id)} onClick={() => void install(m)}>{installedIds.has(m.id) ? 'Zainstalowano' : busy ? 'Pobieranie…' : 'Pobierz'}</button></article>) : <p className="mods-empty">{error ? 'Nie udało się załadować wyników.' : 'Brak wyników dla tego profilu.'}</p>}</div>
+              <div className="mods-pagination"><button className="btn small" disabled={page <= 0 || loading} onClick={() => void load(tab === 'search' ? query : '', page - 1, tab === 'search' ? 'relevance' : 'downloads')}>Poprzednie</button><span>Strona {page + 1}</span><button className="btn small" disabled={hits.length < 20 || loading} onClick={() => void load(tab === 'search' ? query : '', page + 1, tab === 'search' ? 'relevance' : 'downloads')}>Następne</button></div></>}
+              <p className="mods-footnote">Wyniki pochodzą z Modrinth. Launcher dobiera wersje do {mc} i {loader}; wymagane zależności są instalowane razem z modem.</p>
+            </div>;
+          }
+          """
+          p.write_text(source, encoding="utf-8")
+          css = Path("src/styles.css")
+          css.write_text(css.read_text(encoding="utf-8") + """
+          .mods-discovery-tabs{display:flex;gap:8px;margin:22px 0 14px;border-bottom:1px solid var(--border,#302642);padding-bottom:10px}
+          .mods-discovery-tabs button{border:1px solid transparent;background:transparent;color:var(--muted,#a99bbd);padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:700}
+          .mods-discovery-tabs button.active{background:rgba(139,61,255,.16);border-color:rgba(170,120,255,.38);color:#e8d8ff}
+          .mods-search{display:flex;gap:10px;margin:12px 0 16px}.mods-search input{flex:1;min-width:0;background:#100b19;border:1px solid #392b4e;border-radius:9px;color:#fff;padding:12px 14px}
+          .mods-results{display:flex;flex-direction:column;gap:9px}.mods-result{display:flex;align-items:center;gap:14px;padding:12px;background:rgba(22,15,34,.86);border:1px solid #30233f;border-radius:10px;min-width:0}
+          .mods-result-icon{width:44px;height:44px;flex:0 0 44px;border-radius:8px;background:#211532;display:grid;place-items:center;overflow:hidden;font-size:10px;font-weight:900;color:#c7a6ff}.mods-result-icon img{width:100%;height:100%;object-fit:cover}
+          .mods-result-copy{flex:1;min-width:0}.mods-result-copy strong{display:block;color:#f3edff}.mods-result-copy small,.mods-result-copy p{display:block;color:#a99bbd;font-size:11px;margin:4px 0 0}.mods-result-copy p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:680px}
+          .mods-installed-state{font-size:10px;color:#9be0b1;font-weight:800}.mods-empty{padding:24px;text-align:center;color:#a99bbd}.mods-error{color:#ff8795;padding:8px 12px;background:rgba(150,25,55,.12);border-radius:8px}
+          .mods-pagination{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px}.mods-pagination span,.mods-footnote{font-size:11px;color:#9d90ae}
+          """, encoding="utf-8")
+          print("OK: Modrinth popular/search/installed UI restored.")
           '@ | python -
 
       - name: Add offline login and replace the old boot splash
