@@ -112,6 +112,7 @@ jobs:
       - name: Bundle BIKI MOD into the launcher
         shell: pwsh
         run: |
+          Set-Location $env:BIKI_PROJECT_DIR
           $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
           if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.5 w artefakcie." }
           $resources = Join-Path $env:BIKI_PROJECT_DIR "resources"
@@ -120,18 +121,24 @@ jobs:
           @'
           import json, re
           from pathlib import Path
-          p = Path("package.json")
-          data = json.loads(p.read_text(encoding="utf-8"))
+          package = Path("package.json")
+          data = json.loads(package.read_text(encoding="utf-8"))
           build = data.setdefault("build", {})
           extra = [x for x in build.setdefault("extraResources", []) if x.get("to") != "biki-mod.jar"]
           extra.append({"from": "resources/biki-mod.jar", "to": "biki-mod.jar"})
           build["extraResources"] = extra
-          p.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
-          p = Path("electron/mods.ts")
-          s = p.read_text(encoding="utf-8")
-          s = s.replace("const version = '0.3.3';", "const version = '0.3.5';")
-          pattern = r"  const response = await fetch\\(url, \\{ headers: \\{.*?  const bytes = Buffer\\.from\\(await response\\.arrayBuffer\\(\\)\\);\\n"
-          new = """  const bundledPath = app.isPackaged ? path.join(process.resourcesPath, 'biki-mod.jar') : path.join(app.getAppPath(), 'resources', 'biki-mod.jar');
+          package.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+
+          candidates = [p for p in Path(".").rglob("mods.ts") if "node_modules" not in p.parts and "dist" not in p.parts]
+          if not candidates:
+              raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
+          modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
+          source = modfile.read_text(encoding="utf-8")
+          source, _ = re.subn(r"const version = ['\"]0\\.3\\.\\d+['\"];", "const version = '0.3.5';", source, count=1)
+          pattern = r"const response = await fetch\\(url,\\s*\\{[\\s\\S]*?const bytes = Buffer\\.from\\(await response\\.arrayBuffer\\(\\)\\);"
+          replacement = """const bundledPath = app.isPackaged
+            ? path.join(process.resourcesPath, 'biki-mod.jar')
+            : path.join(app.getAppPath(), 'resources', 'biki-mod.jar');
           let bytes: Buffer;
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
@@ -139,12 +146,12 @@ jobs:
             const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.8', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
-          }
-          """
-          s, count = re.subn(pattern, new, s, count=1, flags=re.S)
+          }"""
+          source, count = re.subn(pattern, lambda _: replacement, source, count=1, flags=re.S)
           if count != 1:
-              raise SystemExit("Nie znaleziono bloku pobierania BIKI MOD w electron/mods.ts")
-          p.write_text(s, encoding="utf-8")
+              raise SystemExit(f"Nie znaleziono bloku pobierania JAR w {modfile}; przerwano, aby nie wypuścić launchera bez moda.")
+          modfile.write_text(source, encoding="utf-8")
+          print(f"Dołączono BIKI MOD 0.3.5 przez {modfile}")
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
           Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.6.8."
