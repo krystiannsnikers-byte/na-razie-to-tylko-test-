@@ -55,7 +55,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.6.7'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.6.7'; if(l.packages && l.packages['']) l.packages[''].version='0.6.7'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.6.8'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.6.8'; if(l.packages && l.packages['']) l.packages[''].version='0.6.8'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -100,34 +100,23 @@ jobs:
               if p.exists(): p.write_text(p.read_text(encoding='utf-8').replace('/logo.png','/logo.svg'),encoding='utf-8')
           '@ | python -
 
-      - name: Build and bundle BIKI MOD into the launcher
+      - name: Download successfully compiled BIKI MOD 0.3.5
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          repo: ${{ github.repository }}
+          run_id: 50397994506
+          name: BIKI-MOD-0.3.5-Fabric-1.21-1.21.1
+          path: ${{ runner.temp }}/biki-mod-artifact
+
+      - name: Bundle BIKI MOD into the launcher
         shell: pwsh
         run: |
-          $modDir = Join-Path $env:BIKI_PROJECT_DIR "biki-mod"
-          if (-not (Test-Path (Join-Path $modDir "build.gradle"))) { throw "Nie znaleziono źródeł BIKI MOD w archiwum launchera." }
-          $cache = Join-Path $env:GITHUB_WORKSPACE "mod-fixes"
-          $javaDir = Join-Path $modDir "src/main/java/gg/biki/mod"
-          New-Item -ItemType Directory -Force -Path $javaDir | Out-Null
-          Copy-Item (Join-Path $cache "PlayerCache.java") (Join-Path $javaDir "PlayerCache.java") -Force
-          Copy-Item (Join-Path $cache "BikiPerformance.java") (Join-Path $javaDir "BikiPerformance.java") -Force
-          $mixin = Join-Path $modDir "src/main/java/gg/biki/mod/mixin/PlayerEntityMixin.java"
-          if (Test-Path $mixin) {
-            $src = Get-Content $mixin -Raw
-            if ($src -notmatch 'import gg\.biki\.mod\.PlayerCache;') {
-              $src = $src.Replace('import gg.biki.mod.BikiModClient;', ('import gg.biki.mod.BikiModClient;' + [Environment]::NewLine + 'import gg.biki.mod.PlayerCache;'))
-              Set-Content -Path $mixin -Value $src -NoNewline
-            }
-          }
-          $props = Join-Path $modDir "gradle.properties"
-          $p = Get-Content $props -Raw
-          $p = $p -replace '(?m)^mod_version=[^\r\n]*', 'mod_version=0.3.5'
-          Set-Content -Path $props -Value $p -NoNewline
-          gradle -p $modDir build --no-daemon
-          $jar = Join-Path $modDir "build/libs/biki-mod-fabric-1.21.1-0.3.5.jar"
-          if (-not (Test-Path $jar)) { throw "Kompilacja BIKI MOD nie utworzyła oczekiwanego pliku: $jar" }
+          $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
+          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.5 w artefakcie." }
           $resources = Join-Path $env:BIKI_PROJECT_DIR "resources"
           New-Item -ItemType Directory -Force -Path $resources | Out-Null
-          Copy-Item $jar (Join-Path $resources "biki-mod.jar") -Force
+          Copy-Item $jar.FullName (Join-Path $resources "biki-mod.jar") -Force
           @'
           import json, re
           from pathlib import Path
@@ -137,17 +126,17 @@ jobs:
           extra = [x for x in build.setdefault("extraResources", []) if x.get("to") != "biki-mod.jar"]
           extra.append({"from": "resources/biki-mod.jar", "to": "biki-mod.jar"})
           build["extraResources"] = extra
-          p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          p.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
           p = Path("electron/mods.ts")
           s = p.read_text(encoding="utf-8")
           s = s.replace("const version = '0.3.3';", "const version = '0.3.5';")
-          pattern = r"  const response = await fetch\(url, \{ headers: \{.*?  const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);\n"
+          pattern = r"  const response = await fetch\\(url, \\{ headers: \\{.*?  const bytes = Buffer\\.from\\(await response\\.arrayBuffer\\(\\)\\);\\n"
           new = """  const bundledPath = app.isPackaged ? path.join(process.resourcesPath, 'biki-mod.jar') : path.join(app.getAppPath(), 'resources', 'biki-mod.jar');
           let bytes: Buffer;
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
           } else {
-            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.7', 'Accept': 'application/octet-stream' } });
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.8', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
           }
@@ -157,7 +146,8 @@ jobs:
               raise SystemExit("Nie znaleziono bloku pobierania BIKI MOD w electron/mods.ts")
           p.write_text(s, encoding="utf-8")
           '@ | python -
-          Write-Host "BIKI MOD 0.3.5 dołączony do instalatora Biki Launcher."
+          if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
+          Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.6.8."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -190,7 +180,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.6.7-Windows-x64
+          name: BIKI-Launcher-0.6.8-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
@@ -199,8 +189,8 @@ jobs:
         if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.7
-          name: BIKI Launcher 0.6.7
+          tag_name: v0.6.8
+          name: BIKI Launcher 0.6.8
           target_commitish: ${{ github.sha }}
           files: ${{ runner.temp }}/biki-source/**/release/*.exe
           fail_on_unmatched_files: true
