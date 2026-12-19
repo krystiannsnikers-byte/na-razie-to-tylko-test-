@@ -398,7 +398,7 @@ jobs:
           p = Path("electron/main.ts")
           s = p.read_text(encoding="utf-8")
           old_state = "return { ...s, width: Math.min(1040, Math.max(860, Number(s.width) || 1000)), height: Math.min(700, Math.max(560, Number(s.height) || 660)) }; } catch { return { width: 1000, height: 660 }; }"
-          new_state = "return { ...s, width: Math.min(1600, Math.max(960, Number(s.width) || 1280)), height: Math.min(1000, Math.max(540, Number(s.height) || 720)) }; } catch { return { width: 1280, height: 720 }; }"
+          new_state = "const legacyDefault = Number(s.width) === 1000 && Number(s.height) === 660; return { ...s, width: Math.min(1600, Math.max(960, legacyDefault ? 1280 : Number(s.width) || 1280)), height: Math.min(1000, Math.max(540, legacyDefault ? 720 : Number(s.height) || 720)) }; } catch { return { width: 1280, height: 720 }; }"
           if old_state not in s: raise SystemExit("Nie znaleziono zapisu rozmiaru okna BIKI.")
           s = s.replace(old_state, new_state, 1)
           s = s.replace("minWidth: 860, minHeight: 560", "minWidth: 960, minHeight: 540", 1)
