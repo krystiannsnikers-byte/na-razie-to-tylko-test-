@@ -178,6 +178,7 @@ jobs:
               Get-Content $name | Select-Object -First 260
             }
           }
+          if (Test-Path "electron/mods.ts") { Write-Host "=== BIKI MOD INSTALLER IMPLEMENTATION ==="; Select-String -Path "electron/mods.ts" -Pattern "installBiki|biki-mod.jar|BIKI MOD" -Context 12,28 }
           Write-Host "=== MOD GRADLE VERSION ==="
           Get-ChildItem -Path (Join-Path $env:BIKI_PROJECT_DIR "biki-mod") -Recurse -File -Include "gradle.properties","build.gradle","fabric.mod.json" -ErrorAction SilentlyContinue | ForEach-Object {
             Write-Host "--- $($_.FullName)"
