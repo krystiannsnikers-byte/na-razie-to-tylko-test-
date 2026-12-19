@@ -215,6 +215,15 @@ jobs:
                 "Fabric 1.21.1 · Java 21 · instalacja automatyczna przy uruchomieniu gry",
                 "Fabric 1.21–1.21.1 · Java 21 · HUB: Right Shift · FPS Boost",
                 "informacja o wersjach i funkcjach BIKI MOD")
+          # Przycisk instalacji musi być aktywny także dla Minecraft 1.21, nie tylko 1.21.1.
+          patch("src/pages/Mods.tsx",
+                "loader === 'fabric' && mc === '1.21.1' ? 'OBSŁUGIWANY PROFIL' : 'FABRIC 1.21.1'",
+                "loader === 'fabric' && ['1.21', '1.21.1'].includes(mc) ? 'OBSŁUGIWANY PROFIL' : 'FABRIC 1.21–1.21.1'",
+                "status zgodności BIKI MOD dla 1.21 i 1.21.1")
+          patch("src/pages/Mods.tsx",
+                "disabled={bikiInstallBusy || locked || loader !== 'fabric' || mc !== '1.21.1'}",
+                "disabled={bikiInstallBusy || locked || loader !== 'fabric' || !['1.21', '1.21.1'].includes(mc)}",
+                "aktywacja instalatora BIKI MOD dla Minecraft 1.21")
           # Mods: wcześniej zdefiniowane grupy zgodności były ignorowane przez funkcję zwracającą wyłącznie [mc].
           patch("electron/mods.ts",
                 "export const compatVersions = (mc: string): string[] => [mc];",
