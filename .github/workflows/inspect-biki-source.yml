@@ -19,12 +19,18 @@ jobs:
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath $extract -Force
           $package = Get-ChildItem -Path $extract -Filter "package.json" -Recurse | Select-Object -First 1
           $project = $package.Directory.FullName
-          foreach ($name in @("src/components/ProductImage.tsx","electron/main.ts","electron/launcher.ts","electron/game.ts","electron/minecraft.ts","src/components/LaunchOverlay.tsx","src/App.tsx","src/main.tsx")) {
+          foreach ($name in @("src/components/ProductImage.tsx","src/art.ts","src/capeart.ts","electron/main.ts","electron/game.ts","electron/mods.ts","electron/versions.ts","electron/java.ts","electron/splash.ts","src/components/LaunchOverlay.tsx")) {
             $p = Join-Path $project $name
             if (Test-Path $p) {
               Write-Host "=== FILE: $name ==="
-              Get-Content $p | Select-Object -First 260
+              if ($name -eq "electron/mods.ts") {
+                Select-String -Path $p -Pattern "COMPAT|compatVersions|pickVersion|installBikiMod|function prepareMods|export async function prepareMods" -Context 4,18
+              } elseif ($name -eq "electron/game.ts") {
+                Select-String -Path $p -Pattern "export async function play|ensureJava|installLoaderProfile|installForgeProfile|scanHardware|prepareMods|installBikiMod|launcher.launch" -Context 8,14
+              } elseif ($name -eq "src/art.ts") {
+                Get-Content $p | Select-Object -First 320
+              } else {
+                Get-Content $p | Select-Object -First 260
+              }
             }
           }
-          Write-Host "=== FILES MATCHING LAUNCH ==="
-          Get-ChildItem -Path $project -Recurse -File -Include "*.ts","*.tsx" | Where-Object { $_.FullName -notmatch "node_modules|dist" -and $_.Name -match "launch|main|game|ProductImage" } | ForEach-Object { $_.FullName.Substring($project.Length+1) }
