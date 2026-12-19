@@ -94,6 +94,33 @@ jobs:
           fi
           test -s "$TARGET"
           test -s "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
+      - name: Set real BIKI MOD version to 0.3.5
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
+          python - "$MOD_DIR" <<'PY'
+          import json, pathlib, re, sys
+          root = pathlib.Path(sys.argv[1])
+          for path in root.rglob("gradle.properties"):
+              text = path.read_text(encoding="utf-8")
+              if re.search(r"(?m)^mod_version\\s*=", text):
+                  text = re.sub(r"(?m)^mod_version\\s*=.*$", "mod_version=0.3.5", text)
+              elif re.search(r"(?m)^version\\s*=", text):
+                  text = re.sub(r"(?m)^version\\s*=.*$", "version=0.3.5", text)
+              else:
+                  text += "\\nmod_version=0.3.5\\n"
+              path.write_text(text, encoding="utf-8")
+          for path in list(root.rglob("build.gradle")) + list(root.rglob("build.gradle.kts")):
+              text = path.read_text(encoding="utf-8")
+              text = re.sub(r"(?m)(\\bversion\\s*=\\s*)['\"][^'\"]+['\"]", r"\\g<1>'0.3.5'", text)
+              path.write_text(text, encoding="utf-8")
+          for path in root.rglob("fabric.mod.json"):
+              data = json.loads(path.read_text(encoding="utf-8"))
+              data["version"] = "0.3.5"
+              path.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+              print("fabric.mod.json version:", data["version"])
+          PY
       - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
       - name: Save BIKI MOD JAR artifact
