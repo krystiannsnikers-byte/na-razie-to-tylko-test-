@@ -22,7 +22,7 @@ jobs:
           Write-Host "=== PACKAGE.JSON ==="
           Get-Content (Join-Path $root "package.json")
           Write-Host "=== UPDATER FILES ==="
-          $files = Get-ChildItem $root -Recurse -File | Where-Object { $_.FullName -notmatch "node_modules|dist|release" -and ($_.Name -match "updat|setting|App.tsx|main.ts|preload") }
+          $files = Get-ChildItem $root -Recurse -File | Where-Object { $_.FullName -notmatch "node_modules|dist|release" -and ($_.Name -match "updat|setting|Sidebar|global|App.tsx|main.ts|preload") }
           foreach ($f in $files) {
             Write-Host "=== SOURCE: $($f.FullName.Substring($root.Length+1)) ==="
             Get-Content $f.FullName | Select-Object -First 320
