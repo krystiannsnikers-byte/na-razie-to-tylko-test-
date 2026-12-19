@@ -500,9 +500,9 @@ jobs:
           settings = Path("src/pages/Settings.tsx")
           s = settings.read_text(encoding="utf-8")
           old_general = """        </label>
-              </section>
-              <section className="panel">
-                <h2>{t('set.perf')}</h2>"""
+      </section>
+      <section className="panel">
+        <h2>{t('set.perf')}</h2>"""
           new_general = """        </label>
                 <Toggle label={t('set.autoUpd')} checked={s.autoCheckUpdates} onChange={(autoCheckUpdates) => update({ autoCheckUpdates })} />
               </section>
