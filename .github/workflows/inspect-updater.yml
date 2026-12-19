@@ -1,0 +1,21 @@
+name: Inspect BIKI updater source
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/inspect-updater.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and print updater integration
+        shell: bash
+        run: |
+          unzip -q "biki-launcher (9).zip" -d /tmp/biki-src
+          cd /tmp/biki-src/biki-launcher
+          for f in package.json electron/updater.ts electron/main.ts electron/preload.ts src/App.tsx; do
+            echo "===== $f ====="
+            if [ -f "$f" ]; then sed -n '1,260p' "$f"; else echo MISSING; fi
+          done
