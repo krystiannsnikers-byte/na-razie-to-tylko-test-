@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.8'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.8'; if(l.packages && l.packages['']) l.packages[''].version='0.8.8'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.9'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.9'; if(l.packages && l.packages['']) l.packages[''].version='0.8.8'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -1217,6 +1217,118 @@ jobs:
             } else { Write-Host "MISSING: $name" }
           }
 
+      - name: Fix Modrinth downloads, profile tools and useful errors
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          from pathlib import Path
+          import re
+
+          # Do not hide network/response failures behind the meaningless "generic" label.
+          p = Path("electron/mods.ts")
+          source = p.read_text(encoding="utf-8")
+          old = """const mr = async (p: string): Promise<any> => {
+            const r = await fetch('https://api.modrinth.com/v2' + p, { headers: UA });
+            if (r.status === 404) fail('not-found');
+            if (!r.ok) fail('modrinth');
+            return r.json();
+          };"""
+          new = """const mr = async (p: string): Promise<any> => {
+            let r: Response;
+            try {
+              r = await fetch('https://api.modrinth.com/v2' + p, { headers: UA, signal: AbortSignal.timeout(25000) });
+            } catch {
+              fail('modrinth-network');
+            }
+            if (r.status === 404) fail('not-found');
+            if (!r.ok) fail('modrinth-http-' + r.status);
+            try { return await r.json(); } catch { fail('modrinth-response'); }
+          };"""
+          if old not in source: raise SystemExit("Nie znaleziono klienta Modrinth do naprawy.")
+          source = source.replace(old, new, 1)
+          old = "  const r = await fetch(url, { headers: UA });\n  if (!r.ok) fail('download');"
+          new = "  let r: Response;\n  try { r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(45000) }); } catch { fail('download-network'); }\n  if (!r.ok) fail('download-http-' + r.status);"
+          if old not in source: raise SystemExit("Nie znaleziono pobierania pliku moda.")
+          source = source.replace(old, new, 1)
+          p.write_text(source, encoding="utf-8")
+
+          # Replace raw internal codes with clear Polish messages in the Mods UI.
+          p = Path("src/pages/Mods.tsx")
+          source = p.read_text(encoding="utf-8")
+          old = "const unwrap = (r: any) => { if (r?.error) throw new Error(String(r.error)); return r?.data ?? r; };"
+          new = """const ERROR_TEXT: Record<string, string> = {
+            generic: 'Wystąpił nieoczekiwany błąd. Otwórz ponownie zakładkę i spróbuj jeszcze raz.',
+            'modrinth-network': 'Nie można połączyć się z Modrinth. Sprawdź internet i spróbuj ponownie.',
+            'download-network': 'Pobieranie zostało przerwane. Sprawdź internet i spróbuj ponownie.',
+            'modrinth-response': 'Modrinth zwrócił nieprawidłową odpowiedź. Spróbuj ponownie za chwilę.',
+            modrinth: 'Modrinth chwilowo nie odpowiada.',
+            download: 'Serwer nie udostępnił pliku moda.',
+            checksum: 'Weryfikacja pobranego pliku nie powiodła się. Plik nie został zainstalowany.',
+            'no-compatible-version': 'Ten mod nie ma wydania dla wybranej wersji Minecraft i loadera.',
+            'dependency-unavailable': 'Nie udało się znaleźć wymaganej zależności moda.',
+            'bad-profile': 'Wybrany profil Minecraft jest nieprawidłowy.'
+          };
+          const unwrap = (r: any) => { if (r?.error) { const code = String(r.error); throw new Error(ERROR_TEXT[code] ?? (code.startsWith('modrinth-http-') ? 'Modrinth zwrócił błąd serwera (' + code.slice(14) + ').' : code.startsWith('download-http-') ? 'Serwer pobierania zwrócił błąd (' + code.slice(14) + ').' : code)); } return r?.data ?? r; };"""
+          if old not in source: raise SystemExit("Nie znaleziono funkcji unwrap w Mods.tsx.")
+          source = source.replace(old, new, 1)
+
+          # The Profile tab shows the active instance and exposes real folder/file actions
+          # already implemented in the Electron preload and main-process bridge.
+          old = "const [tab, setTab] = useState<'installed' | 'search'>('installed');"
+          if old not in source: raise SystemExit("Nie znaleziono typu zakładek Mods.")
+          source = source.replace(old, "const [tab, setTab] = useState<'installed' | 'search' | 'profile'>('installed');", 1)
+          marker = "            const installedIds = useMemo(() =>"
+          actions = """            const openModsFolder = async () => {
+              try {
+                const result = await api().openFolder(pid, 'mod');
+                if (typeof result === 'string' && result) throw new Error(result);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'Nie udało się otworzyć folderu mods.');
+              }
+            };
+
+            const addModFiles = async () => {
+              if (locked || busy) return;
+              setBusy(true); setError('');
+              try {
+                const result = unwrap(await api().addFile(pid, 'mod'));
+                const added = Number(result?.added ?? 0);
+                setMessage(added ? 'Dodano plików: ' + added : 'Nie wybrano plików.');
+                await refreshInstalled();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'Nie udało się dodać plików .jar.');
+              } finally { setBusy(false); }
+            };
+
+          """
+          if marker not in source: raise SystemExit("Nie znaleziono miejsca na akcje profilu.")
+          source = source.replace(marker, actions + marker, 1)
+          old = """                <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
+              </div>
+              {tab === 'installed' ? <section className="mods-installed-panel">"""
+          new = """                <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
+                <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Profile</button>
+              </div>
+              {tab === 'profile' ? <section className="mods-installed-panel">
+                <div className="mods-panel-heading"><strong>Aktywny profil</strong></div>
+                <div className="mods-result-copy">
+                  <strong>{selected?.name ?? pid}</strong>
+                  <small>ID: {pid}</small>
+                  <small>Minecraft {mc} · {loader === 'forge' ? 'Forge' : 'Fabric'}</small>
+                </div>
+                <div className="mods-profile-actions">
+                  <button className="btn small" onClick={() => void openModsFolder()}>Otwórz folder mods</button>
+                  <button className="btn small primary" disabled={locked || busy} onClick={() => void addModFiles()}>Dodaj pliki .jar</button>
+                </div>
+              </section> : tab === 'installed' ? <section className="mods-installed-panel">"""
+          if old not in source: raise SystemExit("Nie znaleziono miejsca na zakładkę Profile.")
+          source = source.replace(old, new, 1)
+          source = source.replace(".mods-panel-heading{display:flex;", ".mods-profile-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.mods-panel-heading{display:flex;", 1)
+          p.write_text(source, encoding="utf-8")
+          print("OK: Modrinth network errors, Profile tab, open mods folder and add .jar files.")
+          '@ | python -
+
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -1237,7 +1349,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.8.3-Windows-x64
+          name: BIKI-Launcher-0.8.9-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
@@ -1245,8 +1357,8 @@ jobs:
       - name: Publish BIKI Launcher release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.8.3
-          name: BIKI Launcher 0.8.3
+          tag_name: v0.8.9
+          name: BIKI Launcher 0.8.9
           draft: false
           prerelease: false
           make_latest: true
