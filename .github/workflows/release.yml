@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.1'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.1'; if(l.packages && l.packages['']) l.packages[''].version='0.7.1'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.2'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.2'; if(l.packages && l.packages['']) l.packages[''].version='0.7.2'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -167,6 +167,41 @@ jobs:
                 "capes: 'cape', wings: 'wings', animations: 'animation',",
                 "mapowanie kategorii skrzydeł")
 
+          # Katalog strony zwraca kategorie w liczbie pojedynczej, a renderer 3D oczekuje mnogich.
+          patch("src/preview3d.ts",
+                "export const has3D = (category: string) => ['capes', 'wings', 'animations', 'hats'].includes(category);",
+                """const COSMETIC_CATEGORY_ALIASES: Record<string, string> = { cape: 'capes', animation: 'animations', aura: 'auras', hat: 'hats', accessory: 'accessories', bundle: 'bundles' };
+          const normalizeCosmeticCategory = (category: string) => COSMETIC_CATEGORY_ALIASES[category] ?? category;
+          export const has3D = (category: string) => ['capes', 'wings', 'animations', 'hats'].includes(normalizeCosmeticCategory(category));""",
+                "podgląd 3D dla kategorii sklepu")
+          patch("src/preview3d.ts",
+                "export function applyCosmetic(v: SkinViewer, category: string, id: string): Promise<void> {",
+                "export function applyCosmetic(v: SkinViewer, category: string, id: string): Promise<void> {\n  category = normalizeCosmeticCategory(category);",
+                "normalizacja kategorii kosmetyku w modelu")
+          patch("src/preview3d.ts",
+                "'biki-wings': ['#e6d7ff', '#7a2df0', '#ffffff'],",
+                "'biki-wings': ['#e6d7ff', '#7a2df0', '#ffffff'], 'christmas-wings-pro': ['#fff5e8', '#c62845', '#ffffff'],",
+                "kolory Christmas Wings PRO w modelu")
+          patch("src/preview3d.ts",
+                "if (category === 'hats' && id === 'santa-hat') {",
+                "if (category === 'hats' && ['santa-hat', 'santa-hat-pro'].includes(id)) {",
+                "podgląd czapki PRO")
+          patch("src/pages/Store.tsx",
+                "let l = (products ?? []).filter((p) => (cat === 'all' ? true : cat === 'owned' ? owned.has(p.id) : categoryForFilter(p.category) === cat) && p.name.toLowerCase().includes(q.trim().toLowerCase()));",
+                "let l = (products ?? []).filter((p) => p.id !== 'biki-walk' && (cat === 'all' ? true : cat === 'owned' ? owned.has(p.id) : categoryForFilter(p.category) === cat) && p.name.toLowerCase().includes(q.trim().toLowerCase()));",
+                "zgodny katalog sklepu ze stroną")
+          patch("src/art.ts",
+                "if(productId==='santa-hat') return",
+                """if(productId==='santa-hat-pro') return '<svg class="art-svg accessory-svg propeller-cap-svg" viewBox="0 0 200 170"><path d="M38 112 Q45 57 87 43 L127 43 Q151 62 151 112Z" fill="#8b3dff" stroke="#24133f" stroke-width="5"/><path d="M42 110 Q96 99 161 112 L171 125 Q103 119 35 132Z" fill="#ffcf4a" stroke="#24133f" stroke-width="5"/><path d="M70 54 L82 45 L92 107 L72 109Z" fill="#ff596e"/><path d="M97 43 L116 44 L122 106 L100 105Z" fill="#55d7d0"/><path d="M95 41 L96 22 L104 22 L105 42Z" fill="#f7e9ff"/><path d="M100 22 Q63 8 61 24 Q60 37 100 29 Q139 37 139 24 Q137 8 100 22Z" fill="#ffcf4a" stroke="#24133f" stroke-width="3"/><circle cx="100" cy="24" r="6" fill="#fff"/></svg>'; if(productId==='santa-hat') return""",
+                "grafika Rainbow Propeller Cap PRO")
+          patch("src/pages/Mods.tsx",
+                "BIKI MOD obsługuje obecnie tylko Fabric 1.21.1.",
+                "BIKI MOD obsługuje Fabric 1.21–1.21.1.",
+                "komunikat zgodności BIKI MOD")
+          patch("src/pages/Mods.tsx",
+                "Fabric 1.21.1 · Java 21 · instalacja automatyczna przy uruchomieniu gry",
+                "Fabric 1.21–1.21.1 · Java 21 · HUB: Right Shift · FPS Boost",
+                "informacja o wersjach i funkcjach BIKI MOD")
           # Mods: wcześniej zdefiniowane grupy zgodności były ignorowane przez funkcję zwracającą wyłącznie [mc].
           patch("electron/mods.ts",
                 "export const compatVersions = (mc: string): string[] => [mc];",
@@ -182,7 +217,7 @@ jobs:
           };""",
                 "wybór wersji moda zgodnej z profilem")
 
-          # BIKI MOD 0.3.5 jest skompilowany dla Fabric 1.21.1, a jego metadata jawnie dopuszcza 1.21–1.21.1.
+          # BIKI MOD 0.3.6 jest skompilowany dla Fabric 1.21.1, a jego metadata jawnie dopuszcza 1.21–1.21.1.
           patch("electron/mods.ts",
                 "if (profile.loader !== 'fabric' || profile.mcVersion !== '1.21.1') return;",
                 "if (profile.loader !== 'fabric' || !['1.21', '1.21.1'].includes(profile.mcVersion)) return;",
@@ -192,20 +227,45 @@ jobs:
                 "const supported = profile.loader === 'fabric' && ['1.21', '1.21.1'].includes(profile.mcVersion);",
                 "status obsługi BIKI MOD dla obu wersji")
 
-          # Mniejszy splash startowy, z zachowaniem logo i paska ładowania.
+          # Małe okno startowe z czytelnym logo, animowanymi pierścieniami i płynnym paskiem.
           p = Path("electron/splash.ts")
           s = p.read_text(encoding="utf-8")
-          for old, new in [
-              ("gap:18px", "gap:12px"),
-              ("width:120px;height:120px", "width:96px;height:96px"),
-              ("width:104px;height:104px;border-radius:24px", "width:80px;height:80px;border-radius:18px"),
-              (".bar{width:220px;height:4px", ".bar{width:180px;height:4px"),
-              ("width: 420, height: 300", "width: 360, height: 230")
-          ]:
-              if old not in s: raise SystemExit(f"Nie znaleziono stylu splash: {old}")
+          old_logo = "  try { logo = fs.readFileSync(path.join(app.getAppPath(), 'build', 'icon.png')).toString('base64'); } catch { /* optional */ }"
+          new_logo = """  try {
+            const assets = path.join(app.getAppPath(), 'dist', 'assets');
+            const name = fs.readdirSync(assets).find((file) => /^logo-.*\\.png$/i.test(file));
+            if (name) logo = fs.readFileSync(path.join(assets, name)).toString('base64');
+            if (!logo) logo = fs.readFileSync(path.join(app.getAppPath(), 'build', 'icon.png')).toString('base64');
+          } catch { /* animated logo ring remains visible if the image is unavailable */ }"""
+          if old_logo not in s: raise SystemExit("Nie znaleziono ładowania logo splash.")
+          s = s.replace(old_logo, new_logo, 1)
+          replacements = [
+              ("gap:18px", "gap:7px"),
+              ("width:120px;height:120px", "width:92px;height:92px"),
+              ("width:104px;height:104px;border-radius:24px", "width:76px;height:76px;object-fit:contain;border-radius:18px"),
+              (".bar{width:220px;height:4px", ".bar{width:190px;height:4px"),
+              ("width: 420, height: 300", "width: 360, height: 230"),
+              ("body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid #2a1d47;box-sizing:border-box;background:radial-gradient(circle at 50% 35%,#1d1036,#0a0710 70%)}",
+               "body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid #39245f;box-sizing:border-box;background:radial-gradient(ellipse at 50% 28%,#2b1550 0%,#120b20 48%,#08060d 100%);box-shadow:inset 0 0 45px rgba(139,61,255,.12)}"),
+              (".logo{position:relative;width:92px;height:92px;display:grid;place-items:center}",
+               ".logo{position:relative;width:92px;height:92px;display:grid;place-items:center;filter:drop-shadow(0 0 18px rgba(139,61,255,.32))}"),
+              (".ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#8b3dff;border-right-color:#b999ff;animation:spin 1s linear infinite}",
+               ".ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:#b999ff;border-right-color:#8b3dff;animation:spin 1.35s cubic-bezier(.5,.1,.5,.9) infinite}.ring:after{content:'';position:absolute;inset:7px;border-radius:50%;border:1px solid rgba(185,153,255,.22);border-bottom-color:#b999ff;animation:spin 2.2s linear infinite reverse}"),
+              ("h1{margin:0;font-size:15px;letter-spacing:.32em;font-weight:700;animation:fade .8s ease-out .2s both}",
+               "h1{margin:0;font-size:14px;letter-spacing:.34em;font-weight:800;text-shadow:0 0 16px rgba(185,153,255,.3);animation:fade .8s ease-out .2s both}.tagline{margin:0;color:#a994c9;font-size:8px;letter-spacing:.2em;font-weight:700;animation:fade 1s ease-out .35s both}"),
+              (".bar{width:190px;height:4px;border-radius:9px;background:#2a1d47;overflow:hidden}.bar i{display:block;width:40%;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b3dff,#b999ff);animation:slide 1.3s ease-in-out infinite}",
+               ".bar{width:190px;height:4px;border-radius:9px;background:#2a1d47;overflow:hidden;box-shadow:0 0 15px rgba(139,61,255,.18)}.bar i{display:block;width:38%;height:100%;border-radius:9px;background:linear-gradient(90deg,#8b3dff,#e3d1ff,#b999ff);box-shadow:0 0 12px #8b3dff;animation:slide 1.25s ease-in-out infinite}"),
+              ("@keyframes spin{to{transform:rotate(360deg)}}@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}",
+               "@keyframes spin{to{transform:rotate(360deg)}}@keyframes orbit{to{transform:rotate(332deg)}}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}"),
+              ("</h1><div class=\"bar\">", "</h1><p class=\"tagline\">STARTUJEMY TWOJĄ GRĘ</p><div class=\"bar\">"),
+              ("Math.max(0, 800 - (Date.now() - shownAt))", "Math.max(0, 1400 - (Date.now() - shownAt))")
+          ]
+          for old, new in replacements:
+              if old not in s: raise SystemExit(f"Nie znaleziono elementu splash do zmiany: {old[:90]}")
               s = s.replace(old, new, 1)
+          s = s.replace(".ring{", ".logo:after{content:'';position:absolute;width:112px;height:34px;border:1px solid rgba(185,153,255,.45);border-radius:50%;transform:rotate(-28deg);animation:orbit 3s linear infinite}.logo:before{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 12px #b999ff;animation:orbit 3s linear infinite}.ring{", 1)
           p.write_text(s, encoding="utf-8")
-          print("OK: mniejsze okno startowe")
+          print("OK: animowany splash BIKI 360x230")
 
           # Skrócenie oczekiwania: sprzęt skanujemy równolegle z Java/loaderem,
           # Fabric loader instalujemy równolegle z Java, a rejestrację BIKI uruchamiamy w tle.
@@ -307,13 +367,13 @@ jobs:
               if p.exists(): p.write_text(p.read_text(encoding='utf-8').replace('/logo.png','/logo.svg'),encoding='utf-8')
           '@ | python -
 
-      - name: Download successfully compiled BIKI MOD 0.3.5
+      - name: Download successfully compiled BIKI MOD 0.3.6
         uses: dawidd6/action-download-artifact@v6
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           repo: ${{ github.repository }}
-          run_id: 50505696163
-          name: BIKI-MOD-0.3.5-Fabric-1.21-1.21.1
+          run_id: 50511775054
+          name: BIKI-MOD-0.3.6-Fabric-1.21-1.21.1
           path: ${{ runner.temp }}/biki-mod-artifact
 
       - name: Bundle BIKI MOD into the launcher
@@ -321,7 +381,7 @@ jobs:
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
           $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
-          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.5 w artefakcie." }
+          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.6 w artefakcie." }
           $resources = Join-Path $env:BIKI_PROJECT_DIR "resources"
           New-Item -ItemType Directory -Force -Path $resources | Out-Null
           Copy-Item $jar.FullName (Join-Path $resources "biki-mod.jar") -Force
@@ -341,7 +401,7 @@ jobs:
               raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
           modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
           source = modfile.read_text(encoding="utf-8")
-          source = source.replace("const version = '0.3.3';", "const version = '0.3.5';")
+          source = source.replace("const version = '0.3.3';", "const version = '0.3.6';")
           pattern = r"const response = await fetch\(url,\s*\{[\s\S]*?const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);"
           replacement = """const bundledPath = app.isPackaged
             ? path.join(process.resourcesPath, 'biki-mod.jar')
@@ -350,7 +410,7 @@ jobs:
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
           } else {
-            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.1', 'Accept': 'application/octet-stream' } });
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.2', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
           }"""
@@ -358,10 +418,10 @@ jobs:
           if count != 1:
               raise SystemExit(f"Nie znaleziono bloku pobierania JAR w {modfile}; przerwano, aby nie wypuścić launchera bez moda.")
           modfile.write_text(source, encoding="utf-8")
-          print("BIKI MOD 0.3.5 bundled: " + str(modfile))
+          print("BIKI MOD 0.3.6 bundled: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.7.1."
+          Write-Host "BIKI MOD 0.3.6 dołączony do BIKI Launcher 0.7.2."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -378,7 +438,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          foreach ($name in @("src/pages/Mods.tsx","src/pages/Wardrobe.tsx","src/pages/Store.tsx","src/components/Preview3D.tsx","src/preview3d.ts","src/preview3d.tsx","src/styles.css","electron/mods.ts")) {
+          foreach ($name in @("src/pages/Mods.tsx","src/pages/Wardrobe.tsx","src/pages/Store.tsx","src/components/Preview3D.tsx","src/preview3d.ts","src/preview3d.tsx","src/styles.css","electron/mods.ts","electron/api.ts","electron/config.ts","electron/splash.ts","src/biki.tsx","src/global.ts")) {
             if (Test-Path $name) {
               Write-Host "=== SOURCE: $name ==="
               Get-Content $name | Select-Object -First 260
@@ -411,7 +471,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.7.1-Windows-x64
+          name: BIKI-Launcher-0.7.2-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
