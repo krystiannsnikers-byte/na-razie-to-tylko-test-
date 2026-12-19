@@ -109,7 +109,171 @@ jobs:
             echo "===== $file ====="
             sed -n '1,220p' "$file"
           done < <(find "$MOD_DIR/src/main/resources" -type f \( -name '*.json' -o -name '*.properties' \) | sort)
-      - name: Set real BIKI MOD version to 0.3.5
+      - name: Add actual BIKI HUB, HUD and FPS controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_DIR="source/biki-launcher/biki-mod"
+          PKG="$MOD_DIR/src/main/java/gg/biki/mod"
+          cat > "$PKG/BikiHud.java" <<'JAVA'
+          package gg.biki.mod;
+
+          import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+          import net.minecraft.client.MinecraftClient;
+          import net.minecraft.client.gui.DrawContext;
+          import net.minecraft.text.Text;
+          import java.util.ArrayDeque;
+
+          public final class BikiHud {
+              private static final ArrayDeque<Long> left = new ArrayDeque<>();
+              private static final ArrayDeque<Long> right = new ArrayDeque<>();
+              private static boolean wasLeft, wasRight;
+              private BikiHud() {}
+
+              public static void tick(MinecraftClient mc) {
+                  if (mc.player == null) { wasLeft = false; wasRight = false; left.clear(); right.clear(); return; }
+                  long now = System.currentTimeMillis();
+                  boolean l = mc.options.attackKey.isPressed(), r = mc.options.useKey.isPressed();
+                  if (l && !wasLeft) left.addLast(now);
+                  if (r && !wasRight) right.addLast(now);
+                  wasLeft = l; wasRight = r;
+                  while (!left.isEmpty() && now - left.peekFirst() > 1000) left.removeFirst();
+                  while (!right.isEmpty() && now - right.peekFirst() > 1000) right.removeFirst();
+              }
+
+              public static void render(DrawContext ctx) {
+                  MinecraftClient mc = MinecraftClient.getInstance();
+                  if (mc.player == null || !BikiModClient.hudEnabled) return;
+                  int x = 8, y = 8;
+                  ctx.fill(x - 4, y - 4, x + 188, y + 53, 0xB90A0712);
+                  ctx.fill(x - 4, y - 4, x + 188, y - 2, 0xFF8B3DFF);
+                  ctx.drawTextWithShadow(mc.textRenderer, Text.literal("BIKI  /  PERFORMANCE"), x + 3, y, 0xFFE9D9FF);
+                  int ping = -1;
+                  if (mc.getNetworkHandler() != null) {
+                      var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+                      if (entry != null) ping = entry.getLatency();
+                  }
+                  ctx.drawTextWithShadow(mc.textRenderer, Text.literal("FPS " + mc.getCurrentFps() + "   PING " + (ping < 0 ? "--" : ping + " ms")), x + 3, y + 13, 0xFFFFFFFF);
+                  var pos = mc.player.getBlockPos();
+                  ctx.drawTextWithShadow(mc.textRenderer, Text.literal("XYZ " + pos.getX() + " / " + pos.getY() + " / " + pos.getZ()), x + 3, y + 26, 0xFFD8C9F0);
+                  if (BikiModClient.cpsEnabled) ctx.drawTextWithShadow(mc.textRenderer, Text.literal("LMB " + left.size() + " CPS   RMB " + right.size() + " CPS"), x + 3, y + 39, 0xFFC9B2FF);
+                  if (BikiModClient.keystrokesEnabled) {
+                      int ky = mc.getWindow().getScaledHeight() - 42;
+                      drawKey(ctx, mc, "W", mc.options.forwardKey.isPressed(), 28, ky);
+                      drawKey(ctx, mc, "A", mc.options.leftKey.isPressed(), 8, ky + 20);
+                      drawKey(ctx, mc, "S", mc.options.backKey.isPressed(), 28, ky + 20);
+                      drawKey(ctx, mc, "D", mc.options.rightKey.isPressed(), 48, ky + 20);
+                  }
+                  if (BikiModClient.customCrosshairEnabled) {
+                      int cx = mc.getWindow().getScaledWidth() / 2, cy = mc.getWindow().getScaledHeight() / 2;
+                      ctx.fill(cx - 5, cy, cx + 5, cy + 1, 0xFFB999FF);
+                      ctx.fill(cx, cy - 5, cx + 1, cy + 6, 0xFFB999FF);
+                  }
+              }
+
+              private static void drawKey(DrawContext ctx, MinecraftClient mc, String label, boolean pressed, int x, int y) {
+                  int bg = pressed ? 0xFF8B3DFF : 0xB91A1227;
+                  ctx.fill(x, y, x + 18, y + 18, bg);
+                  ctx.drawCenteredTextWithShadow(mc.textRenderer, Text.literal(label), x + 9, y + 5, 0xFFFFFFFF);
+              }
+          }
+          JAVA
+          cat > "$PKG/BikiHubScreen.java" <<'JAVA'
+          package gg.biki.mod;
+
+          import net.minecraft.client.gui.DrawContext;
+          import net.minecraft.client.gui.screen.Screen;
+          import net.minecraft.client.gui.widget.ButtonWidget;
+          import net.minecraft.text.Text;
+
+          public final class BikiHubScreen extends Screen {
+              public BikiHubScreen() { super(Text.literal("BIKI HUB")); }
+
+              @Override protected void init() {
+                  int x = width / 2 - 112, y = height / 2 - 75;
+                  addDrawableChild(toggle("HUD", BikiModClient.hudEnabled, x, y, BikiModClient::setHudEnabled));
+                  addDrawableChild(toggle("FPS BOOST", BikiModClient.performanceEnabled, x, y + 25, BikiModClient::setPerformanceEnabled));
+                  addDrawableChild(toggle("KEYSTROKES", BikiModClient.keystrokesEnabled, x, y + 50, BikiModClient::setKeystrokesEnabled));
+                  addDrawableChild(toggle("CPS", BikiModClient.cpsEnabled, x, y + 75, BikiModClient::setCpsEnabled));
+                  addDrawableChild(toggle("CUSTOM CROSSHAIR", BikiModClient.customCrosshairEnabled, x, y + 100, BikiModClient::setCustomCrosshairEnabled));
+                  addDrawableChild(toggle("BIKI PLAYER BADGES", BikiModClient.showLogo, x, y + 125, BikiModClient::setShowLogo));
+                  addDrawableChild(ButtonWidget.builder(Text.literal("ZAMKNIJ"), b -> close()).dimensions(x, y + 153, 224, 20).build());
+              }
+
+              private ButtonWidget toggle(String label, boolean initial, int x, int y, java.util.function.Consumer<Boolean> action) {
+                  return ButtonWidget.builder(state(label, initial), b -> {
+                      boolean next = !current(label);
+                      action.accept(next);
+                      b.setMessage(state(label, next));
+                  }).dimensions(x, y, 224, 20).build();
+              }
+
+              private boolean current(String label) {
+                  return switch (label) {
+                      case "HUD" -> BikiModClient.hudEnabled;
+                      case "FPS BOOST" -> BikiModClient.performanceEnabled;
+                      case "KEYSTROKES" -> BikiModClient.keystrokesEnabled;
+                      case "CPS" -> BikiModClient.cpsEnabled;
+                      case "CUSTOM CROSSHAIR" -> BikiModClient.customCrosshairEnabled;
+                      default -> BikiModClient.showLogo;
+                  };
+              }
+
+              private Text state(String label, boolean enabled) {
+                  return Text.literal(label + ": " + (enabled ? "ON" : "OFF"));
+              }
+
+              @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+                  int left = width / 2 - 128, top = height / 2 - 101;
+                  ctx.fill(left, top, left + 256, top + 203, 0xE80A0712);
+                  ctx.fill(left, top, left + 256, top + 3, 0xFF8B3DFF);
+                  ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("BIKI HUB"), width / 2, top + 10, 0xFFE9D9FF);
+                  ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("RIGHT SHIFT  •  CLIENT SETTINGS"), width / 2, top + 23, 0xFFB999FF);
+                  super.render(ctx, mouseX, mouseY, delta);
+              }
+
+              @Override public boolean shouldPause() { return false; }
+          }
+          JAVA
+          python - "$PKG/BikiModClient.java" "$MOD_DIR/src/main/resources/fabric.mod.json" <<'PY'
+          import json, pathlib, sys
+          client = pathlib.Path(sys.argv[1])
+          s = client.read_text(encoding="utf-8")
+          s = s.replace("import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;",
+              "import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;\nimport net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;\nimport net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;\nimport net.minecraft.client.option.KeyBinding;\nimport net.minecraft.client.util.InputUtil;\nimport org.lwjgl.glfw.GLFW;")
+          s = s.replace("    private static boolean performanceApplied = false;",
+              "    private static boolean performanceApplied = false;\n    private static KeyBinding hubKey;")
+          s = s.replace("    public static void setPerformanceEnabled(boolean value) { performanceEnabled = value; config.performanceEnabled = value; config.save(); }",
+              """    public static void setPerformanceEnabled(boolean value) {
+                  performanceEnabled = value;
+                  if (config != null) { config.performanceEnabled = value; config.save(); }
+                  if (value) {
+                      BikiPerformance.Preset preset;
+                      try { preset = BikiPerformance.Preset.valueOf(config == null || config.performancePreset == null ? "LOW" : config.performancePreset); }
+                      catch (IllegalArgumentException ignored) { preset = BikiPerformance.Preset.LOW; }
+                      performanceApplied = applyPerformancePreset(preset);
+                  } else performanceApplied = false;
+              }""")
+          needle = "        ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {"
+          replacement = """        hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
+                  HudRenderCallback.EVENT.register((drawContext, tickCounter) -> BikiHud.render(drawContext));
+                  ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {
+                      while (hubKey.wasPressed()) {
+                          if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null) mc.setScreen(new BikiHubScreen());
+                      }
+                      BikiHud.tick(mc);"""
+          if needle not in s: raise SystemExit("Nie znaleziono rejestracji ticków BIKI MOD.")
+          s = s.replace(needle, replacement, 1)
+          client.write_text(s, encoding="utf-8")
+          meta = pathlib.Path(sys.argv[2])
+          data = json.loads(meta.read_text(encoding="utf-8"))
+          data["description"] = "BIKI HUB, FPS Boost, keystrokes, CPS, HUD, cosmetics and player badges."
+          data.setdefault("depends", {})["minecraft"] = ">=1.21 <=1.21.1"
+          meta.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          json.loads(meta.read_text(encoding="utf-8"))
+          print("BIKI HUB + HUD + FPS Boost registered; Fabric metadata is valid JSON.")
+          PY
+      - name: Set real BIKI MOD version to 0.3.6
         shell: bash
         run: |
           set -euo pipefail
@@ -119,21 +283,21 @@ jobs:
           root = pathlib.Path(sys.argv[1])
           for path in root.rglob("gradle.properties"):
               text = path.read_text(encoding="utf-8")
-              if re.search(r"(?m)^mod_version\\s*=", text):
-                  text = re.sub(r"(?m)^mod_version\\s*=.*$", "mod_version=0.3.5", text)
-              elif re.search(r"(?m)^version\\s*=", text):
-                  text = re.sub(r"(?m)^version\\s*=.*$", "version=0.3.5", text)
+              if re.search(r"(?m)^mod_version\s*=", text):
+                  text = re.sub(r"(?m)^mod_version\s*=.*$", "mod_version=0.3.6", text)
+              elif re.search(r"(?m)^version\s*=", text):
+                  text = re.sub(r"(?m)^version\s*=.*$", "version=0.3.6", text)
               else:
-                  text += "\\nmod_version=0.3.5\\n"
+                  text += "\nmod_version=0.3.6\n"
               path.write_text(text, encoding="utf-8")
           for path in list(root.rglob("build.gradle")) + list(root.rglob("build.gradle.kts")):
               text = path.read_text(encoding="utf-8")
-              text = re.sub(r"(?m)(\\bversion\\s*=\\s*)['\"][^'\"]+['\"]", r"\\g<1>'0.3.5'", text)
+              text = re.sub(r"(?m)(\bversion\s*=\s*)['\"][^'\"]+['\"]", r"\g<1>'0.3.6'", text)
               path.write_text(text, encoding="utf-8")
           for path in root.rglob("fabric.mod.json"):
               data = json.loads(path.read_text(encoding="utf-8"))
-              data["version"] = "0.3.5"
-              path.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+              data["version"] = "0.3.6"
+              path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
               print("fabric.mod.json version:", data["version"])
           PY
       - name: Build BIKI MOD
@@ -141,7 +305,7 @@ jobs:
       - name: Save BIKI MOD JAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-MOD-0.3.5-Fabric-1.21-1.21.1
+          name: BIKI-MOD-0.3.6-Fabric-1.21-1.21.1
           path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
@@ -149,8 +313,8 @@ jobs:
         if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: biki-mod-v0.3.5
-          name: BIKI MOD 0.3.5 (Fabric 1.21–1.21.1)
+          tag_name: biki-mod-v0.3.6
+          name: BIKI MOD 0.3.6 (Fabric 1.21–1.21.1)
           target_commitish: ${{ github.sha }}
           files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
           fail_on_unmatched_files: true
