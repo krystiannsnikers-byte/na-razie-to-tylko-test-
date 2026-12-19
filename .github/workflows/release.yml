@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.3'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.3'; if(l.packages && l.packages['']) l.packages[''].version='0.8.3'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.4'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.4'; if(l.packages && l.packages['']) l.packages[''].version='0.8.4'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -823,7 +823,7 @@ jobs:
             const locked = game.state !== 'idle';
             const supportedBiki = loader === 'fabric' && ['1.21', '1.21.1'].includes(mc);
             const [kind, setKind] = useState<Kind>('mod');
-            const [tab, setTab] = useState<'popular' | 'search' | 'installed'>('popular');
+            const [tab, setTab] = useState<'popular' | 'search' | 'installed'>('installed');
             const [query, setQuery] = useState('');
             const [hits, setHits] = useState<ModHit[]>([]);
             const [total, setTotal] = useState(0);
@@ -840,13 +840,13 @@ jobs:
 
             const refreshInstalled = useCallback(async () => {
               try {
-                const rows = unwrap(await api().list(pid, kind));
+                const rows = unwrap(await api().list(pid, 'mod'));
                 setInstalled(Array.isArray(rows) ? rows : []);
               } catch (e) {
                 setInstalled([]);
                 setError(e instanceof Error ? e.message : 'Nie udało się odczytać folderu dodatków.');
               }
-            }, [pid, kind]);
+            }, [pid]);
 
             const load = useCallback(async (term: string, pageNo = 0, sort = 'downloads') => {
               setLoading(true);
@@ -896,7 +896,7 @@ jobs:
               setBusy(true);
               setError('');
               try {
-                unwrap(await api().toggle(pid, item.file, !item.enabled, kind));
+                unwrap(await api().toggle(pid, item.file, !item.enabled, 'mod'));
                 await refreshInstalled();
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Nie udało się zmienić stanu pliku.');
@@ -910,7 +910,7 @@ jobs:
               setBusy(true);
               setError('');
               try {
-                unwrap(await api().remove(pid, item.file, kind));
+                unwrap(await api().remove(pid, item.file, 'mod'));
                 setMessage('Usunięto: ' + item.name);
                 await refreshInstalled();
               } catch (e) {
@@ -969,19 +969,19 @@ jobs:
               {bikiMessage && <p className="biki-mod-install-message" role="status">{bikiMessage}</p>}
               {bikiError && <p className="mods-error" role="alert">{bikiError}</p>}
 
-              <div className="mods-kind-tabs" role="tablist" aria-label="Rodzaj dodatków">
+              <div className="mods-discovery-tabs">
+                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setKind('mod'); setTab('installed'); void refreshInstalled(); }}>Zainstalowane ({installed.length})</button>
+                <button className={tab === 'popular' ? 'active' : ''} onClick={() => { setKind('mod'); setTab('popular'); }}>Popularne</button>
+                <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
+              </div>
+
+              {tab === 'search' && <div className="mods-kind-tabs" role="tablist" aria-label="Rodzaj dodatków">
                 {(['mod', 'resourcepack', 'shader'] as Kind[]).map((value) =>
                   <button key={value} className={kind === value ? 'active' : ''} onClick={() => { setKind(value); setPage(0); setMessage(''); setError(''); }}>
                     {KIND_LABEL[value]}
                   </button>
                 )}
-              </div>
-
-              <div className="mods-discovery-tabs">
-                <button className={tab === 'popular' ? 'active' : ''} onClick={() => setTab('popular')}>Popularne</button>
-                <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
-                <button className={tab === 'installed' ? 'active' : ''} onClick={() => { setTab('installed'); void refreshInstalled(); }}>Zainstalowane ({installed.length})</button>
-              </div>
+              </div>}
 
               {tab === 'search' && <form className="mods-search" onSubmit={(e) => { e.preventDefault(); void load(query, 0, 'relevance'); }}>
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={'Szukaj: ' + (kind === 'mod' ? 'Sodium, minimapa…' : kind === 'resourcepack' ? 'Faithful, tekstury…' : 'BSL, Complementary…')} />
