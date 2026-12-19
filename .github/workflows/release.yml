@@ -276,12 +276,12 @@ jobs:
           s = s.replace(old, new, 1)
           patch("electron/game.ts", "const hw = await scanHardware();", "const hw = await hardwarePromise;", "równoległy skan sprzętu")
           old = """    await prepareMods(profile, compat ? hw.perfMods.filter((s) => !heavy.includes(s)) : hw.perfMods, st.perfMods !== false, () => set(win, { state: 'preparing', message: 'mods', progress: 0 }), compat ? heavy : []);
-                await installBikiMod(profile, gameDirectory).catch((e: any) => log('biki-mod', `install skipped: ${e?.message ?? e}`));
+              await installBikiMod(profile, gameDirectory).catch((e: any) => log('biki-mod', `install skipped: ${e?.message ?? e}`));
           """
           new = """    await Promise.all([
-                  prepareMods(profile, compat ? hw.perfMods.filter((s) => !heavy.includes(s)) : hw.perfMods, st.perfMods !== false, () => set(win, { state: 'preparing', message: 'mods', progress: 0 }), compat ? heavy : []),
-                  installBikiMod(profile, gameDirectory).catch((e: any) => log('biki-mod', `install skipped: ${e?.message ?? e}`))
-                ]);
+              prepareMods(profile, compat ? hw.perfMods.filter((s) => !heavy.includes(s)) : hw.perfMods, st.perfMods !== false, () => set(win, { state: 'preparing', message: 'mods', progress: 0 }), compat ? heavy : []),
+              installBikiMod(profile, gameDirectory).catch((e: any) => log('biki-mod', `install skipped: ${e?.message ?? e}`))
+            ]);
           """
           if old not in s: raise SystemExit("Nie znaleziono przygotowania modów w game.ts.")
           s = s.replace(old, new, 1)
