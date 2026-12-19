@@ -663,7 +663,7 @@ jobs:
           }
           """
           p.write_text(source, encoding="utf-8")
-          print("OK: usunięto przeglądarkę dodatkowych modów i kategorię Więcej FPS; pozostał wyłącznie BIKI MOD z aktualizacją.")
+          print("OK: Mods page now contains only BIKI MOD and its updater.")
           '@ | python -
 
       - name: Add offline login and replace the old boot splash
