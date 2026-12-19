@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.7'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.7'; if(l.packages && l.packages['']) l.packages[''].version='0.7.7'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.8'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.8'; if(l.packages && l.packages['']) l.packages[''].version='0.7.8'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -418,7 +418,7 @@ jobs:
           if not css.exists(): raise SystemExit("Brak src/styles.css.")
           css.write_text(css.read_text(encoding="utf-8") + r"""
 
-          /* BIKI LAUNCHER 0.7.7 — obsidian / plum visual refresh */
+          /* BIKI LAUNCHER 0.7.8 — obsidian / plum visual refresh */
           :root { --radius: 16px; --bg: #09070f; --bg-2: #120d1d; --bg-3: #1b142b; --line: #2b2040; --line-2: #493465; --accent: #914bff; --accent-2: #c5a5ff; --glow: 0 0 28px rgba(145,75,255,.24); }
           .app { grid-template-columns: 220px minmax(0,1fr); border-radius: 16px; overflow: hidden; border: 1px solid rgba(185,153,255,.13); background: #09070f; }
           .titlebar { left: 220px; }
@@ -549,13 +549,13 @@ jobs:
                   print("\n===== " + name + " =====")
                   print(p.read_text(encoding="utf-8", errors="replace")[:8000])
           '@ | python -
-      - name: Download successfully compiled BIKI MOD 0.3.7
+      - name: Download successfully compiled BIKI MOD 0.3.8
         uses: dawidd6/action-download-artifact@v6
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           repo: ${{ github.repository }}
-          run_id: 50514073214
-          name: BIKI-MOD-0.3.7-Fabric-1.21-1.21.1
+          run_id: 50527900412
+          name: BIKI-MOD-0.3.8-Fabric-1.21-1.21.1
           path: ${{ runner.temp }}/biki-mod-artifact
 
       - name: Bundle BIKI MOD into the launcher
@@ -563,7 +563,7 @@ jobs:
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
           $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
-          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.7 w artefakcie." }
+          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.8 w artefakcie." }
           $resources = Join-Path $env:BIKI_PROJECT_DIR "resources"
           New-Item -ItemType Directory -Force -Path $resources | Out-Null
           Copy-Item $jar.FullName (Join-Path $resources "biki-mod.jar") -Force
@@ -583,7 +583,7 @@ jobs:
               raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
           modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
           source = modfile.read_text(encoding="utf-8")
-          source = source.replace("const version = '0.3.3';", "const version = '0.3.7';")
+          source = source.replace("const version = '0.3.3';", "const version = '0.3.8';")
           pattern = r"const response = await fetch\(url,\s*\{[\s\S]*?const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);"
           replacement = """const bundledPath = app.isPackaged
             ? path.join(process.resourcesPath, 'biki-mod.jar')
@@ -592,7 +592,7 @@ jobs:
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
           } else {
-            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.7', 'Accept': 'application/octet-stream' } });
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.8', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
           }"""
@@ -600,10 +600,10 @@ jobs:
           if count != 1:
               raise SystemExit(f"Nie znaleziono bloku pobierania JAR w {modfile}; przerwano, aby nie wypuścić launchera bez moda.")
           modfile.write_text(source, encoding="utf-8")
-          print("BIKI MOD 0.3.7 bundled: " + str(modfile))
+          print("BIKI MOD 0.3.8 bundled: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD 0.3.7 dołączony do BIKI Launcher 0.7.7."
+          Write-Host "BIKI MOD 0.3.8 dołączony do BIKI Launcher 0.7.8."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -653,7 +653,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.7.7-Windows-x64
+          name: BIKI-Launcher-0.7.8-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
