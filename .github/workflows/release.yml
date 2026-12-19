@@ -1,4 +1,5 @@
 name: Build and publish BIKI Launcher
+# Rebuild after BIKI UI polish commit
 
 on:
   workflow_dispatch:
