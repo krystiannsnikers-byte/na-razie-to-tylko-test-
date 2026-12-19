@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.3'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.3'; if(l.packages && l.packages['']) l.packages[''].version='0.7.3'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.4'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.4'; if(l.packages && l.packages['']) l.packages[''].version='0.7.4'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -393,25 +393,37 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
+          Write-Host "=== SOURCE FILES ==="
+          Get-ChildItem -Path src -Recurse -File | Where-Object { $_.Extension -in @(".css", ".tsx") } | Select-Object -ExpandProperty FullName
           @'
           from pathlib import Path
+          import sys
+          sys.stdout.reconfigure(encoding="utf-8", errors="replace")
           root = Path(".")
-          for p in sorted((root / "src").rglob("*")):
-              if p.is_file() and (p.suffix in {".css", ".tsx"} and ("node_modules" not in p.parts)):
-                  if p.suffix == ".css" or p.name in {"App.tsx", "Sidebar.tsx", "Home.tsx", "Start.tsx"}:
-                      print("\n===== " + p.as_posix() + " =====")
-                      print(p.read_text(encoding="utf-8")[:18000])
-          for p in [Path("electron/main.ts"), Path("electron/window.ts")]:
+          files = []
+          for p in (root / "src").rglob("*.css"):
+              files.append(p)
+          for name in ["App.tsx", "main.tsx", "Sidebar.tsx", "Home.tsx", "Start.tsx", "Layout.tsx"]:
+              files.extend((root / "src").rglob(name))
+          seen = set()
+          for p in files:
+              if p in seen or not p.exists(): continue
+              seen.add(p)
+              print("\n===== " + p.as_posix() + " =====")
+              try: print(p.read_text(encoding="utf-8", errors="replace")[:10000])
+              except Exception as e: print("READ ERROR", repr(e))
+          for name in ["electron/main.ts", "electron/window.ts"]:
+              p = root / name
               if p.exists():
-                  print("\n===== " + p.as_posix() + " =====")
-                  print(p.read_text(encoding="utf-8")[:12000])
+                  print("\n===== " + name + " =====")
+                  print(p.read_text(encoding="utf-8", errors="replace")[:8000])
           '@ | python -
       - name: Download successfully compiled BIKI MOD 0.3.6
         uses: dawidd6/action-download-artifact@v6
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           repo: ${{ github.repository }}
-          run_id: 50511775054
+          run_id: 50513789894
           name: BIKI-MOD-0.3.6-Fabric-1.21-1.21.1
           path: ${{ runner.temp }}/biki-mod-artifact
 
@@ -449,7 +461,7 @@ jobs:
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
           } else {
-            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.3', 'Accept': 'application/octet-stream' } });
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.4', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
           }"""
