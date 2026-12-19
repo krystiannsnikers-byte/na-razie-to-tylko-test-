@@ -849,6 +849,27 @@ jobs:
           print("OK: offline nick storage, offline gate and new first-render BIKI splash.")
           '@ | python -
 
+      - name: Repair first-launch splash visibility and animation
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          from pathlib import Path
+          p = Path("src/styles.css")
+          s = p.read_text(encoding="utf-8")
+          old = "#boot-splash > * { opacity:0 !important; visibility:hidden !important; }"
+          new = "#boot-splash > * { opacity:1 !important; visibility:visible !important; }"
+          if old not in s: raise SystemExit("Nie znaleziono reguły ukrywającej zawartość ekranu startowego.")
+          s = s.replace(old, new, 1)
+          old = "#boot-splash::before { content:'BIKI'; display:grid; place-items:center; width:104px; height:104px; border:2px solid #a875ff; border-right-color:transparent; border-radius:50%; color:#f5efff; font:900 29px 'Segoe UI',sans-serif; letter-spacing:.16em; text-shadow:0 0 22px #a875ff; box-shadow:0 0 35px rgba(145,75,255,.25),inset 0 0 24px rgba(145,75,255,.12); animation:bikiBootSpin 2s linear infinite; }"
+          new = "#boot-splash::before { content:'BIKI'; display:grid; place-items:center; width:104px; height:104px; border:2px solid #a875ff; border-radius:24px; color:#f5efff; font:900 29px 'Segoe UI',sans-serif; letter-spacing:.16em; text-shadow:0 0 22px #a875ff; box-shadow:0 0 35px rgba(145,75,255,.25),inset 0 0 24px rgba(145,75,255,.12); animation:bikiBootPulse 1.8s ease-in-out infinite alternate; }"
+          if old not in s: raise SystemExit("Nie znaleziono starej animacji logo ekranu startowego.")
+          s = s.replace(old, new, 1)
+          s = s.replace("@keyframes bikiBootSpin { to { transform:rotate(360deg); } }", "@keyframes bikiBootPulse { from { transform:scale(.97); box-shadow:0 0 18px rgba(145,75,255,.18); } to { transform:scale(1.03); box-shadow:0 0 38px rgba(145,75,255,.42); } }", 1)
+          p.write_text(s, encoding="utf-8")
+          print("OK: startup screen contents visible; stable BIKI logo pulse replaces spinning text.")
+          '@ | python -
+
       - name: Download successfully compiled BIKI MOD 0.3.8
         uses: dawidd6/action-download-artifact@v6
         with:
