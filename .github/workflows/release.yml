@@ -88,6 +88,8 @@ jobs:
           @'
           from pathlib import Path
           import re
+          import sys
+          sys.stdout.reconfigure(encoding="utf-8")
 
           def patch(path, old, new, label):
               p = Path(path)
