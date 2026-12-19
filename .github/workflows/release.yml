@@ -148,7 +148,7 @@ jobs:
           if old not in s: raise SystemExit("Nie znaleziono blokady sklepu dla wylogowanych.")
           s = s.replace(old, "", 1)
           old = ': <button className="btn primary" disabled={buying} onClick={() => buy(open)}>'
-          new = ': !biki.me ? <button className="btn primary" onClick={biki.login} disabled={biki.busy}>{t(\'biki.signIn\')}</button>\\n                : <button className="btn primary" disabled={buying} onClick={() => buy(open)}>'
+          new = ': !biki.me ? <button className="btn primary" onClick={biki.login} disabled={biki.busy}>{t(\'biki.signIn\')}</button> : <button className="btn primary" disabled={buying} onClick={() => buy(open)}>'
           if old not in s: raise SystemExit("Nie znaleziono przycisku zakupu w podglądzie.")
           s = s.replace(old, new, 1)
           p.write_text(s, encoding="utf-8")
