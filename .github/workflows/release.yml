@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.6.8'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.6.8'; if(l.packages && l.packages['']) l.packages[''].version='0.6.8'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.6.9'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.6.9'; if(l.packages && l.packages['']) l.packages[''].version='0.6.9'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -144,7 +144,7 @@ jobs:
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
           } else {
-            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.8', 'Accept': 'application/octet-stream' } });
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.6.9', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
           }"""
@@ -155,7 +155,7 @@ jobs:
           print("BIKI MOD 0.3.5 bundled: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.6.8."
+          Write-Host "BIKI MOD 0.3.5 dołączony do BIKI Launcher 0.6.9."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -204,7 +204,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.6.8-Windows-x64
+          name: BIKI-Launcher-0.6.9-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
@@ -213,8 +213,8 @@ jobs:
         # Publikuj instalator automatycznie po udanym buildzie.
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.8
-          name: BIKI Launcher 0.6.8
+          tag_name: v0.6.9
+          name: BIKI Launcher 0.6.9
           target_commitish: ${{ github.sha }}
           files: ${{ runner.temp }}/biki-source/**/release/*.exe
           fail_on_unmatched_files: true
