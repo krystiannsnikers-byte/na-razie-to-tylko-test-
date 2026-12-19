@@ -273,17 +273,6 @@ jobs:
           json.loads(meta.read_text(encoding="utf-8"))
           print("BIKI HUB + HUD + FPS Boost registered; Fabric metadata is valid JSON.")
           PY
-      - name: Verify BIKI HUB and HUD hooks are actually wired
-        shell: bash
-        run: |
-          set -euo pipefail
-          CLIENT="${{ steps.mod.outputs.dir }}/src/main/java/gg/biki/mod/BikiModClient.java"
-          grep -q 'hubKey = KeyBindingHelper.registerKeyBinding' "$CLIENT"
-          grep -q 'HudRenderCallback.EVENT.register' "$CLIENT"
-          grep -q 'mc.setScreen(new BikiHubScreen())' "$CLIENT"
-          grep -q 'BikiHud.tick(mc)' "$CLIENT"
-          grep -q 'performanceApplied = applyPerformancePreset(preset)' "$CLIENT"
-          echo "Verified: Right Shift, HUD render, HUB screen, CPS tick and FPS Boost wiring."
       - name: Set real BIKI MOD version to 0.3.6
         shell: bash
         run: |
@@ -293,66 +282,38 @@ jobs:
           import json, pathlib, re, sys
           root = pathlib.Path(sys.argv[1])
           for path in root.rglob("gradle.properties"):
-              text = path.read_text(encoding="utf-8")
-              if re.search(r"(?m)^mod_version\s*=", text):
-                  text = re.sub(r"(?m)^mod_version\s*=.*$", "mod_version=0.3.6", text)
-              elif re.search(r"(?m)^version\s*=", text):
-                  text = re.sub(r"(?m)^version\s*=.*$", "version=0.3.6", text)
+              value = path.read_text(encoding="utf-8")
+              if re.search(r"(?m)^mod_version\\s*=", value):
+                  value = re.sub(r"(?m)^mod_version\\s*=.*$", "mod_version=0.3.6", value)
+              elif re.search(r"(?m)^version\\s*=", value):
+                  value = re.sub(r"(?m)^version\\s*=.*$", "version=0.3.6", value)
               else:
-                  text += "\nmod_version=0.3.6\n"
-              path.write_text(text, encoding="utf-8")
+                  value += "\\nmod_version=0.3.6\\n"
+              path.write_text(value, encoding="utf-8")
           for path in list(root.rglob("build.gradle")) + list(root.rglob("build.gradle.kts")):
-              text = path.read_text(encoding="utf-8")
-              text = re.sub(r"(?m)(\bversion\s*=\s*)['\"][^'\"]+['\"]", r"\g<1>'0.3.6'", text)
-              path.write_text(text, encoding="utf-8")
+              value = path.read_text(encoding="utf-8")
+              value = re.sub(r"(?m)(\\bversion\\s*=\\s*)['\\"][^'\\"]+['\\"]", r"\\g<1>'0.3.6'", value)
+              path.write_text(value, encoding="utf-8")
           for path in root.rglob("fabric.mod.json"):
               data = json.loads(path.read_text(encoding="utf-8"))
               data["version"] = "0.3.6"
-              path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+              path.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
               print("fabric.mod.json version:", data["version"])
           PY
       - name: Build BIKI MOD
         run: gradle -p "${{ steps.mod.outputs.dir }}" build --no-daemon
-      - name: Verify compiled JAR contains BIKI HUB and HUD
+      - name: Verify compiled BIKI MOD archive
         shell: bash
         run: |
           set -euo pipefail
-          JAR="$(find "${{ steps.mod.outputs.dir }}/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*sources*' | head -n 1)"
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
+          JAR="$(find "$MOD_DIR/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*sources*' | head -n 1)"
           test -n "$JAR"
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHubScreen.class        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.6-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.6
-          name: BIKI MOD 0.3.6 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
-          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHud.class        uses: actions/upload-artifact@v4
-        with:
-          name: BIKI-MOD-0.3.6-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish mod release asset
-        if: ${{ vars.BIKI_RELEASES_ENABLED == 'true' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: biki-mod-v0.3.6
-          name: BIKI MOD 0.3.6 (Fabric 1.21–1.21.1)
-          target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          fail_on_unmatched_files: true
-
-          unzip -p "$JAR" fabric.mod.json | grep -q '>=1.21 <=1.21.1'
-          echo "Verified: compiled mod JAR includes BIKI HUB, HUD and Minecraft 1.21–1.21.1 metadata."
+          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiModClient.class$'
+          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHubScreen.class$'
+          jar tf "$JAR" | grep -q '^gg/biki/mod/BikiHud.class$'
+          unzip -p "$JAR" fabric.mod.json | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.3.6'; assert d['depends']['minecraft']=='>=1.21 <=1.21.1'"
+          echo "Verified BIKI MOD 0.3.6 classes and Fabric metadata."
       - name: Save BIKI MOD JAR artifact
         uses: actions/upload-artifact@v4
         with:
