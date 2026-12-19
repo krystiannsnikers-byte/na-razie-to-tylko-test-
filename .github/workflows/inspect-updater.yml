@@ -10,12 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and print updater integration
+      - name: Extract and inspect updater UI
         shell: bash
         run: |
           unzip -q "biki-launcher (9).zip" -d /tmp/biki-src
           cd /tmp/biki-src/biki-launcher
-          for f in package.json electron/updater.ts electron/main.ts electron/preload.ts src/App.tsx; do
+          echo "=== Update references in UI ==="
+          grep -RniE "update:|update\\.|Aktualizuj|AKTUALIZUJ|autoCheckUpdates" src electron --include='*.tsx' --include='*.ts' || true
+          for f in src/pages/Settings.tsx src/components/Sidebar.tsx src/pages/Home.tsx src/types.d.ts; do
             echo "===== $f ====="
             if [ -f "$f" ]; then sed -n '1,260p' "$f"; else echo MISSING; fi
           done
