@@ -500,19 +500,19 @@ jobs:
           settings = Path("src/pages/Settings.tsx")
           s = settings.read_text(encoding="utf-8")
           old_general = """        </label>
-      </section>
-      <section className="panel">
-        <h2>{t('set.perf')}</h2>"""
+                </section>
+                <section className="panel">
+                  <h2>{t('set.perf')}</h2>"""
           new_general = """        </label>
-                <Toggle label={t('set.autoUpd')} checked={s.autoCheckUpdates} onChange={(autoCheckUpdates) => update({ autoCheckUpdates })} />
-              </section>
-              <section className="panel">
-                <h2>{t('set.perf')}</h2>"""
+                  <Toggle label={t('set.autoUpd')} checked={s.autoCheckUpdates} onChange={(autoCheckUpdates) => update({ autoCheckUpdates })} />
+                </section>
+                <section className="panel">
+                  <h2>{t('set.perf')}</h2>"""
           if old_general not in s:
               raise SystemExit("Nie znaleziono sekcji ustawień ogólnych; przerwano bez wydania.")
           s = s.replace(old_general, new_general, 1)
           old_dev = """          <Toggle label={t('set.autoUpd')} checked={s.autoCheckUpdates} onChange={(autoCheckUpdates) => update({ autoCheckUpdates })} />
-          <div className="chips">"""
+                    <div className="chips">"""
           if old_dev not in s:
               raise SystemExit("Nie znaleziono starego przełącznika aktualizacji w panelu DEV.")
           s = s.replace(old_dev, "          <div className=\"chips\">", 1)
