@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.4'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.4'; if(l.packages && l.packages['']) l.packages[''].version='0.7.4'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.7.5'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.7.5'; if(l.packages && l.packages['']) l.packages[''].version='0.7.5'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -239,7 +239,7 @@ jobs:
           };""",
                 "wybór wersji moda zgodnej z profilem")
 
-          # BIKI MOD 0.3.6 jest skompilowany dla Fabric 1.21.1, a jego metadata jawnie dopuszcza 1.21–1.21.1.
+          # BIKI MOD 0.3.7 jest skompilowany dla Fabric 1.21.1, a jego metadata jawnie dopuszcza 1.21–1.21.1.
           patch("electron/mods.ts",
                 "if (profile.loader !== 'fabric' || profile.mcVersion !== '1.21.1') return;",
                 "if (profile.loader !== 'fabric' || !['1.21', '1.21.1'].includes(profile.mcVersion)) return;",
@@ -387,6 +387,90 @@ jobs:
           for name in ['src/pages/Accounts.tsx','index.html','src/styles.css']:
               p=root/name
               if p.exists(): p.write_text(p.read_text(encoding='utf-8').replace('/logo.png','/logo.svg'),encoding='utf-8')
+
+          # Main window: fixed 1280x720 default, user-resizable down to 960x540.
+          p = Path("electron/main.ts")
+          s = p.read_text(encoding="utf-8")
+          old_state = "return { ...s, width: Math.min(1040, Math.max(860, Number(s.width) || 1000)), height: Math.min(700, Math.max(560, Number(s.height) || 660)) }; } catch { return { width: 1000, height: 660 }; }"
+          new_state = "return { ...s, width: Math.min(1600, Math.max(960, Number(s.width) || 1280)), height: Math.min(1000, Math.max(540, Number(s.height) || 720)) }; } catch { return { width: 1280, height: 720 }; }"
+          if old_state not in s: raise SystemExit("Nie znaleziono zapisu rozmiaru okna BIKI.")
+          s = s.replace(old_state, new_state, 1)
+          s = s.replace("minWidth: 860, minHeight: 560", "minWidth: 960, minHeight: 540", 1)
+          p.write_text(s, encoding="utf-8")
+
+          # Persistent account badge in the top-right title area.
+          p = Path("src/App.tsx")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("import { useApp } from './state';", "import { useApp } from './state';\\nimport { Head } from './components/Head';\\nimport { useAccountSkin } from './skin';", 1)
+          s = s.replace("  const biki = useBiki(); const { auth } = useApp();", "  const biki = useBiki(); const { auth } = useApp();\\n  const accountName = biki.me?.nickname ?? auth.profile?.name ?? 'zupel_';\\n  const accountSkin = useAccountSkin(biki.me?.nickname ?? auth.profile?.name ?? null);", 1)
+          s = s.replace("        <TitleBar />", "        <TitleBar />\\n        <div className=\\"top-account\\"><Head skin={auth.profile?.skinDataUrl ?? accountSkin} size={30} /><div className=\\"top-account-copy\\"><strong>{accountName}</strong><small>BIKI ACCOUNT</small></div><span className=\\"top-account-status\\" /></div>", 1)
+          if "top-account" not in s: raise SystemExit("Nie udało się dodać plakietki konta.")
+          p.write_text(s, encoding="utf-8")
+
+          # Polish the existing component system without replacing its working page logic.
+          css = Path("src/styles.css")
+          if not css.exists(): raise SystemExit("Brak src/styles.css.")
+          css.write_text(css.read_text(encoding="utf-8") + r"""
+
+          /* BIKI LAUNCHER 0.7.5 — obsidian / plum visual refresh */
+          :root { --radius: 16px; --bg: #09070f; --bg-2: #120d1d; --bg-3: #1b142b; --line: #2b2040; --line-2: #493465; --accent: #914bff; --accent-2: #c5a5ff; --glow: 0 0 28px rgba(145,75,255,.24); }
+          .app { grid-template-columns: 220px minmax(0,1fr); border-radius: 16px; overflow: hidden; border: 1px solid rgba(185,153,255,.13); background: #09070f; }
+          .titlebar { left: 220px; }
+          .sidebar { padding: 20px 12px 16px; gap: 17px; background: linear-gradient(180deg,#151020 0%,#100b19 100%); border-right-color: rgba(185,153,255,.12); }
+          .brand { min-height: 42px; gap: 11px; font-size: 13px; letter-spacing: .12em; }
+          .brand img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(145,75,255,.28)); }
+          .account { border-radius: 14px; padding: 11px; background: linear-gradient(145deg,rgba(139,61,255,.11),rgba(8,6,13,.4)); border-color: rgba(185,153,255,.18); }
+          .avatar { border-radius: 11px; }
+          .nav-item { min-height: 43px; padding: 10px 13px; border-radius: 11px; font-weight: 560; }
+          .nav-item.active { background: linear-gradient(100deg,rgba(145,75,255,.24),rgba(145,75,255,.06)); box-shadow: inset 3px 0 0 #a875ff, 0 4px 18px rgba(93,45,160,.12); }
+          main { background: radial-gradient(800px 500px at 88% 0%,rgba(106,61,169,.08),transparent 65%), #09070f; }
+          .page { max-width: none; padding: 26px 32px 40px; gap: 20px; }
+          .page-head h1, .page-head h2 { letter-spacing: -.025em; }
+          .home.page { width: 100%; padding: 26px 32px 40px; gap: 21px; }
+          .home-topline { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+          .home-topline p { margin: 5px 0 0; color: var(--text-2); font-size: 13px; }
+          .eyebrow, .home-identity-kicker { color: #c2a5ff; letter-spacing: .16em; font-size: 10px; font-weight: 750; }
+          .home-live { border: 1px solid rgba(185,153,255,.2); border-radius: 999px; padding: 8px 13px; background: rgba(20,14,32,.72); color: #d7c7f5; font-size: 10px; letter-spacing: .1em; }
+          .hero { min-height: 370px; border-radius: 18px; padding: 34px 40px; gap: 19px; justify-content: center; background-position: center 45%; background-size: cover; border-color: rgba(185,153,255,.24); box-shadow: inset 0 0 0 1px rgba(255,255,255,.025), 0 18px 48px rgba(0,0,0,.2); }
+          .hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg,rgba(8,6,13,.28),transparent 75%); }
+          .hero > * { z-index: 1; }
+          .home-identity { display: flex; align-items: center; gap: 18px; }
+          .home-identity h1, .hero h1 { font-size: clamp(29px,3vw,39px); line-height: 1.08; letter-spacing: -.04em; }
+          .home-identity p { margin: 7px 0 0; color: rgba(244,241,250,.76); }
+          .hero-meta { gap: 38px; margin-top: 2px; }
+          .hero-meta > div { min-width: 104px; }
+          .hero-meta dt { text-transform: uppercase; letter-spacing: .11em; font-size: 9px; }
+          .hero-meta dd { margin-top: 5px; font-size: 13px; }
+          .seg { background: rgba(9,7,15,.55); border: 1px solid rgba(185,153,255,.17); border-radius: 11px; padding: 4px; }
+          .seg button { padding: 8px 13px; border-radius: 8px; }
+          .seg button.on { background: rgba(145,75,255,.25); color: #fff; box-shadow: inset 0 0 0 1px rgba(197,165,255,.22); }
+          .play { min-width: 224px; min-height: 52px; justify-content: center; border-radius: 12px; padding: 15px 44px; background: linear-gradient(115deg,#a66cff 0%,#8740f5 55%,#6e2bd0 100%); box-shadow: 0 10px 30px rgba(115,55,210,.28),0 0 24px rgba(145,75,255,.18); letter-spacing: .1em; }
+          .play:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(115,55,210,.38),0 0 34px rgba(145,75,255,.28); }
+          .home-overview { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+          .home-overview-card { border: 1px solid rgba(185,153,255,.14); border-radius: 15px; padding: 15px 17px; background: linear-gradient(145deg,rgba(27,20,43,.9),rgba(16,11,25,.9)); }
+          .panel { border-radius: 15px; background: linear-gradient(145deg,rgba(20,14,31,.94),rgba(15,10,23,.94)); border-color: rgba(185,153,255,.13); }
+          .top-account { position: absolute; top: 3px; right: 146px; z-index: 15; height: 30px; min-width: 142px; display: flex; align-items: center; gap: 9px; padding: 2px 11px 2px 3px; border: 1px solid rgba(185,153,255,.2); border-radius: 10px; background: rgba(18,13,29,.92); box-shadow: 0 5px 18px rgba(0,0,0,.18); -webkit-app-region: no-drag; }
+          .top-account > div:first-of-type { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+          .top-account-copy strong { font-size: 11px; font-weight: 700; color: #f5efff; }
+          .top-account-copy small { margin-top: 3px; color: #a995c7; font-size: 8px; letter-spacing: .13em; }
+          .top-account-status { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: #8be0b1; box-shadow: 0 0 9px rgba(139,224,177,.55); }
+          .top-account canvas, .top-account img { width: 26px !important; height: 26px !important; border-radius: 7px; }
+          @media (max-width: 1100px) {
+            .app { grid-template-columns: 76px minmax(0,1fr); }
+            .titlebar { left: 76px; }
+            .sidebar { padding: 16px 9px; }
+            .brand { justify-content: center; padding: 0; }
+            .brand span, .account-wrap, .nav-item span, .side-foot { display: none !important; }
+            nav { gap: 8px; }
+            .nav-item { justify-content: center; padding: 10px 4px; }
+            .top-account { right: 146px; }
+            .page, .home.page { padding-left: 22px; padding-right: 22px; }
+          }
+          @media (max-height: 650px) {
+            .hero { min-height: 300px; padding-top: 24px; padding-bottom: 24px; }
+            .home.page { gap: 14px; }
+          }
+          """, encoding="utf-8")
           '@ | python -
 
       - name: Inspect BIKI UI structure for redesign
@@ -423,8 +507,8 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           repo: ${{ github.repository }}
-          run_id: 50513789894
-          name: BIKI-MOD-0.3.6-Fabric-1.21-1.21.1
+          run_id: 50514073214
+          name: BIKI-MOD-0.3.7-Fabric-1.21-1.21.1
           path: ${{ runner.temp }}/biki-mod-artifact
 
       - name: Bundle BIKI MOD into the launcher
@@ -461,7 +545,7 @@ jobs:
           if (fs.existsSync(bundledPath)) {
             bytes = fs.readFileSync(bundledPath);
           } else {
-            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.4', 'Accept': 'application/octet-stream' } });
+            const response = await fetch(url, { headers: { 'User-Agent': 'BIKI-Launcher/0.7.5', 'Accept': 'application/octet-stream' } });
             if (!response.ok) throw new Error('BIKI MOD release not ready; this launcher build has no bundled mod');
             bytes = Buffer.from(await response.arrayBuffer());
           }"""
