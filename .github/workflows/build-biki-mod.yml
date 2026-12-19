@@ -151,7 +151,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          MOD_DIR="source/biki-launcher/biki-mod"
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
           echo "=== ALL JAVA SOURCES ==="
           while IFS= read -r file; do
             echo "===== $file ====="
@@ -166,7 +166,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          MOD_DIR="source/biki-launcher/biki-mod"
+          MOD_DIR="${{ steps.mod.outputs.dir }}"
           PKG="$MOD_DIR/src/main/java/gg/biki/mod"
           cat > "$PKG/BikiHud.java" <<'JAVA'
           package gg.biki.mod;
