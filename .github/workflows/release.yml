@@ -123,17 +123,22 @@ jobs:
           """
           new = """  const load = useCallback(async () => {
               setError(null); setProducts(null);
-              const c = await window.biki.biki.catalog();
-              if (c.error || !c.data) { setError(c.error ?? 'generic'); return; }
-              // Render the public catalogue immediately; inventory is optional and must never hide the shop.
-              const catalogueOwned = c.data.products.filter((x) => x.owned).map((x) => x.id);
-              setProducts(c.data.products);
-              setOwned(new Set(catalogueOwned));
-              if (biki.me) {
-                try {
-                  const i = await window.biki.biki.inventory();
-                  if (i.data?.items) setOwned(new Set([...catalogueOwned, ...i.data.items.map((x) => x.id)]));
-                } catch { /* account inventory failure must not blank the public catalogue */ }
+              try {
+                const c = await window.biki.biki.catalog();
+                if (c.error || !c.data) { setProducts([]); setError(c.error ?? 'generic'); return; }
+                // Render the public catalogue immediately; inventory is optional and must never hide the shop.
+                const catalogueOwned = c.data.products.filter((x) => x.owned).map((x) => x.id);
+                setProducts(c.data.products);
+                setOwned(new Set(catalogueOwned));
+                if (biki.me) {
+                  try {
+                    const i = await window.biki.biki.inventory();
+                    if (i.data?.items) setOwned(new Set([...catalogueOwned, ...i.data.items.map((x) => x.id)]));
+                  } catch { /* account inventory failure must not blank the public catalogue */ }
+                }
+              } catch {
+                setProducts([]);
+                setError('generic');
               }
             }, [biki.me?.id]);
             useEffect(() => { if (biki.configured) load(); }, [biki.configured, biki.me?.id, load]);
