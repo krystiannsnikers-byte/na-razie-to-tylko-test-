@@ -602,7 +602,7 @@ jobs:
           Set-Location $env:BIKI_PROJECT_DIR
           $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
           if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.3.8 w artefakcie." }
-          python - $jar.FullName <<'PY'
+          @'
           import json, sys, zipfile
           jar = zipfile.ZipFile(sys.argv[1])
           names = set(jar.namelist())
@@ -615,7 +615,7 @@ jobs:
           missing_mixins = [package + name + ".class" for name in refs if package + name + ".class" not in names]
           if missing_mixins: raise SystemExit("Mixin config wskazuje brakujące klasy: " + ", ".join(missing_mixins))
           print("OK: JAR zawiera PlayerEntityMixin i wszystkie klasy z konfiguracji Mixin.")
-          PY
+          '@ | python $jar.FullName
           $resources = Join-Path $env:BIKI_PROJECT_DIR "resources"
           New-Item -ItemType Directory -Force -Path $resources | Out-Null
           Copy-Item $jar.FullName (Join-Path $resources "biki-mod.jar") -Force
@@ -661,7 +661,7 @@ jobs:
             if (!mixinConfig) throw new Error('BIKI MOD JAR has no mixin config');
             const mixinJson = JSON.parse(mixinConfig.toString('utf8'));
             const entries = new Set(zipList(bytes).map((entry) => entry.name));
-            const mixinPackage = String(mixinJson.package ?? '').replace(/\\\\./g, '/') + '/';
+            const mixinPackage = String(mixinJson.package ?? '').split('.').join('/') + '/';
             const mixinRefs = [...(mixinJson.mixins ?? []), ...(mixinJson.client ?? []), ...(mixinJson.server ?? [])];
             const missingMixins = mixinRefs.filter((name) => !entries.has(mixinPackage + name + '.class'));
             if (missingMixins.length || !entries.has('gg/biki/mod/mixin/PlayerEntityMixin.class')) throw new Error('BIKI MOD JAR is incomplete: ' + missingMixins.join(', '));
