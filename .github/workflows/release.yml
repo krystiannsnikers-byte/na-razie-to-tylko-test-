@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.2'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.2'; if(l.packages && l.packages['']) l.packages[''].version='0.8.2'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.8.3'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.8.3'; if(l.packages && l.packages['']) l.packages[''].version='0.8.3'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -998,6 +998,22 @@ jobs:
             Get-Content $_.FullName | Select-Object -First 100
           }
 
+      - name: Inspect exact mod bridge before patching
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          foreach ($name in @("electron/main.ts","electron/preload.ts","src/global.ts","electron/mods.ts")) {
+            if (Test-Path $name) {
+              Write-Host "===== $name ====="
+              $lines = Get-Content $name
+              if ($name -eq "electron/mods.ts") {
+                $lines | Select-String -Pattern "export (async )?function|installBiki|installMod|listMods|setEnabled|removeMod|kindDir|function list" -Context 2,5
+              } else {
+                $lines | Select-String -Pattern "ipcMain|ipcRenderer|contextBridge|exposeInMainWorld|mods:|mods\\.|interface Window|interface Biki|type Biki|invoke\\(" -Context 2,5
+              }
+            } else { Write-Host "MISSING: $name" }
+          }
+
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -1018,16 +1034,17 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.8.2-Windows-x64
+          name: BIKI-Launcher-0.8.3-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish BIKI Launcher release
+        if: false # temporary: inspect and repair mod IPC before publishing 0.8.3
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.8.2
-          name: BIKI Launcher 0.8.2
+          tag_name: v0.8.3
+          name: BIKI Launcher 0.8.3
           draft: false
           prerelease: false
           make_latest: true
