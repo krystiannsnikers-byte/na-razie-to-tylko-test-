@@ -172,7 +172,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          foreach ($name in @("src/pages/Mods.tsx","src/pages/Wardrobe.tsx","src/pages/Store.tsx","src/preview3d.ts","src/preview3d.tsx","src/styles.css")) {
+          foreach ($name in @("src/pages/Mods.tsx","src/pages/Wardrobe.tsx","src/pages/Store.tsx","src/components/Preview3D.tsx","src/preview3d.ts","src/preview3d.tsx","src/styles.css","electron/mods.ts")) {
             if (Test-Path $name) {
               Write-Host "=== SOURCE: $name ==="
               Get-Content $name | Select-Object -First 260
