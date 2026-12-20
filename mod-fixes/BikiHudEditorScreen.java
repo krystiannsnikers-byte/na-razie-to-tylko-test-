@@ -35,13 +35,11 @@ public final class BikiHudEditorScreen extends Screen {
         c.drawTextWithShadow(textRenderer, Text.literal("FPS 120   PING 35 ms"), x + 8, y + 24, fade(0xFFFFFFFF, e));
         c.drawTextWithShadow(textRenderer, Text.literal("XYZ 120 / 64 / -30"), x + 8, y + 40, fade(0xFFD8C9F0, e));
         x = BikiHud.keysX(); y = BikiHud.keysY();
-        boolean keyHover = hit(mx, my, x, y, 64, 94);
-        c.fill(x - 3, y - 3, x + 67, y + 97, fade(keyHover ? 0xFF8052B5 : 0x603E2B59, e));
-        c.fill(x,y,x+64,y+94,fade(0xE8171027,e));
-        key(c, "W", x + 22, y + 4); key(c, "A", x + 2, y + 24); key(c, "S", x + 22, y + 24); key(c, "D", x + 42, y + 24);
-        key(c, "LMB", x + 2, y + 48); key(c, "RMB", x + 34, y + 48);
-        c.fill(x + 2,y + 70,x + 62,y + 88,fade(0xE8493064,e));
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal("SPACE"),x+32,y+75,fade(0xFFFFFFFF,e));
+        boolean keyHover = hit(mx, my, x, y, 104, 72);
+        c.fill(x - 3, y - 3, x + 107, y + 75, fade(keyHover ? 0xFF8052B5 : 0x603E2B59, e));
+        c.fill(x,y,x+104,y+72,fade(0xE8171027,e));
+        key(c, "W", x + 42, y + 4); key(c, "A", x + 20, y + 26); key(c, "S", x + 42, y + 26); key(c, "D", x + 64, y + 26);
+        key(c, "LMB", x + 7, y + 49); key(c, "RMB", x + 57, y + 49);
         x = BikiHud.crossX(); y = BikiHud.crossY();
         boolean crossHover = hit(mx, my, x - 5, y - 5, 23, 23);
         c.fill(x - 5, y - 5, x + 18, y + 18, fade(crossHover ? 0x557F52B5 : 0x333E2B59, e));
@@ -61,7 +59,9 @@ public final class BikiHudEditorScreen extends Screen {
         c.drawTextWithShadow(textRenderer, Text.literal(title), x + 8, y + 8, fade(0xFFE9D9FF, e));
     }
     private void key(DrawContext c, String label, int x, int y) {
-        c.fill(x, y, x + 18, y + 18, 0xE8493064);
+        c.fill(x - 1, y - 1, x + 19, y + 19, 0x995B3B7A);
+        c.fill(x, y, x + 18, y + 18, 0xFF8757D8);
+        c.fill(x + 1, y + 1, x + 17, y + 3, 0xFFFFD6FF);
         c.drawCenteredTextWithShadow(textRenderer, Text.literal(label), x + 9, y + 5, 0xFFFFFFFF);
     }
     private void drawAction(DrawContext c, int mx, int my, int x, int y, int w, String label, boolean primary, float e) {
@@ -77,7 +77,7 @@ public final class BikiHudEditorScreen extends Screen {
             int px = BikiHud.infoX(), py = BikiHud.infoY();
             if (hit(x, y, px, py, 192, 58)) { dragging = "info"; ox = (int)x - px; oy = (int)y - py; return true; }
             px = BikiHud.keysX(); py = BikiHud.keysY();
-            if (hit(x, y, px - 3, py - 3, 70, 100)) { dragging = "keys"; ox = (int)x - px; oy = (int)y - py; return true; }
+            if (hit(x, y, px - 3, py - 3, 110, 78)) { dragging = "keys"; ox = (int)x - px; oy = (int)y - py; return true; }
             px = BikiHud.crossX(); py = BikiHud.crossY();
             if (hit(x, y, px - 5, py - 5, 23, 23)) { dragging = "cross"; ox = (int)x - px; oy = (int)y - py; return true; }
         }
