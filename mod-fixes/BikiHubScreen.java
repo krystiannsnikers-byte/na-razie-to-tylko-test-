@@ -7,33 +7,36 @@ import net.minecraft.text.Text;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/** BIKI HUB home with separate animated feature panels. */
+/** Modern compact BIKI HUB with category cards and clear toggle states. */
 public final class BikiHubScreen extends Screen {
     private float intro;
     private static final String[] PAGES={"HUD","WYDAJNOŚĆ","STEROWANIE","DŹWIĘKI","WALKA","WIZUALNE"};
+    private static final String[] DESC={"Keystrokes, CPS, pozycja i wygląd HUD","Płynność i stabilniejsze klatki","Kliknięcia klawiatury i myszy","Presety i efekty dźwiękowe","Hitboxy i dźwięki trafień","Elementy widoczne w grze"};
     public BikiHubScreen(){super(Text.literal("BIKI HUB"));}
-    @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.09f);}
+    @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.08f);}
     @Override protected void init(){
-        int w=248,h=27,g=8,x=width/2-w/2,y=height/2-82;
+        int cardW=Math.min(238,(width-48)/2),cardH=48,gap=10;
+        int totalW=cardW*2+gap, startX=(width-totalW)/2, startY=Math.max(58,height/2-104);
         for(int i=0;i<PAGES.length;i++){
             final String page=PAGES[i];int col=i%2,row=i/2;
-            addDrawableChild(ButtonWidget.builder(Text.literal(page+"  ›"),b->{
-                BikiClientFeatures.click(client);
-                if(client!=null)client.setScreen(new CategoryScreen(page));
-            }).dimensions(x+col*(w+10),y+row*(h+g),w,h).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("✦  "+page+"  ›"),b->{
+                BikiClientFeatures.click(client);if(client!=null)client.setScreen(new CategoryScreen(page));
+            }).dimensions(startX+col*(cardW+gap),startY+row*(cardH+gap),cardW,cardH).build());
         }
-        addDrawableChild(ButtonWidget.builder(Text.literal("ZAMKNIJ"),b->{BikiClientFeatures.click(client);close();})
-            .dimensions(width/2-90,y+3*(h+g)+4,180,23).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("ZAMKNIJ HUB"),b->{BikiClientFeatures.click(client);close();})
+            .dimensions(width/2-82,startY+3*(cardH+gap)+4,164,22).build());
     }
     @Override public void render(DrawContext c,int mx,int my,float delta){
-        float t=1f-(float)Math.pow(1f-intro,3);int a=(int)(185*t);
+        float t=1f-(float)Math.pow(1f-intro,3);int a=(int)(190*t);
         c.fill(0,0,width,height,(a<<24)|0x070410);
-        int x=width/2-286,y=height/2-128+(int)((1-t)*18);
-        c.fill(x-6,y-6,x+578,y+260,0x443B1B70);
-        c.fill(x,y,x+566,y+248,0xEF0D0A18);c.fill(x,y,x+566,y+3,0xFFD0A8FF);
-        c.fill(x+5,y+5,x+561,y+7,0x5546D9E8);
+        int x=width/2-268,y=height/2-132+(int)((1-t)*16);
+        c.fill(x-5,y-5,x+541,y+274,0x554B2B78);
+        c.fill(x,y,x+531,y+264,0xF00D0A18);c.fill(x,y,x+531,y+3,0xFFD0A8FF);
+        c.fill(x+1,y+4,x+530,y+5,0x5546D9E8);
         c.drawCenteredTextWithShadow(textRenderer,Text.literal("BIKI  /  HUB"),width/2,y+15,0xFFF2E9FF);
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal("WYBIERZ OSOBNY PANEL FUNKCJI"),width/2,y+31,0xFFC6A8F5);
+        c.drawCenteredTextWithShadow(textRenderer,Text.literal("TWÓJ PANEL FUNKCJI • RIGHT SHIFT"),width/2,y+31,0xFFC6A8F5);
+        c.drawTextWithShadow(textRenderer,Text.literal("SZYBKI DOSTĘP"),x+18,y+54,0xFFE5D4FF);
+        c.drawTextWithShadow(textRenderer,Text.literal("Wybierz kategorię, aby dostosować grę"),x+18,y+67,0xFFB6A4D0);
         super.render(c,mx,my,delta);
     }
     @Override public boolean shouldPause(){return false;}
