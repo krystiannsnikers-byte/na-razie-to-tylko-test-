@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.9.2'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.9.2'; if(l.packages && l.packages['']) l.packages[''].version='0.9.2'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.9.3'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.9.3'; if(l.packages && l.packages['']) l.packages[''].version='0.9.3'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -1071,7 +1071,7 @@ jobs:
           print("OK: startup screen contents visible; stable BIKI logo pulse replaces spinning text.")
           '@ | python -
 
-      - name: Download successfully compiled BIKI MOD 0.4.2
+      - name: Download successfully compiled BIKI MOD 0.4.3
         uses: dawidd6/action-download-artifact@v6
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -1079,7 +1079,7 @@ jobs:
           workflow: build-biki-mod.yml
           branch: main
           workflow_conclusion: success
-          name: BIKI-MOD-0.4.2-Fabric-1.21-1.21.1
+          name: BIKI-MOD-0.4.3-Fabric-1.21-1.21.1
           path: ${{ runner.temp }}/biki-mod-artifact
 
       - name: Bundle BIKI MOD into the launcher
@@ -1087,7 +1087,7 @@ jobs:
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
           $jar = Get-ChildItem -Path "${{ runner.temp }}/biki-mod-artifact" -Filter "*.jar" -Recurse | Select-Object -First 1
-          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.4.2 w artefakcie." }
+          if (-not $jar) { throw "Nie znaleziono skompilowanego JAR BIKI MOD 0.4.3 w artefakcie." }
           @'
           import json, sys, zipfile
           jar = zipfile.ZipFile(sys.argv[1])
@@ -1121,7 +1121,7 @@ jobs:
               raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
           modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
           source = modfile.read_text(encoding="utf-8")
-          source = source.replace("const version = '0.3.3';", "const version = '0.4.2';")
+          source = source.replace("const version = '0.3.3';", "const version = '0.4.3';")
           pattern = r"const response = await fetch\(url,\s*\{[\s\S]*?const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);"
           replacement = """const bundledPath = app.isPackaged
             ? path.join(process.resourcesPath, 'biki-mod.jar')
@@ -1168,10 +1168,10 @@ jobs:
           line_end = source.find("\n", for_at)
           source = source[:line_start] + new_write + source[line_end:]
           modfile.write_text(source, encoding="utf-8")
-          print("BIKI MOD 0.4.2 bundled, verified and configured to force-refresh: " + str(modfile))
+          print("BIKI MOD 0.4.3 bundled, verified and configured to force-refresh: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD 0.4.2 dołączony do BIKI Launcher 0.7.9."
+          Write-Host "BIKI MOD 0.4.3 dołączony do BIKI Launcher 0.7.9."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -1623,7 +1623,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.9.2-Windows-x64
+          name: BIKI-Launcher-0.9.3-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
@@ -1631,8 +1631,8 @@ jobs:
       - name: Publish BIKI Launcher release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.2
-          name: BIKI Launcher 0.9.2
+          tag_name: v0.9.3
+          name: BIKI Launcher 0.9.3
           draft: false
           prerelease: false
           make_latest: true
