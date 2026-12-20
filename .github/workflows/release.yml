@@ -1239,7 +1239,7 @@ jobs:
             try {
               r = await fetch('https://api.modrinth.com/v2' + p, { headers: UA, signal: AbortSignal.timeout(25000) });
             } catch {
-              fail('modrinth-network');
+              throw new Error('modrinth-network');
             }
             if (r.status === 404) fail('not-found');
             if (!r.ok) fail('modrinth-http-' + r.status);
@@ -1248,7 +1248,7 @@ jobs:
           if old not in source: raise SystemExit("Nie znaleziono klienta Modrinth do naprawy.")
           source = source.replace(old, new, 1)
           old = "  const r = await fetch(url, { headers: UA });\n  if (!r.ok) fail('download');"
-          new = "  let r: Response;\n  try { r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(45000) }); } catch { fail('download-network'); }\n  if (!r.ok) fail('download-http-' + r.status);"
+          new = "  let r: Response;\n  try { r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(45000) }); } catch { throw new Error('download-network'); }\n  if (!r.ok) fail('download-http-' + r.status);"
           if old not in source: raise SystemExit("Nie znaleziono pobierania pliku moda.")
           source = source.replace(old, new, 1)
           p.write_text(source, encoding="utf-8")
