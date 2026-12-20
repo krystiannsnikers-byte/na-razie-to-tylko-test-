@@ -33,7 +33,7 @@ public final class BikiClientFeatures {
     private static void save() { load(); try { Files.createDirectories(CONFIG.getParent()); Properties p = new Properties(); p.setProperty("volume", Float.toString(soundVolume)); p.setProperty("style", Integer.toString(soundStyle)); try (OutputStream out = Files.newOutputStream(CONFIG)) { p.store(out, "BIKI sound settings"); } } catch (IOException ignored) {} }
     public static void changeVolume(float delta) { load(); soundVolume = Math.max(0f, Math.min(1f, soundVolume + delta)); save(); }
     public static void nextStyle() { load(); soundStyle = (soundStyle + 1) % 3; save(); }
-    public static String styleName() { load(); return switch (soundStyle) { case 1 -> "MECHANICZNY"; case 2 -> "MIĘKKI"; default -> "KLASYCZNY"; }; }
+    public static int volumePercent() { load(); return Math.round(soundVolume * 100f); }\n    public static String styleName() { load(); return switch (soundStyle) { case 1 -> "MECHANICZNY"; case 2 -> "MIĘKKI"; default -> "KLASYCZNY"; }; }
     private static void play(MinecraftClient mc, boolean keyboard) {
         if (mc.player == null || soundVolume <= 0f) return;
         var sound = soundStyle == 1 ? SoundEvents.BLOCK_NOTE_BLOCK_HAT.value() : soundStyle == 2 ? SoundEvents.BLOCK_NOTE_BLOCK_PLING.value() : SoundEvents.UI_BUTTON_CLICK.value();
