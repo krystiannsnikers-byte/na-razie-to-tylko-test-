@@ -40,9 +40,8 @@ public final class BikiHud {
  private static void panel(DrawContext c,int x,int y,int w,int h){c.fill(x-1,y-1,x+w+1,y+h+1,0x554F3C70);c.fill(x,y,x+w,y+h,0x99110D1B);c.fill(x,y,x+w,y+1,0xCC9C70E8);}
  private static void drawKeys(DrawContext c,MinecraftClient m,long now){
   int x=keysX,y=keysY;boolean f=m.options.forwardKey.isPressed(),l=m.options.leftKey.isPressed(),b=m.options.backKey.isPressed(),r=m.options.rightKey.isPressed();
-  panel(c,x,y,64,94);key(c,m,"W",f,x+22,y+4,now);key(c,m,"A",l,x+2,y+24,now);key(c,m,"S",b,x+22,y+24,now);key(c,m,"D",r,x+42,y+24,now);
-  key(c,m,"LMB  "+left.size(),m.options.attackKey.isPressed(),x+2,y+45,now,30);key(c,m,"RMB  "+right.size(),m.options.useKey.isPressed(),x+32,y+45,now,30);
-  key(c,m,"SPACE",m.options.jumpKey.isPressed(),x+2,y+66,now,60);
+  panel(c,x,y,104,72);key(c,m,"W",f,x+42,y+4,now,20);key(c,m,"A",l,x+20,y+26,now,20);key(c,m,"S",b,x+42,y+26,now,20);key(c,m,"D",r,x+64,y+26,now,20);
+  key(c,m,"LMB "+left.size(),m.options.attackKey.isPressed(),x+4,y+49,now,45);key(c,m,"RMB "+right.size(),m.options.useKey.isPressed(),x+55,y+49,now,45);
  }
  private static void key(DrawContext c,MinecraftClient m,String s,boolean on,int x,int y,long now){key(c,m,s,on,x,y,now,18);}
  private static void key(DrawContext c,MinecraftClient m,String s,boolean on,int x,int y,long now,int width){int alpha=on?0xFF:0xD8;int fill=on?0xFF8757D8:0xFF211A30;c.fill(x-1,y-1,x+width+1,y+19,0x885B3B7A);c.fill(x,y,x+width,y+18,(alpha<<24)|(fill&0xFFFFFF));c.fill(x+1,y+1,x+width-1,y+2,on?0xFFFFD6FF:0xFF59466F);if(on&&((now/150)%2==0))c.fill(x,y+17,x+width,y+18,0xFFFFD6FF);c.drawCenteredTextWithShadow(m.textRenderer,Text.literal(s),x+width/2,y+5,0xFFF7F2FF);}
