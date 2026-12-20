@@ -28,9 +28,29 @@ public final class BikiClientFeatures {
 
     private static void load() {
         if (loaded) return; loaded = true; Properties p = new Properties();
-        try (InputStream in = Files.newInputStream(CONFIG)) { p.load(in); soundVolume = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty("volume", "0.18")))); soundStyle = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("style", "0")))); } catch (Exception ignored) {}
+        try (InputStream in = Files.newInputStream(CONFIG)) { p.load(in);  soundVolume = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty("volume", "0.18"))));
+            soundStyle = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("style", "0"))));
+            keyboardSounds = Boolean.parseBoolean(p.getProperty("keyboardSounds", "true"));
+            mouseSounds = Boolean.parseBoolean(p.getProperty("mouseSounds", "true"));
+            hitSounds = Boolean.parseBoolean(p.getProperty("hitSounds", "true"));
+            placeSounds = Boolean.parseBoolean(p.getProperty("placeSounds", "true"));
+            hitboxes = Boolean.parseBoolean(p.getProperty("hitboxes", "false")); } catch (Exception ignored) {}
     }
-    private static void save() { load(); try { Files.createDirectories(CONFIG.getParent()); Properties p = new Properties(); p.setProperty("volume", Float.toString(soundVolume)); p.setProperty("style", Integer.toString(soundStyle)); try (OutputStream out = Files.newOutputStream(CONFIG)) { p.store(out, "BIKI sound settings"); } } catch (IOException ignored) {} }
+    public static void save() {
+        load();
+        try {
+            Files.createDirectories(CONFIG.getParent());
+            Properties p = new Properties();
+            p.setProperty("volume", Float.toString(soundVolume));
+            p.setProperty("style", Integer.toString(soundStyle));
+            p.setProperty("keyboardSounds", Boolean.toString(keyboardSounds));
+            p.setProperty("mouseSounds", Boolean.toString(mouseSounds));
+            p.setProperty("hitSounds", Boolean.toString(hitSounds));
+            p.setProperty("placeSounds", Boolean.toString(placeSounds));
+            p.setProperty("hitboxes", Boolean.toString(hitboxes));
+            try (OutputStream out = Files.newOutputStream(CONFIG)) { p.store(out, "BIKI sound and client feature settings"); }
+        } catch (IOException ignored) {}
+    }
     public static void changeVolume(float delta) { load(); soundVolume = Math.max(0f, Math.min(1f, soundVolume + delta)); save(); }
     public static void nextStyle() { load(); soundStyle = (soundStyle + 1) % 3; save(); }
     public static int volumePercent() { load(); return Math.round(soundVolume * 100f); }
@@ -70,4 +90,19 @@ public final class BikiClientFeatures {
         if (mc != null && mc.player != null && mouseSounds)
             play(mc, false);
     }
+
+    /** Sends Windows-compatible media keys to the desktop media session (Spotify desktop included). */
+    private static void mediaKey(int keyCode) {
+        try {
+            java.awt.Robot robot = new java.awt.Robot();
+            robot.keyPress(keyCode);
+            robot.keyRelease(keyCode);
+        } catch (Exception ignored) {
+            // Media controls are optional; the game must remain stable if the OS blocks them.
+        }
+    }
+
+    public static void spotifyPlayPause() { mediaKey(java.awt.event.KeyEvent.VK_MEDIA_PLAY_PAUSE); }
+    public static void spotifyNext() { mediaKey(java.awt.event.KeyEvent.VK_MEDIA_NEXT_TRACK); }
+    public static void spotifyPrevious() { mediaKey(java.awt.event.KeyEvent.VK_MEDIA_PREVIOUS_TRACK); }
 }
