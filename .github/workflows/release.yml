@@ -1323,7 +1323,7 @@ jobs:
           if not installed:
               raise SystemExit("Nie znaleziono panelu Zainstalowane w Mods.tsx.")
           if "{tab === 'profile' ? <section" not in source:
-              profile_panel = """{tab === 'profile' ? <section className="mods-installed-panel">
+              profile_panel = """tab === 'profile' ? <section className="mods-installed-panel">
                 <div className="mods-panel-heading"><strong>Aktywny profil</strong></div>
                 <div className="mods-result-copy">
                   <strong>{pid}</strong>
@@ -1335,7 +1335,7 @@ jobs:
                   <button className="btn small primary" disabled={locked || busy} onClick={() => void addModFiles()}>Dodaj pliki .jar</button>
                 </div>
               </section> : """
-              source = source[:installed.start()] + profile_panel + source[installed.start():]
+              source = source[:installed.start()] + "{" + profile_panel + source[installed.start() + 1:]
           source = source.replace(".mods-panel-heading{display:flex;", ".mods-profile-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.mods-panel-heading{display:flex;", 1)
           p.write_text(source, encoding="utf-8")
           print("OK: Modrinth network errors, Profile tab, open mods folder and add .jar files.")
