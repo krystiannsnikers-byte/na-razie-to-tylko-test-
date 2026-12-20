@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 public final class BikiHubScreen extends Screen {
     private float intro;
     private static final String[] PAGES={"HUD","WYDAJNOŚĆ","STEROWANIE","DŹWIĘKI","WALKA","WIZUALNE","SPOTIFY"};
-    private static final String[] SUB={"HUD, FPS, ping i układ ekranowy","Płynność i lekkie ustawienia","Reakcje klawiatury i myszy","Style, głośność i efekty","Hitboxy i informacje walki","Dodatkowe elementy wizualne","Sterowanie muzyką Spotify na komputerze"};
+    private static final String[] SUB={"HUD, FPS, ping i układ ekranowy","Płynność i lekkie ustawienia","Reakcje klawiatury i myszy","Style, głośność i efekty","Hitboxy i informacje walki","Dodatkowe elementy wizualne","Sterowanie Spotify na PC"};
     private static final int[] COLORS={0xFF9C72E8,0xFF58B9D2,0xFF9A83E8,0xFFE18BBE,0xFFE28B70,0xFF75B9A5,0xFF54C99A};
     public BikiHubScreen(){super(Text.literal("BIKI HUB"));}
     @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.09f);}
@@ -70,7 +70,7 @@ public final class BikiHubScreen extends Screen {
         CategoryScreen(String page){super(Text.literal("BIKI / "+page));this.page=page;}
         @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.12f);}
         @Override protected void init(){
-            int x=width/2-132,y=height/2-75;
+            int x=width/2-132,y=page.equals("SPOTIFY")?height/2-35:height/2-75;
             switch(page){
                 case "HUD"->{
                     toggle("HUD",()->BikiModClient.hudEnabled,BikiModClient::setHudEnabled,x,y);
@@ -128,7 +128,7 @@ public final class BikiHubScreen extends Screen {
             c.fill(x,y,x+310,y+3,0xFFB88AFF);c.fill(x+1,y+4,x+309,y+5,0x5547D9E8);
             c.drawCenteredTextWithShadow(textRenderer,Text.literal("BIKI  /  "+page),width/2,y+14,0xFFF7EFFF);
             c.drawCenteredTextWithShadow(textRenderer,Text.literal(page.equals("SPOTIFY")?"STEROWANIE APLIKACJĄ SPOTIFY":"USTAWIENIA MODUŁU"),width/2,y+31,0xFFBBA6D8);
-            if(page.equals("SPOTIFY")) c.drawCenteredTextWithShadow(textRenderer,Text.literal("Wymaga uruchomionej aplikacji Spotify na komputerze"),width/2,y+42,0xFF9F8AB9);
+            if(page.equals("SPOTIFY")) c.drawCenteredTextWithShadow(textRenderer,Text.literal("Uruchom Spotify na komputerze, aby sterować muzyką"),width/2,y+42,0xFF9F8AB9);
             c.fill(x+15,y+50,x+295,y+51,0x553F3150);
             c.drawTextWithShadow(textRenderer,Text.literal("BIKI MOD  •  ZMIANY ZAPISUJĄ SIĘ W USTAWIENIACH"),x+14,y+245,0xFF8F7BA8);
             super.render(c,mx,my,d);
