@@ -64,7 +64,7 @@ public final class BikiHubScreen extends Screen {
                     toggle("DŹWIĘK UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
                     toggle("DŹWIĘK STAWIANIA BLOKÓW",()->BikiClientFeatures.placeSounds,v->BikiClientFeatures.placeSounds=v,x,y+31);
                     toggle("DŹWIĘKI KLAWISZY",()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y+62);
-                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+93);
+                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+93);\n                    action("STYL: "+BikiClientFeatures.styleName(),()->{BikiClientFeatures.nextStyle();if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+124);\n                    action("GŁOŚNOŚĆ  −",()->BikiClientFeatures.changeVolume(-0.05f),x,y+155);\n                    action("GŁOŚNOŚĆ  +",()->BikiClientFeatures.changeVolume(0.05f),x,y+186);
                 }
                 case "WALKA"->{
                     toggle("DŹWIĘK UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
@@ -93,7 +93,7 @@ public final class BikiHubScreen extends Screen {
             c.fill(0,0,width,height,0xB8060410);c.fill(x-5,y-5,x+316,y+220,0x503B1B70);
             c.fill(x,y,x+306,y+210,0xEF0D0A18);c.fill(x,y,x+306,y+3,0xFFD0A8FF);
             c.drawCenteredTextWithShadow(textRenderer,Text.literal("BIKI  /  "+page),width/2,y+13,0xFFF2E9FF);
-            c.drawCenteredTextWithShadow(textRenderer,Text.literal("USTAWIENIA TEJ KATEGORII"),width/2,y+29,0xFFC6A8F5);
+            c.drawCenteredTextWithShadow(textRenderer,Text.literal("USTAWIENIA TEJ KATEGORII"),width/2,y+29,0xFFC6A8F5);\n            c.drawTextWithShadow(textRenderer,Text.literal("BIKI  •  PERSONALIZACJA"),x+14,y+194,0xFF806C9D);
             super.render(c,mx,my,d);
         }
         @Override public boolean shouldPause(){return false;}
