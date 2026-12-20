@@ -107,7 +107,7 @@ jobs:
           old = """const CATS = ['all', 'capes', 'animations', 'auras', 'wings', 'hats', 'accessories', 'bundles'] as const;
           type Cat = (typeof CATS)[number] | 'owned';
           """
-          new = old + """const CATEGORY_ALIAS: Record<string, string> = { cape: 'capes', animation: 'animations', aura: 'auras', hat: 'hats', accessory: 'accessories', bundle: 'bundles' };
+          new = old + "\n    profiles: () => ipcRenderer.invoke('mods:profiles'), createProfile: (mc: string, loader: string) => ipcRenderer.invoke('mods:create-profile', mc, loader),"
           const categoryForFilter = (category: string) => CATEGORY_ALIAS[category] ?? category;
           """
           if old not in s: raise SystemExit("Nie znaleziono kategorii sklepu.")
@@ -1478,8 +1478,8 @@ jobs:
           ipc_marker = "ipcMain.handle('mods:installed'"
           if "mods:profiles" not in source:
               if ipc_marker not in source: raise SystemExit("Nie znaleziono miejsca na IPC profili.")
-              source = source.replace(ipc_marker, "ipcMain.handle('mods:profiles', wrap(() => mods.listProfiles()));\\nipcMain.handle('mods:create-profile', wrap((mc: string, loader: string) => mods.createProfile(String(mc), String(loader))));\\n" + ipc_marker, 1)
-          update_pattern = r"ipcMain\\.handle\\('update:install',\\s*\\(\\)\\s*=>\\s*\\{\\s*if\\s*\\(!gameActive\\)\\s*U\\(\\)\\.installUpdate\\(\\);\\s*\\}\\);"
+              source = source.replace(ipc_marker, "ipcMain.handle('mods:profiles', wrap(() => mods.listProfiles()));\nipcMain.handle('mods:create-profile', wrap((mc: string, loader: string) => mods.createProfile(String(mc), String(loader))));\n" + ipc_marker, 1)
+          update_pattern = r"ipcMain\.handle\('update:install',\s*\(\)\s*=>\s*\{\s*if\s*\(!gameActive\)\s*U\(\)\.installUpdate\(\);\s*\}\);"
           update_replacement = """ipcMain.handle('update:install', async () => {
             if (gameActive) return { error: 'game-running' };
             try { await mods.updateBikiModForAllProfiles(); }
@@ -1493,7 +1493,7 @@ jobs:
               ready = source.find("app.whenReady()")
               create = source.find("createWindow();", ready)
               if ready < 0 or create < 0: raise SystemExit("Nie znaleziono startu aplikacji.")
-              insert = "\\n  void mods.updateBikiModForAllProfiles().then((result) => log('biki-mod-update', 'startup sync: ' + result.updated + '/' + result.checked + ' profiles')).catch((error) => log('biki-mod-update', 'startup sync skipped: ' + ((error as Error)?.message ?? error)));"
+              insert = "\n  void mods.updateBikiModForAllProfiles().then((result) => log('biki-mod-update', 'startup sync: ' + result.updated + '/' + result.checked + ' profiles')).catch((error) => log('biki-mod-update', 'startup sync skipped: ' + ((error as Error)?.message ?? error)));"
               source = source[:create + len("createWindow();")] + insert + source[create + len("createWindow();"):]
           p.write_text(source, encoding="utf-8")
 
@@ -1562,9 +1562,9 @@ jobs:
           if state_marker not in source: raise SystemExit("Nie znaleziono miejsca na stan profili.")
           source = source.replace(state_marker, extra_state, 1)
 
-          panel_start = source.find("{tab === 'profile' ? <section className=\\"mods-installed-panel\\">")
+          panel_start = source.find("{tab === 'profile' ? <section className=\"mods-installed-panel\">")
           if panel_start < 0: raise SystemExit("Nie znaleziono panelu Profile.")
-          section_start = source.find("<section className=\\"mods-installed-panel\\">", panel_start)
+          section_start = source.find("<section className=\"mods-installed-panel\">", panel_start)
           section_end = source.find("</section>", section_start)
           if section_start < 0 or section_end < 0: raise SystemExit("Panel Profile jest niekompletny.")
           section_end += len("</section>")
