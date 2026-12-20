@@ -1273,12 +1273,14 @@ jobs:
           if old not in source: raise SystemExit("Nie znaleziono funkcji unwrap w Mods.tsx.")
           source = source.replace(old, new, 1)
 
-          # The Profile tab shows the active instance and exposes real folder/file actions
-          # already implemented in the Electron preload and main-process bridge.
-          old = "const [tab, setTab] = useState<'installed' | 'search'>('installed');"
-          if old not in source: raise SystemExit("Nie znaleziono typu zakładek Mods.")
-          source = source.replace(old, "const [tab, setTab] = useState<'installed' | 'search' | 'profile'>('installed');", 1)
-          marker = "  const installedIds = useMemo(() =>"
+          # Profile patch tolerates formatting differences in the source ZIP.
+          import re
+          state = re.search(r"const\s+\[tab,\s*setTab\]\s*=\s*useState<([^;]+)>;", source)
+          if not state:
+              raise SystemExit("Nie znaleziono deklaracji zakładek w Mods.tsx.")
+          if "'profile'" not in state.group(1):
+              source = source[:state.start(1)] + state.group(1) + " | 'profile'" + source[state.end(1):]
+
           actions = """            const openModsFolder = async () => {
               try {
                 const result = await api().openFolder(pid, 'mod');
@@ -1302,28 +1304,38 @@ jobs:
             };
 
           """
-          if marker not in source: raise SystemExit("Nie znaleziono miejsca na akcje profilu.")
-          source = source.replace(marker, actions + marker, 1)
-          old = """      <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
-    </div>
-    {tab === 'installed' ? <section className="mods-installed-panel">"""
-          new = """      <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
-      <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Profile</button>
-    </div>
-    {tab === 'profile' ? <section className="mods-installed-panel">
-      <div className="mods-panel-heading"><strong>Aktywny profil</strong></div>
-      <div className="mods-result-copy">
-        <strong>{pid}</strong>
-        <small>ID: {pid}</small>
-        <small>Minecraft {mc} · {loader === 'forge' ? 'Forge' : 'Fabric'}</small>
-      </div>
-      <div className="mods-profile-actions">
-        <button className="btn small" onClick={() => void openModsFolder()}>Otwórz folder mods</button>
-        <button className="btn small primary" disabled={locked || busy} onClick={() => void addModFiles()}>Dodaj pliki .jar</button>
-      </div>
-    </section> : tab === 'installed' ? <section className="mods-installed-panel">"""
-          if old not in source: raise SystemExit("Nie znaleziono miejsca na zakładkę Profile.")
-          source = source.replace(old, new, 1)
+          marker = re.search(r"(?m)^(\s*)const installedIds = useMemo\(", source)
+          if not marker:
+              raise SystemExit("Nie znaleziono miejsca na akcje profilu (installedIds).")
+          if "const openModsFolder" not in source:
+              indent = marker.group(1)
+              source = source[:marker.start()] + actions.replace("            ", indent) + source[marker.start():]
+
+          search_button = re.search(r"(?m)^(\s*)<button className=\{tab === 'search' \? 'active' : ''\} onClick=\{\(\) => setTab\('search'\)\}>Wyszukiwarka(?: modów)?</button>", source)
+          if not search_button:
+              raise SystemExit("Nie znaleziono przycisku Wyszukiwarka w zakładkach Mods.")
+          if "setTab('profile')" not in source:
+              indent = search_button.group(1)
+              profile_button = indent + "<button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Profile</button>"
+              source = source[:search_button.end()] + "\n" + profile_button + source[search_button.end():]
+
+          installed = re.search(r"\{tab === 'installed' \? <(section|div) className=\"mods-(?:installed-panel|results)\">", source)
+          if not installed:
+              raise SystemExit("Nie znaleziono panelu Zainstalowane w Mods.tsx.")
+          if "tab === 'profile' ?" not in source:
+              profile_panel = """{tab === 'profile' ? <section className="mods-installed-panel">
+                <div className="mods-panel-heading"><strong>Aktywny profil</strong></div>
+                <div className="mods-result-copy">
+                  <strong>{pid}</strong>
+                  <small>ID: {pid}</small>
+                  <small>Minecraft {mc} · {loader === 'forge' ? 'Forge' : 'Fabric'}</small>
+                </div>
+                <div className="mods-profile-actions">
+                  <button className="btn small" onClick={() => void openModsFolder()}>Otwórz folder mods</button>
+                  <button className="btn small primary" disabled={locked || busy} onClick={() => void addModFiles()}>Dodaj pliki .jar</button>
+                </div>
+              </section> : """
+              source = source[:installed.start()] + profile_panel + source[installed.start():]
           source = source.replace(".mods-panel-heading{display:flex;", ".mods-profile-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.mods-panel-heading{display:flex;", 1)
           p.write_text(source, encoding="utf-8")
           print("OK: Modrinth network errors, Profile tab, open mods folder and add .jar files.")
