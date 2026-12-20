@@ -64,7 +64,7 @@ public final class BikiHubScreen extends Screen {
                     toggle("DŹWIĘK UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
                     toggle("DŹWIĘK STAWIANIA BLOKÓW",()->BikiClientFeatures.placeSounds,v->BikiClientFeatures.placeSounds=v,x,y+31);
                     toggle("DŹWIĘKI KLAWISZY",()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y+62);
-                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+93);\n                    action("STYL: "+BikiClientFeatures.styleName(),()->{BikiClientFeatures.nextStyle();if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+124);\n                    action("GŁOŚNOŚĆ  −",()->BikiClientFeatures.changeVolume(-0.05f),x,y+155);\n                    action("GŁOŚNOŚĆ  +",()->BikiClientFeatures.changeVolume(0.05f),x,y+186);
+                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+93);\n                    action("STYL: "+BikiClientFeatures.styleName(),()->{BikiClientFeatures.nextStyle();if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+96);\n                    action("GŁOŚNOŚĆ  −",()->BikiClientFeatures.changeVolume(-0.05f),x,y+120);\n                    action("GŁOŚNOŚĆ  +",()->BikiClientFeatures.changeVolume(0.05f),x,y+144);
                 }
                 case "WALKA"->{
                     toggle("DŹWIĘK UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
