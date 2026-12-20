@@ -91,18 +91,20 @@ public final class BikiClientFeatures {
             play(mc, false);
     }
 
-    /** Sends Windows-compatible media keys to the desktop media session (Spotify desktop included). */
-    private static void mediaKey(int keyCode) {
+    /** Sends Windows media-session keys; Spotify desktop responds when it is running. */
+    private static void mediaKey(int virtualKey) {
+        if (!System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win")) return;
+        String script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class BikiMediaKey { [DllImport(\"user32.dll\")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); }'; "
+                + "[BikiMediaKey]::keybd_event([byte]" + virtualKey + ",[byte]0,[uint32]0,[UIntPtr]::Zero); "
+                + "[BikiMediaKey]::keybd_event([byte]" + virtualKey + ",[byte]0,[uint32]2,[UIntPtr]::Zero)";
         try {
-            java.awt.Robot robot = new java.awt.Robot();
-            robot.keyPress(keyCode);
-            robot.keyRelease(keyCode);
-        } catch (Exception ignored) {
-            // Media controls are optional; the game must remain stable if the OS blocks them.
+            new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script).start();
+        } catch (IOException ignored) {
+            // Media controls are optional; the game must remain stable if PowerShell is unavailable.
         }
     }
 
-    public static void spotifyPlayPause() { mediaKey(java.awt.event.KeyEvent.VK_MEDIA_PLAY_PAUSE); }
-    public static void spotifyNext() { mediaKey(java.awt.event.KeyEvent.VK_MEDIA_NEXT_TRACK); }
-    public static void spotifyPrevious() { mediaKey(java.awt.event.KeyEvent.VK_MEDIA_PREVIOUS_TRACK); }
+    public static void spotifyPlayPause() { mediaKey(0xB3); }
+    public static void spotifyNext() { mediaKey(0xB0); }
+    public static void spotifyPrevious() { mediaKey(0xB1); }
 }
