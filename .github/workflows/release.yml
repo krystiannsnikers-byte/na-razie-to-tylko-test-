@@ -1478,7 +1478,7 @@ jobs:
           ipc_marker = "ipcMain.handle('mods:installed'"
           if "mods:profiles" not in source:
               if ipc_marker not in source: raise SystemExit("Nie znaleziono miejsca na IPC profili.")
-              source = source.replace(ipc_marker, "ipcMain.handle('mods:profiles', wrap(() => mods.listProfiles()));\nipcMain.handle('mods:create-profile', wrap((mc: string, loader: string) => mods.createProfile(String(mc), String(loader))));\n" + ipc_marker, 1)
+              source = source.replace(ipc_marker, "ipcMain.handle('mods:profiles', wrap(async () => mods.listProfiles()));\nipcMain.handle('mods:create-profile', wrap(async (mc: string, loader: string) => mods.createProfile(String(mc), String(loader))));\n" + ipc_marker, 1)
           update_pattern = r"ipcMain\.handle\('update:install',\s*\(\)\s*=>\s*\{\s*if\s*\(!gameActive\)\s*U\(\)\.installUpdate\(\);\s*\}\);"
           update_replacement = """ipcMain.handle('update:install', async () => {
             if (gameActive) return { error: 'game-running' };
