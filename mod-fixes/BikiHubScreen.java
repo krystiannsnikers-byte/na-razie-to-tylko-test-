@@ -1,5 +1,6 @@
 package gg.biki.mod;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -7,60 +8,60 @@ import net.minecraft.text.Text;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/** BIKI HUB - polished dark violet dashboard and compact settings pages. */
+/** Responsive BIKI HUB dashboard: dark obsidian, violet glow and compact cards. */
 public final class BikiHubScreen extends Screen {
     private float intro;
     private static final String[] PAGES={"HUD","WYDAJNOŚĆ","STEROWANIE","DŹWIĘKI","WALKA","WIZUALNE","SPOTIFY"};
-    private static final String[] SUB={"HUD, FPS, ping i układ ekranowy","Płynność i lekkie ustawienia","Reakcje klawiatury i myszy","Style, głośność i efekty","Hitboxy i informacje walki","Dodatkowe elementy wizualne","Sterowanie Spotify na PC"};
-    private static final int[] COLORS={0xFF9C72E8,0xFF58B9D2,0xFF9A83E8,0xFFE18BBE,0xFFE28B70,0xFF75B9A5,0xFF54C99A};
+    private static final String[] SUB={"FPS, ping, XYZ i układ HUD","Lżejsze ustawienia dla słabszego PC","Reakcje klawiatury i myszy","Style, głośność i efekty","Hitboxy i informacje walki","Logo BIKI przy nickach","Sterowanie muzyką na Windows"};
+    private static final int[] COLORS={0xFFB88AFF,0xFF65C7E8,0xFF9A83E8,0xFFE18BBE,0xFFE28B70,0xFF9C85E8,0xFF62D6A5};
     public BikiHubScreen(){super(Text.literal("BIKI HUB"));}
-    @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.09f);}
-    private int cardWidth(){return Math.min(244,Math.max(150,(width-54)/2));}
-    private int gridStartX(){return (width-(cardWidth()*2+12))/2;}
-    private int gridRows(){return (PAGES.length+1)/2;}
-    private int gridStartY(){int content=gridRows()*55+(gridRows()-1)*12+26;return Math.max(54,(height-content)/2+48);}
-    private int closeY(){return gridStartY()+gridRows()*67+3;}
-
+    @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.10f);}
+    private int panelW(){return Math.min(570,Math.max(300,width-24));}
+    private int panelX(){return (width-panelW())/2;}
+    private int columns(){return panelW()<470?1:2;}
+    private int cardW(){return columns()==1?panelW()-34:(panelW()-48)/2;}
+    private int rows(){return (PAGES.length+columns()-1)/columns();}
+    private int cardsY(){return Math.max(100,(height-(rows()*62+104))/2+42);}
+    private int closeY(){return Math.min(height-35,cardsY()+rows()*62+12);}
     @Override protected void init(){
-        int cardW=cardWidth(),cardH=55,gap=12,sx=gridStartX(),sy=gridStartY();
+        int sx=panelX()+17,sy=cardsY(),cw=cardW(),cols=columns();
         for(int i=0;i<PAGES.length;i++){
-            final String page=PAGES[i];int row=i/2;
-            int x=(i==PAGES.length-1&&PAGES.length%2==1)?width/2-cardW/2:sx+(i%2)*(cardW+gap);
+            final String page=PAGES[i];int col=i%cols,row=i/cols;
             addDrawableChild(ButtonWidget.builder(Text.literal("✦  "+page+"   ›"),b->{
                 BikiClientFeatures.click(client);if(client!=null)client.setScreen(new CategoryScreen(page));
-            }).dimensions(x,sy+row*(cardH+gap),cardW,cardH).build());
+            }).dimensions(sx+col*(cw+14),sy+row*62,cw,52).build());
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("ZAMKNIJ  ✕"),b->{BikiClientFeatures.click(client);close();})
             .dimensions(width/2-76,closeY(),152,22).build());
     }
     @Override public void render(DrawContext c,int mx,int my,float delta){
-        float t=1f-(float)Math.pow(1f-intro,3);
-        int x=width/2-270,y=Math.max(12,gridStartY()-96)+(int)((1-t)*15);
-        int bottom=closeY()+34;
+        float t=1f-(float)Math.pow(1f-intro,3);int px=panelX(),pw=panelW();
+        int top=Math.max(12,cardsY()-84)+(int)((1-t)*12),bottom=closeY()+31;
         c.fill(0,0,width,height,0xC9070412);
-        c.fill(x-7,y-7,x+547,bottom+7,0x704D2C7C);
-        c.fill(x-2,y-2,x+542,bottom+2,0xAA25163B);
-        c.fill(x,y,x+538,bottom,0xF20D0A18);
-        c.fill(x,y,x+538,y+3,0xFFB88AFF);c.fill(x,y+4,x+538,y+5,0x6647D9E8);
-        c.fill(x+16,y+14,x+49,y+47,0xFF39234F);
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal("B"),x+32,y+25,0xFFFFD8FF);
-        c.drawTextWithShadow(textRenderer,Text.literal("BIKI HUB"),x+60,y+16,0xFFF7EFFF);
-        c.drawTextWithShadow(textRenderer,Text.literal("TWÓJ PANEL • RIGHT SHIFT"),x+60,y+32,0xFFBBA6D8);
-        c.drawTextWithShadow(textRenderer,Text.literal("WYBIERZ MODUŁ"),x+18,y+61,0xFFE9D9FF);
-        c.drawTextWithShadow(textRenderer,Text.literal("Personalizuj wygląd i działanie gry"),x+18,y+75,0xFF9F8AB9);
-        int cardW=cardWidth(),sx=gridStartX(),sy=gridStartY();
+        c.fill(px-6,top-6,px+pw+6,bottom+6,0x704D2C7C);
+        c.fill(px-2,top-2,px+pw+2,bottom+2,0xAA25163B);
+        c.fill(px,top,px+pw,bottom,0xF20D0A18);
+        c.fill(px,top,px+pw,top+3,0xFFB88AFF);c.fill(px,top+4,px+pw,top+5,0x6647D9E8);
+        c.fill(px+15,top+13,px+53,top+51,0xFF39234F);
+        c.drawCenteredTextWithShadow(textRenderer,Text.literal("B"),px+34,top+25,0xFFFFD8FF);
+        c.drawTextWithShadow(textRenderer,Text.literal("BIKI HUB"),px+65,top+14,0xFFF7EFFF);
+        c.drawTextWithShadow(textRenderer,Text.literal("TWÓJ PANEL  •  RIGHT SHIFT"),px+65,top+31,0xFFBBA6D8);
+        MinecraftClient mc=MinecraftClient.getInstance();String live="FPS "+mc.getCurrentFps();
+        if(mc.player!=null&&mc.getNetworkHandler()!=null){var e=mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());if(e!=null)live+="   •   "+e.getLatency()+" ms";}
+        c.drawTextWithShadow(textRenderer,Text.literal(live),px+pw-textRenderer.getWidth(live)-16,top+18,0xFFBFA7E9);
+        c.drawTextWithShadow(textRenderer,Text.literal("WYBIERZ MODUŁ"),px+17,top+62,0xFFE9D9FF);
+        c.drawTextWithShadow(textRenderer,Text.literal("Ustaw wygląd, sterowanie i wydajność BIKI MOD"),px+17,top+77,0xFF9F8AB9);
+        int sx=panelX()+17,cw=cardW(),cols=columns();
         for(int i=0;i<PAGES.length;i++){
-            int row=i/2;
-            int cx=(i==PAGES.length-1&&PAGES.length%2==1)?width/2-cardW/2:sx+(i%2)* (cardW+12);
-            int cy=sy+row*67;
-            c.fill(cx,cy,cx+cardW,cy+55,0xAA21172F);
-            c.fill(cx,cy,cx+3,cy+55,COLORS[i]);
-            c.fill(cx+10,cy+9,cx+39,cy+38,0xFF382449);
+            int col=i%cols,row=i/cols,cx=sx+col*(cw+14),cy=cardsY()+row*62;
+            c.fill(cx,cy,cx+cw,cy+52,0xAA21172F);c.fill(cx,cy,cx+3,cy+52,COLORS[i]);
+            c.fill(cx+10,cy+10,cx+38,cy+38,0xFF382449);
             c.drawCenteredTextWithShadow(textRenderer,Text.literal(String.valueOf(i+1)),cx+24,cy+20,COLORS[i]);
-            c.drawTextWithShadow(textRenderer,Text.literal(PAGES[i]),cx+48,cy+10,0xFFF5ECFF);
+            c.drawTextWithShadow(textRenderer,Text.literal(PAGES[i]),cx+48,cy+9,0xFFF5ECFF);
             c.drawTextWithShadow(textRenderer,Text.literal(SUB[i]),cx+48,cy+27,0xFFB9A8CC);
+            c.drawTextWithShadow(textRenderer,Text.literal("OTWÓRZ  ›"),cx+cw-61,cy+37,0xFF9E82C4);
         }
-        c.drawTextWithShadow(textRenderer,Text.literal("BIKI MOD  •  PERSONALIZACJA"),x+18,bottom-18,0xFF78668E);
+        c.drawTextWithShadow(textRenderer,Text.literal("BIKI MOD  •  USTAWIENIA ZAPISUJĄ SIĘ AUTOMATYCZNIE"),px+17,bottom-17,0xFF8F7BA8);
         super.render(c,mx,my,delta);
     }
     @Override public boolean shouldPause(){return false;}
@@ -70,37 +71,36 @@ public final class BikiHubScreen extends Screen {
         CategoryScreen(String page){super(Text.literal("BIKI / "+page));this.page=page;}
         @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.12f);}
         @Override protected void init(){
-            int x=width/2-132,y=page.equals("SPOTIFY")?height/2-35:height/2-75;
+            int x=width/2-132,y=page.equals("DŹWIĘKI")?height/2-125:height/2-74;
             switch(page){
                 case "HUD"->{
-                    toggle("HUD",()->BikiModClient.hudEnabled,BikiModClient::setHudEnabled,x,y);
+                    toggle("GŁÓWNY HUD",()->BikiModClient.hudEnabled,BikiModClient::setHudEnabled,x,y);
                     toggle("LICZNIK CPS",()->BikiModClient.cpsEnabled,BikiModClient::setCpsEnabled,x,y+34);
                     toggle("KLAWISZE WASD + MYSZ",()->BikiModClient.keystrokesEnabled,BikiModClient::setKeystrokesEnabled,x,y+68);
                     toggle("WŁASNY CELOWNIK",()->BikiModClient.customCrosshairEnabled,BikiModClient::setCustomCrosshairEnabled,x,y+102);
-                    action("EDYTUJ UKŁAD HUD",()->{if(client!=null)client.setScreen(new BikiHudEditorScreen());},x,y+136);
+                    action("EDYTUJ I PRZESUWAJ HUD",()->{if(client!=null)client.setScreen(new BikiHudEditorScreen());},x,y+136);
                 }
-                case "WYDAJNOŚĆ"->toggle("OPTYMALIZACJA BIKI",()->BikiModClient.performanceEnabled,BikiModClient::setPerformanceEnabled,x,y);
+                case "WYDAJNOŚĆ"->{
+                    toggle("OPTYMALIZACJA BIKI",()->BikiModClient.performanceEnabled,BikiModClient::setPerformanceEnabled,x,y);
+                }
                 case "STEROWANIE"->{
                     toggle("DŹWIĘKI KLAWISZY",()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y);
                     toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+34);
                 }
                 case "DŹWIĘKI"->{
                     toggle("DŹWIĘK UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
-                    toggle("DŹWIĘK STAWIANIA BLOKÓW",()->BikiClientFeatures.placeSounds,v->BikiClientFeatures.placeSounds=v,x,y+28);
-                    toggle("DŹWIĘKI KLAWISZY",()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y+56);
-                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+84);
-                    action("STYL: "+BikiClientFeatures.styleName(),()->{BikiClientFeatures.nextStyle();if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+112);
-                    action("GŁOŚNOŚĆ  −  (5%)",()->BikiClientFeatures.changeVolume(-0.05f),x,y+140);
-                    action("GŁOŚNOŚĆ  +  (5%)",()->BikiClientFeatures.changeVolume(0.05f),x,y+168);
+                    toggle("DŹWIĘK STAWIANIA BLOKÓW",()->BikiClientFeatures.placeSounds,v->BikiClientFeatures.placeSounds=v,x,y+30);
+                    toggle("DŹWIĘKI KLAWISZY",()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y+60);
+                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+90);
+                    action("STYL: "+BikiClientFeatures.styleName(),()->{BikiClientFeatures.nextStyle();if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+120);
+                    action("GŁOŚNOŚĆ: "+BikiClientFeatures.volumePercent()+"%  −",()->{BikiClientFeatures.changeVolume(-0.05f);if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+150);
+                    action("GŁOŚNOŚĆ: "+BikiClientFeatures.volumePercent()+"%  +",()->{BikiClientFeatures.changeVolume(0.05f);if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+180);
                 }
                 case "WALKA"->{
                     toggle("DŹWIĘKI UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
-                    toggle("HITBOXY",()->BikiClientFeatures.hitboxes,v->{BikiClientFeatures.hitboxes=v;if(client!=null)client.getEntityRenderDispatcher().setRenderHitboxes(v);},x,y+34);
+                    toggle("HITBOXY",()->BikiClientFeatures.hitboxes,v->BikiClientFeatures.hitboxes=v,x,y+34);
                 }
-                case "WIZUALNE"->{
-                    toggle("LOGO BIKI",()->BikiModClient.showLogo,BikiModClient::setShowLogo,x,y);
-                    toggle("HITBOXY",()->BikiClientFeatures.hitboxes,v->{BikiClientFeatures.hitboxes=v;if(client!=null)client.getEntityRenderDispatcher().setRenderHitboxes(v);},x,y+34);
-                }
+                case "WIZUALNE"->toggle("LOGO BIKI PRZY NICKACH",()->BikiModClient.showLogo,BikiModClient::setShowLogo,x,y);
                 case "SPOTIFY"->{
                     action("POPRZEDNI UTWÓR",BikiClientFeatures::spotifyPrevious,x,y);
                     action("ODTWÓRZ / PAUZA",BikiClientFeatures::spotifyPlayPause,x,y+34);
@@ -121,16 +121,16 @@ public final class BikiHubScreen extends Screen {
                 .dimensions(x,y,264,27).build());
         }
         @Override public void render(DrawContext c,int mx,int my,float d){
-            int x=width/2-158,y=height/2-111+(int)((1f-intro)*12);
-            c.fill(0,0,width,height,0xC9070412);
-            c.fill(x-6,y-6,x+322,y+276,0x704D2C7C);
-            c.fill(x,y,x+310,y+264,0xF20D0A18);
-            c.fill(x,y,x+310,y+3,0xFFB88AFF);c.fill(x+1,y+4,x+309,y+5,0x5547D9E8);
+            float t=1f-(float)Math.pow(1f-intro,3);int x=width/2-158,y=height/2-111+(int)((1f-t)*12);
+            c.fill(0,0,width,height,0xC9070412);c.fill(x-6,y-6,x+322,y+276,0x704D2C7C);
+            c.fill(x,y,x+310,y+264,0xF20D0A18);c.fill(x,y,x+310,y+3,0xFFB88AFF);c.fill(x+1,y+4,x+309,y+5,0x5547D9E8);
             c.drawCenteredTextWithShadow(textRenderer,Text.literal("BIKI  /  "+page),width/2,y+14,0xFFF7EFFF);
             c.drawCenteredTextWithShadow(textRenderer,Text.literal(page.equals("SPOTIFY")?"STEROWANIE APLIKACJĄ SPOTIFY":"USTAWIENIA MODUŁU"),width/2,y+31,0xFFBBA6D8);
-            if(page.equals("SPOTIFY")) c.drawCenteredTextWithShadow(textRenderer,Text.literal("Uruchom Spotify na komputerze, aby sterować muzyką"),width/2,y+42,0xFF9F8AB9);
+            if(page.equals("SPOTIFY"))c.drawCenteredTextWithShadow(textRenderer,Text.literal("Spotify desktop musi być uruchomiony • Windows"),width/2,y+42,0xFF9F8AB9);
+            if(page.equals("WYDAJNOŚĆ"))c.drawCenteredTextWithShadow(textRenderer,Text.literal("Optymalizacja nie zmienia pingu serwera"),width/2,y+42,0xFF9F8AB9);
+            if(page.equals("WIZUALNE"))c.drawCenteredTextWithShadow(textRenderer,Text.literal("Odznaka własnego gracza; inni wymagają API"),width/2,y+42,0xFF9F8AB9);
             c.fill(x+15,y+50,x+295,y+51,0x553F3150);
-            c.drawTextWithShadow(textRenderer,Text.literal("BIKI MOD  •  ZMIANY ZAPISUJĄ SIĘ W USTAWIENIACH"),x+14,y+245,0xFF8F7BA8);
+            c.drawTextWithShadow(textRenderer,Text.literal("BIKI MOD  •  ZMIANY ZAPISUJĄ SIĘ AUTOMATYCZNIE"),x+14,y+245,0xFF8F7BA8);
             super.render(c,mx,my,d);
         }
         @Override public boolean shouldPause(){return false;}
