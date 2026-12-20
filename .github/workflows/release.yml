@@ -1322,7 +1322,7 @@ jobs:
           installed = re.search(r"\{tab === 'installed' \? <(section|div) className=\"mods-(?:installed-panel|results)\">", source)
           if not installed:
               raise SystemExit("Nie znaleziono panelu Zainstalowane w Mods.tsx.")
-          if "tab === 'profile' ?" not in source:
+          if "{tab === 'profile' ? <section" not in source:
               profile_panel = """{tab === 'profile' ? <section className="mods-installed-panel">
                 <div className="mods-panel-heading"><strong>Aktywny profil</strong></div>
                 <div className="mods-result-copy">
