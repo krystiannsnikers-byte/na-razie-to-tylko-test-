@@ -1275,7 +1275,7 @@ jobs:
 
           # Profile patch tolerates formatting differences in the source ZIP.
           import re
-          state = re.search(r"const\s+\[tab,\s*setTab\]\s*=\s*useState<([^;]+)>;", source)
+          state = re.search(r"const\s+\[tab,\s*setTab\]\s*=\s*useState<([^>]+)>", source)
           if not state:
               raise SystemExit("Nie znaleziono deklaracji zakładek w Mods.tsx.")
           if "'profile'" not in state.group(1):
