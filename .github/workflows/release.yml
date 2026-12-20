@@ -107,7 +107,7 @@ jobs:
           old = """const CATS = ['all', 'capes', 'animations', 'auras', 'wings', 'hats', 'accessories', 'bundles'] as const;
           type Cat = (typeof CATS)[number] | 'owned';
           """
-          new = old + "\n    profiles: () => ipcRenderer.invoke('mods:profiles'), createProfile: (mc: string, loader: string) => ipcRenderer.invoke('mods:create-profile', mc, loader),"
+          new = old + """const CATEGORY_ALIAS: Record<string, string> = { cape: 'capes', animation: 'animations', aura: 'auras', hat: 'hats', accessory: 'accessories', bundle: 'bundles' };
           const categoryForFilter = (category: string) => CATEGORY_ALIAS[category] ?? category;
           """
           if old not in s: raise SystemExit("Nie znaleziono kategorii sklepu.")
