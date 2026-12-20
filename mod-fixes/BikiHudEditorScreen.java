@@ -28,7 +28,7 @@ public final class BikiHudEditorScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("BIKI HUD EDITOR"), width / 2, 20, fade(0xFFF2E9FF, e));
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("PRZECIĄGAJ WIDGETY • ZMIANY ZAPISUJĄ SIĘ AUTOMATYCZNIE"), width / 2, 36, fade(0xFFC6A8F5, e));
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("FPS / PING / XYZ"), px + panelW / 2, py + 10, fade(0xFFE9D9FF, e));
-        c.drawCenteredTextWithShadow(textRenderer, Text.literal("KEYSTROKES  •  LMB / RMB / SPACE"), px + panelW / 2, py + 25, fade(0xFFB999FF, e));
+        c.drawCenteredTextWithShadow(textRenderer, Text.literal("KEYSTROKES  •  WASD / LMB / RMB"), px + panelW / 2, py + 25, fade(0xFFB999FF, e));
 
         int x = BikiHud.infoX(), y = BikiHud.infoY();
         drawWidget(c, mx, my, x, y, 192, 58, "BIKI / PERFORMANCE", e);
