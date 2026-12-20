@@ -1278,7 +1278,7 @@ jobs:
           old = "const [tab, setTab] = useState<'installed' | 'search'>('installed');"
           if old not in source: raise SystemExit("Nie znaleziono typu zakładek Mods.")
           source = source.replace(old, "const [tab, setTab] = useState<'installed' | 'search' | 'profile'>('installed');", 1)
-          marker = "            const installedIds = useMemo(() =>"
+          marker = "  const installedIds = useMemo(() =>"
           actions = """            const openModsFolder = async () => {
               try {
                 const result = await api().openFolder(pid, 'mod');
@@ -1304,24 +1304,24 @@ jobs:
           """
           if marker not in source: raise SystemExit("Nie znaleziono miejsca na akcje profilu.")
           source = source.replace(marker, actions + marker, 1)
-          old = """                <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
-              </div>
-              {tab === 'installed' ? <section className="mods-installed-panel">"""
-          new = """                <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
-                <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Profile</button>
-              </div>
-              {tab === 'profile' ? <section className="mods-installed-panel">
-                <div className="mods-panel-heading"><strong>Aktywny profil</strong></div>
-                <div className="mods-result-copy">
-                  <strong>{pid}</strong>
-                  <small>ID: {pid}</small>
-                  <small>Minecraft {mc} · {loader === 'forge' ? 'Forge' : 'Fabric'}</small>
-                </div>
-                <div className="mods-profile-actions">
-                  <button className="btn small" onClick={() => void openModsFolder()}>Otwórz folder mods</button>
-                  <button className="btn small primary" disabled={locked || busy} onClick={() => void addModFiles()}>Dodaj pliki .jar</button>
-                </div>
-              </section> : tab === 'installed' ? <section className="mods-installed-panel">"""
+          old = """      <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
+    </div>
+    {tab === 'installed' ? <section className="mods-installed-panel">"""
+          new = """      <button className={tab === 'search' ? 'active' : ''} onClick={() => setTab('search')}>Wyszukiwarka</button>
+      <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Profile</button>
+    </div>
+    {tab === 'profile' ? <section className="mods-installed-panel">
+      <div className="mods-panel-heading"><strong>Aktywny profil</strong></div>
+      <div className="mods-result-copy">
+        <strong>{pid}</strong>
+        <small>ID: {pid}</small>
+        <small>Minecraft {mc} · {loader === 'forge' ? 'Forge' : 'Fabric'}</small>
+      </div>
+      <div className="mods-profile-actions">
+        <button className="btn small" onClick={() => void openModsFolder()}>Otwórz folder mods</button>
+        <button className="btn small primary" disabled={locked || busy} onClick={() => void addModFiles()}>Dodaj pliki .jar</button>
+      </div>
+    </section> : tab === 'installed' ? <section className="mods-installed-panel">"""
           if old not in source: raise SystemExit("Nie znaleziono miejsca na zakładkę Profile.")
           source = source.replace(old, new, 1)
           source = source.replace(".mods-panel-heading{display:flex;", ".mods-profile-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.mods-panel-heading{display:flex;", 1)
