@@ -56,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.9.5'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.9.5'; if(l.packages && l.packages['']) l.packages[''].version='0.9.5'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.9.6'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.9.6'; if(l.packages && l.packages['']) l.packages[''].version='0.9.6'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -1127,7 +1127,7 @@ jobs:
               raise SystemExit("Nie znaleziono pliku mods.ts w projekcie launchera.")
           modfile = next((p for p in candidates if p.as_posix().endswith("electron/mods.ts")), candidates[0])
           source = modfile.read_text(encoding="utf-8")
-          source = source.replace("const version = '0.3.3';", "const version = '0.4.6';")
+          source = source.replace("const version = '0.3.3';", "const version = '0.4.7';")
           pattern = r"const response = await fetch\(url,\s*\{[\s\S]*?const bytes = Buffer\.from\(await response\.arrayBuffer\(\)\);"
           replacement = """const bundledPath = app.isPackaged
             ? path.join(process.resourcesPath, 'biki-mod.jar')
@@ -1177,7 +1177,7 @@ jobs:
           print("BIKI MOD bundle verified and configured to refresh before launch: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD dołączony do BIKI Launcher 0.9.5."
+          Write-Host "BIKI MOD dołączony do BIKI Launcher 0.9.6."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -1629,7 +1629,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.9.5-Windows-x64
+          name: BIKI-Launcher-0.9.6-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
@@ -1637,8 +1637,8 @@ jobs:
       - name: Publish BIKI Launcher release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.5
-          name: BIKI Launcher 0.9.5
+          tag_name: v0.9.6
+          name: BIKI Launcher 0.9.6
           draft: false
           prerelease: false
           make_latest: true
