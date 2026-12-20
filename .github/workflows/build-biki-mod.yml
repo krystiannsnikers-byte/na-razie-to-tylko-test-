@@ -454,4 +454,5 @@ jobs:
           name: BIKI MOD 0.4.2 (Fabric 1.21–1.21.1)
           target_commitish: ${{ github.sha }}
           files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          overwrite_files: true
           fail_on_unmatched_files: true
