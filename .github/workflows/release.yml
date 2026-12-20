@@ -1507,17 +1507,14 @@ jobs:
 
           p = Path("src/pages/Mods.tsx")
           source = p.read_text(encoding="utf-8")
-          old = """  const { game, selected } = useApp();
-          const mc = selected?.mcVersion ?? '1.21.1';
-          const loader = selected?.loader === 'forge' ? 'forge' : 'fabric';
-          const pid = selected?.id ?? (mc + '-' + loader);"""
-          new = """  const { game, selected } = useApp();
+          profile_pattern = r"const\s+\{\s*game,\s*selected\s*\}\s*=\s*useApp\(\);\s*const\s+mc\s*=\s*selected\?\.mcVersion\s*\?\?\s*'1\.21\.1';\s*const\s+loader\s*=\s*selected\?\.loader\s*===\s*'forge'\s*\?\s*'forge'\s*:\s*'fabric';\s*const\s+pid\s*=\s*selected\?\.id\s*\?\?\s*\(mc\s*\+\s*'-'\s*\+\s*loader\);"
+          profile_new = """  const { game, selected } = useApp();
           const [profileOverride, setProfileOverride] = useState<string | null>(null);
           const mc = profileOverride ? (/^([0-9.]+)-(?:fabric|forge)$/.exec(profileOverride)?.[1] ?? selected?.mcVersion ?? '1.21.1') : (selected?.mcVersion ?? '1.21.1');
           const loader = profileOverride ? (profileOverride.endsWith('-forge') ? 'forge' : 'fabric') : (selected?.loader === 'forge' ? 'forge' : 'fabric');
           const pid = profileOverride ?? selected?.id ?? (mc + '-' + loader);"""
-          if old not in source: raise SystemExit("Nie znaleziono wyboru profilu w Mods.tsx.")
-          source = source.replace(old, new, 1)
+          source, profile_count = re.subn(profile_pattern, lambda _: profile_new, source, count=1)
+          if profile_count != 1: raise SystemExit("Nie znaleziono wyboru profilu w Mods.tsx.")
 
           state_marker = "  const bikiRunning = useRef(false);"
           extra_state = """  const bikiRunning = useRef(false);
