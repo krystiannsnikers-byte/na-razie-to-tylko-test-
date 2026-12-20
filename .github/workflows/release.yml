@@ -1406,6 +1406,8 @@ jobs:
             if (!bikiLatestPromise) bikiLatestPromise = fetchLatestBikiMod();
             try { return await bikiLatestPromise; }
             catch (error) {
+              // A failed request must not poison the in-memory cache for the whole launcher session.
+              bikiLatestPromise = null;
               const bundledPath = app.isPackaged ? path.join(process.resourcesPath, 'biki-mod.jar') : path.join(app.getAppPath(), 'resources', 'biki-mod.jar');
               if (!fs.existsSync(bundledPath)) throw error;
               const bytes = fs.readFileSync(bundledPath);
