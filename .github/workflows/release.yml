@@ -1394,7 +1394,7 @@ jobs:
               return 0;
             });
             const release = candidates[0];
-            const asset = release?.assets?.find((item: any) => /^biki-mod-fabric-1\\.21\\.1-.*\\.jar$/i.test(String(item.name ?? '')));
+            const asset = release?.assets?.find((item: any) => /^biki-mod-fabric-1\\.21\\.1-\\d+\\.\\d+\\.\\d+\\.jar$/i.test(String(item.name ?? '')));
             if (!release || !asset?.browser_download_url) throw new Error('biki-release-asset-missing');
             const jarResponse = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'BIKI-Launcher', 'Accept': 'application/octet-stream' }, signal: AbortSignal.timeout(45000) });
             if (!jarResponse.ok) throw new Error('biki-download-' + jarResponse.status);
