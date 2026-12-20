@@ -1500,7 +1500,7 @@ jobs:
           p = Path("electron/preload.ts")
           source = p.read_text(encoding="utf-8")
           old = "installBiki: (p: string, mc: string, l: string) => ipcRenderer.invoke('mods:install-biki', p, mc, l),"
-          new = old + "\\n    profiles: () => ipcRenderer.invoke('mods:profiles'), createProfile: (mc: string, loader: string) => ipcRenderer.invoke('mods:create-profile', mc, loader),"
+          new = old + "\n    profiles: () => ipcRenderer.invoke('mods:profiles'), createProfile: (mc: string, loader: string) => ipcRenderer.invoke('mods:create-profile', mc, loader),"
           if old not in source: raise SystemExit("Nie znaleziono API BIKI MOD w preload.ts.")
           if "createProfile:" not in source: source = source.replace(old, new, 1)
           p.write_text(source, encoding="utf-8")
