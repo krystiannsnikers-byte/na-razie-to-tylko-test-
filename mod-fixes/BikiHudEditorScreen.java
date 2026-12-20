@@ -28,16 +28,20 @@ public final class BikiHudEditorScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("BIKI HUD EDITOR"), width / 2, 20, fade(0xFFF2E9FF, e));
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("PRZECIĄGAJ WIDGETY • ZMIANY ZAPISUJĄ SIĘ AUTOMATYCZNIE"), width / 2, 36, fade(0xFFC6A8F5, e));
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("FPS / PING / XYZ"), px + panelW / 2, py + 10, fade(0xFFE9D9FF, e));
-        c.drawCenteredTextWithShadow(textRenderer, Text.literal("KESTROKES"), px + panelW / 2, py + 25, fade(0xFFB999FF, e));
+        c.drawCenteredTextWithShadow(textRenderer, Text.literal("KEYSTROKES  •  LMB / RMB / SPACE"), px + panelW / 2, py + 25, fade(0xFFB999FF, e));
 
         int x = BikiHud.infoX(), y = BikiHud.infoY();
         drawWidget(c, mx, my, x, y, 192, 58, "BIKI / PERFORMANCE", e);
         c.drawTextWithShadow(textRenderer, Text.literal("FPS 120   PING 35 ms"), x + 8, y + 24, fade(0xFFFFFFFF, e));
         c.drawTextWithShadow(textRenderer, Text.literal("XYZ 120 / 64 / -30"), x + 8, y + 40, fade(0xFFD8C9F0, e));
         x = BikiHud.keysX(); y = BikiHud.keysY();
-        boolean keyHover = hit(mx, my, x, y, 58, 58);
-        c.fill(x - 3, y - 3, x + 61, y + 61, fade(keyHover ? 0xFF8052B5 : 0x603E2B59, e));
-        key(c, "W", x + 20, y); key(c, "A", x, y + 20); key(c, "S", x + 20, y + 20); key(c, "D", x + 40, y + 20);
+        boolean keyHover = hit(mx, my, x, y, 64, 94);
+        c.fill(x - 3, y - 3, x + 67, y + 97, fade(keyHover ? 0xFF8052B5 : 0x603E2B59, e));
+        c.fill(x,y,x+64,y+94,fade(0xE8171027,e));
+        key(c, "W", x + 22, y + 4); key(c, "A", x + 2, y + 24); key(c, "S", x + 22, y + 24); key(c, "D", x + 42, y + 24);
+        key(c, "LMB", x + 2, y + 48); key(c, "RMB", x + 34, y + 48);
+        c.fill(x + 2,y + 70,x + 62,y + 88,fade(0xE8493064,e));
+        c.drawCenteredTextWithShadow(textRenderer,Text.literal("SPACE"),x+32,y+75,fade(0xFFFFFFFF,e));
         x = BikiHud.crossX(); y = BikiHud.crossY();
         boolean crossHover = hit(mx, my, x - 5, y - 5, 23, 23);
         c.fill(x - 5, y - 5, x + 18, y + 18, fade(crossHover ? 0x557F52B5 : 0x333E2B59, e));
@@ -73,7 +77,7 @@ public final class BikiHudEditorScreen extends Screen {
             int px = BikiHud.infoX(), py = BikiHud.infoY();
             if (hit(x, y, px, py, 192, 58)) { dragging = "info"; ox = (int)x - px; oy = (int)y - py; return true; }
             px = BikiHud.keysX(); py = BikiHud.keysY();
-            if (hit(x, y, px - 3, py - 3, 64, 64)) { dragging = "keys"; ox = (int)x - px; oy = (int)y - py; return true; }
+            if (hit(x, y, px - 3, py - 3, 70, 100)) { dragging = "keys"; ox = (int)x - px; oy = (int)y - py; return true; }
             px = BikiHud.crossX(); py = BikiHud.crossY();
             if (hit(x, y, px - 5, py - 5, 23, 23)) { dragging = "cross"; ox = (int)x - px; oy = (int)y - py; return true; }
         }
