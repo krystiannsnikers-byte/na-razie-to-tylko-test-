@@ -467,20 +467,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Ensure the BIKI MOD release tag exists
-        shell: bash
-        run: |
-          set -euo pipefail
-          TAG="biki-mod-v0.4.8"
-          if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag "$TAG" "$GITHUB_SHA"
-            git push origin "refs/tags/$TAG"
-          else
-            echo "Release tag $TAG already exists; the release step will replace its JAR asset."
-          fi
-          echo "Release tag ready: $TAG"
       - name: Publish mod release asset
         # Publish the compiled mod on every successful build so the launcher can download it.
         uses: softprops/action-gh-release@v2
