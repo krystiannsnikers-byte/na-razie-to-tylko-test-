@@ -30,13 +30,13 @@ public final class BikiClientFeatures {
         if (keyboardSounds && (nw&&!w || na&&!a || ns&&!s || nd&&!d || nj&&!jump || nr&&!sprint))
             mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.16f, 1.55f);
         if (mouseSounds && nl&&!attack) {
-            if (hitSounds) mc.player.playSound(SoundEvents.ENTITY_PLAYER_ATTACK_STRONG.value(), 0.22f, 1.25f);
+            if (hitSounds) mc.player.playSound(SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.22f, 1.25f);
             else mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.16f, 1.0f);
         }
         if (mouseSounds && nu&&!use) {
             if (placeSounds && mc.crosshairTarget instanceof BlockHitResult
                     && mc.player.getMainHandStack().getItem() instanceof BlockItem) {
-                mc.player.playSound(SoundEvents.BLOCK_STONE_PLACE.value(), 0.22f, 1.35f);
+                mc.player.playSound(SoundEvents.BLOCK_STONE_PLACE, 0.22f, 1.35f);
             } else mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.14f, 1.35f);
         }
         w=nw; a=na; s=ns; d=nd; jump=nj; sprint=nr; attack=nl; use=nu;
