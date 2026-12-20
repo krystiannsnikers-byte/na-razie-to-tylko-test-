@@ -28,7 +28,7 @@ public abstract class PlayerEntityMixin {
         if (!localBikiUser && badge == null) return;
 
         boolean owner = badge != null && badge.owner();
-        String glyph = owner ? "\\uE001" : "\\uE000";
+        String glyph = owner ? "\uE001" : "\uE000";
         Text logo = Text.literal(glyph)
                 .setStyle(Style.EMPTY.withFont(Identifier.of("biki_mod", "icons")));
         cir.setReturnValue(Text.empty().append(logo).append(" ").append(cir.getReturnValue()));
