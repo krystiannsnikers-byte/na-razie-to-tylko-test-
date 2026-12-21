@@ -285,7 +285,7 @@ jobs:
               ("@keyframes spin{to{transform:rotate(360deg)}}@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}",
                "@keyframes spin{to{transform:rotate(360deg)}}@keyframes orbit{to{transform:rotate(332deg)}}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}"),
               ("</h1><div class=\"bar\">", "</h1><p class=\"tagline\">STARTUJEMY TWOJĄ GRĘ</p><div class=\"bar\">"),
-              ("Math.max(0, 800 - (Date.now() - shownAt))", "Math.max(0, 1400 - (Date.now() - shownAt))")
+              ("Math.max(0, 800 - (Date.now() - shownAt))", "Math.max(0, 300 - (Date.now() - shownAt))")
           ]
           for old, new in replacements:
               if old not in s: raise SystemExit(f"Nie znaleziono elementu splash do zmiany: {old[:90]}")

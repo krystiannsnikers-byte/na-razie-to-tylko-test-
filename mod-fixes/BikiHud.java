@@ -26,7 +26,7 @@ public final class BikiHud {
  public static void reset(int w,int h){infoX=8;infoY=8;keysX=8;keysY=Math.max(8,h-82);crossX=w/2-6;crossY=h/2-6;save();}
  public static void tick(MinecraftClient mc){if(mc.player==null){wasLeft=false;wasRight=false;left.clear();right.clear();return;}long now=System.currentTimeMillis();boolean l=mc.options.attackKey.isPressed(),r=mc.options.useKey.isPressed();if(l&&!wasLeft)left.addLast(now);if(r&&!wasRight)right.addLast(now);wasLeft=l;wasRight=r;while(!left.isEmpty()&&now-left.peekFirst()>1000)left.removeFirst();while(!right.isEmpty()&&now-right.peekFirst()>1000)right.removeFirst();}
  public static void render(DrawContext ctx){
-  MinecraftClient mc=MinecraftClient.getInstance();if(mc.player==null||!BikiModClient.hudEnabled)return;
+  MinecraftClient mc=MinecraftClient.getInstance();if(mc.player==null||mc.options.hudHidden||!BikiModClient.hudEnabled)return;
   int w=mc.getWindow().getScaledWidth(),h=mc.getWindow().getScaledHeight();ensurePositions(w,h);
   long now=System.currentTimeMillis();int ping=-1;if(mc.getNetworkHandler()!=null){var e=mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());if(e!=null)ping=e.getLatency();}
   if(BikiModClient.keystrokesEnabled)drawKeys(ctx,mc,now);
