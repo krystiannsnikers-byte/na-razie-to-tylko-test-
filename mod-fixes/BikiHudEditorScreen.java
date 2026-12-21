@@ -16,6 +16,7 @@ public final class BikiHudEditorScreen extends Screen {
     private int fade(int color, float factor) { int a = Math.max(0, Math.min(255, (int)(((color >>> 24) & 255) * factor))); return (a << 24) | (color & 0x00FFFFFF); }
     private boolean hit(double x, double y, int px, int py, int w, int h) { return x >= px && x <= px + w && y >= py && y <= py + h; }
 
+    @Override public void renderBackground(DrawContext c, int mx, int my, float delta) {}
     @Override public void render(DrawContext c, int mx, int my, float delta) {
         float e = ease();
         BikiHud.ensurePositions(width, height);

@@ -1,0 +1,28 @@
+/* BIKI 0.9.9 — dock, account chip, update chip, animated background */
+.sidebar{left:0!important;right:0!important;margin:0 auto!important;transform:none!important;backdrop-filter:none!important;width:fit-content!important;overflow:visible!important;background:rgba(19,14,33,.96)!important}
+.sidebar .account-wrap{position:fixed!important;-webkit-app-region:no-drag;z-index:60;top:4px!important;left:12px!important;right:auto!important;bottom:auto!important;width:auto!important;max-width:calc(100vw - 420px);height:34px;max-height:34px!important;overflow:hidden!important;display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+.sidebar .account-wrap .account{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none}
+.sidebar .account-wrap .account canvas,.sidebar .account-wrap .account img{width:26px!important;height:26px!important}
+.sidebar .account-wrap .account-text{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.sidebar .account-wrap .btn{height:28px;min-height:0;padding:0 12px!important;margin:0!important;font-size:11px;white-space:nowrap}
+.sidebar .account-wrap .ms-row{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;white-space:nowrap}
+.sidebar .account-wrap p{margin:0;white-space:nowrap}
+.top-account{display:none!important}
+.sidebar .side-foot{display:flex!important;position:fixed!important;right:14px;bottom:14px;z-index:40;flex-direction:column;align-items:flex-end;gap:5px;margin:0!important;padding:0!important;border:0!important}
+.sidebar .side-foot .btn{font-size:10px;padding:5px 10px!important}
+.sidebar .side-foot>small:not(:first-child):not(.error){display:none}
+@media(max-width:1180px){.sidebar .side-foot{bottom:104px}}
+main{background:radial-gradient(700px 420px at 12% 8%,rgba(150,92,245,.20),transparent 65%),radial-gradient(650px 460px at 92% 82%,rgba(220,80,170,.13),transparent 65%),#090711!important;background-size:140% 140%!important;animation:bikiAurora 14s ease-in-out infinite alternate}
+@keyframes bikiAurora{from{background-position:0 0}to{background-position:100% 100%}}
+.page{animation:bikiPageIn .28s ease-out both}
+@keyframes bikiPageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.nav-item.active{box-shadow:0 0 22px rgba(167,122,255,.45),inset 0 -3px 0 #c09aff!important}
+.page-head h1{background:linear-gradient(90deg,#fff,#c6a3ff 60%,#ff9bd2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.page:not(.mods) .product{position:relative;overflow:hidden}
+.page:not(.mods) .product .product-img{height:190px;border-radius:12px}
+.page:not(.mods) .product::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);transform:skewX(-18deg);transition:left .5s ease;pointer-events:none}
+.page:not(.mods) .product:hover::after{left:130%}
+.product .price:not(.owned){justify-self:end;padding:4px 12px;border-radius:99px;background:linear-gradient(115deg,#a16aff,#9c3d9b);color:#fff!important}
+.no-motion main,.no-motion .page{animation:none}
+.sidebar .account-wrap .account-text{flex-direction:row!important}
+.sidebar .account-wrap .account-text small{margin:0}
