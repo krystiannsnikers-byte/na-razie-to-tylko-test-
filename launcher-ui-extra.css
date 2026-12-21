@@ -1,4 +1,4 @@
-/* BIKI 0.9.9 — dock, account chip, update chip, animated background */
+/* BIKI 0.9.9 — dock, account chip, update chip, static background */
 .sidebar{left:0!important;right:0!important;margin:0 auto!important;transform:none!important;backdrop-filter:none!important;width:fit-content!important;overflow:visible!important;background:rgba(19,14,33,.96)!important}
 .sidebar .account-wrap{position:fixed!important;-webkit-app-region:no-drag;z-index:60;top:4px!important;left:12px!important;right:auto!important;bottom:auto!important;width:auto!important;max-width:calc(100vw - 420px);height:34px;max-height:34px!important;overflow:hidden!important;display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
 .sidebar .account-wrap .account{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none}
@@ -12,8 +12,7 @@
 .sidebar .side-foot .btn{font-size:10px;padding:5px 10px!important}
 .sidebar .side-foot>small:not(:first-child):not(.error){display:none}
 @media(max-width:1180px){.sidebar .side-foot{bottom:104px}}
-main{background:radial-gradient(700px 420px at 12% 8%,rgba(150,92,245,.20),transparent 65%),radial-gradient(650px 460px at 92% 82%,rgba(220,80,170,.13),transparent 65%),#090711!important;background-size:140% 140%!important;animation:bikiAurora 14s ease-in-out infinite alternate}
-@keyframes bikiAurora{from{background-position:0 0}to{background-position:100% 100%}}
+main{background:radial-gradient(700px 420px at 12% 8%,rgba(150,92,245,.20),transparent 65%),radial-gradient(650px 460px at 92% 82%,rgba(220,80,170,.13),transparent 65%),#090711!important;}
 .page{animation:bikiPageIn .28s ease-out both}
 @keyframes bikiPageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .nav-item.active{box-shadow:0 0 22px rgba(167,122,255,.45),inset 0 -3px 0 #c09aff!important}
@@ -26,3 +25,4 @@ main{background:radial-gradient(700px 420px at 12% 8%,rgba(150,92,245,.20),trans
 .no-motion main,.no-motion .page{animation:none}
 .sidebar .account-wrap .account-text{flex-direction:row!important}
 .sidebar .account-wrap .account-text small{margin:0}
+*{backdrop-filter:none!important}

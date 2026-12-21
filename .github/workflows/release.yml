@@ -1621,6 +1621,22 @@ jobs:
             Add-Content -Path $target -Value (Get-Content -Path $file -Raw -Encoding utf8) -Encoding utf8
           }
 
+      - name: FPS profiles with 8 chunks and no FPS limit
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          @'
+          import re
+          from pathlib import Path
+          p = Path("electron/boost.ts")
+          s = p.read_text(encoding="utf-8")
+          s, a = re.subn(r"renderDistance: '\d+'", "renderDistance: '8'", s)
+          s, b = re.subn(r"maxFps: '\d+'", "maxFps: '260'", s)
+          if a != 3 or b != 3: raise SystemExit("Nie znaleziono profili FPS w boost.ts.")
+          p.write_text(s, encoding="utf-8")
+          print("OK: 8 chunkow, bez limitu FPS")
+          '@ | python -
+
       - name: Install dependencies
         shell: pwsh
         run: |
