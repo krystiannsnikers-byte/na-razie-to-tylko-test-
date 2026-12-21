@@ -71,7 +71,7 @@ public final class BikiHubScreen extends Screen {
         CategoryScreen(String page){super(Text.literal("BIKI / "+page));this.page=page;}
         @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.12f);}
         @Override protected void init(){
-            int x=width/2-132,y=page.equals("DŹWIĘKI")?height/2-125:height/2-74;
+            int x=width/2-132,y=height/2-74;
             switch(page){
                 case "HUD"->{
                     toggle("GŁÓWNY HUD",()->BikiModClient.hudEnabled,BikiModClient::setHudEnabled,x,y);
@@ -88,13 +88,10 @@ public final class BikiHubScreen extends Screen {
                     toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+34);
                 }
                 case "DŹWIĘKI"->{
-                    toggle("DŹWIĘK UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
-                    toggle("DŹWIĘK STAWIANIA BLOKÓW",()->BikiClientFeatures.placeSounds,v->BikiClientFeatures.placeSounds=v,x,y+30);
-                    toggle("DŹWIĘKI KLAWISZY",()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y+60);
-                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+90);
-                    action("STYL: "+BikiClientFeatures.styleName(),()->{BikiClientFeatures.nextStyle();if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+120);
-                    action("GŁOŚNOŚĆ: "+BikiClientFeatures.volumePercent()+"%  −",()->{BikiClientFeatures.changeVolume(-0.05f);if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+150);
-                    action("GŁOŚNOŚĆ: "+BikiClientFeatures.volumePercent()+"%  +",()->{BikiClientFeatures.changeVolume(0.05f);if(client!=null)client.setScreen(new CategoryScreen(page));},x,y+180);
+                    soundRow("BICIE",BikiClientFeatures.HIT,()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
+                    soundRow("BLOKI",BikiClientFeatures.PLACE,()->BikiClientFeatures.placeSounds,v->BikiClientFeatures.placeSounds=v,x,y+34);
+                    soundRow("KLAWISZE",BikiClientFeatures.KEY,()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y+68);
+                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+102);
                 }
                 case "WALKA"->{
                     toggle("DŹWIĘKI UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
@@ -115,6 +112,18 @@ public final class BikiHubScreen extends Screen {
                 boolean v=!get.getAsBoolean();set.accept(v);BikiClientFeatures.save();b.setMessage(label(name,v));BikiClientFeatures.click(client);
             }).dimensions(x,y,264,27).build());
         }
+        private void soundRow(String name,int kind,BooleanSupplier get,Consumer<Boolean> set,int x,int y){
+            addDrawableChild(ButtonWidget.builder(shortLabel(name,get.getAsBoolean()),b->{
+                boolean v=!get.getAsBoolean();set.accept(v);BikiClientFeatures.save();b.setMessage(shortLabel(name,v));
+            }).dimensions(x,y,116,27).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal(BikiClientFeatures.styleName(kind)),b->{
+                BikiClientFeatures.nextStyle(kind);b.setMessage(Text.literal(BikiClientFeatures.styleName(kind)));
+            }).dimensions(x+120,y,92,27).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal(BikiClientFeatures.volumePercent(kind)+"%"),b->{
+                BikiClientFeatures.nextVolume(kind);b.setMessage(Text.literal(BikiClientFeatures.volumePercent(kind)+"%"));
+            }).dimensions(x+216,y,48,27).build());
+        }
+        private Text shortLabel(String n,boolean v){return Text.literal(n+" "+(v?"●":"○"));}
         private Text label(String n,boolean v){return Text.literal(n+"      "+(v?"● WŁ.":"○ WYŁ."));}
         private void action(String name,Runnable run,int x,int y){
             addDrawableChild(ButtonWidget.builder(Text.literal(name+"   ›"),b->{BikiClientFeatures.click(client);run.run();})

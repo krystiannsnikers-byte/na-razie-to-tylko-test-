@@ -17,8 +17,10 @@ public final class BikiClientFeatures {
     public static boolean hitSounds = true;
     public static boolean placeSounds = true;
     public static boolean hitboxes = false;
-    public static float soundVolume = 0.18f;
-    public static int soundStyle = 0;
+    public static final int HIT = 0, PLACE = 1, KEY = 2;
+    private static final String[] IDS = {"hit", "place", "key"};
+    private static final float[] volumes = {0.2f, 0.2f, 0.2f};
+    private static final int[] styles = {0, 0, 0};
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("biki-sounds.properties");
     private static boolean loaded;
     private static boolean w,a,s,d,jump,sprint,attack,use;
@@ -28,8 +30,13 @@ public final class BikiClientFeatures {
 
     private static void load() {
         if (loaded) return; loaded = true; Properties p = new Properties();
-        try (InputStream in = Files.newInputStream(CONFIG)) { p.load(in);  soundVolume = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty("volume", "0.18"))));
-            soundStyle = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty("style", "0"))));
+        try (InputStream in = Files.newInputStream(CONFIG)) { p.load(in); 
+            for (int i = 0; i < 3; i++) {
+                try {
+                    volumes[i] = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty(IDS[i] + "Volume", p.getProperty("volume", "0.2")))));
+                    styles[i] = Math.max(0, Math.min(2, Integer.parseInt(p.getProperty(IDS[i] + "Style", p.getProperty("style", "0")))));
+                } catch (NumberFormatException ignored) {}
+            }
             keyboardSounds = Boolean.parseBoolean(p.getProperty("keyboardSounds", "true"));
             mouseSounds = Boolean.parseBoolean(p.getProperty("mouseSounds", "true"));
             hitSounds = Boolean.parseBoolean(p.getProperty("hitSounds", "true"));
@@ -41,8 +48,10 @@ public final class BikiClientFeatures {
         try {
             Files.createDirectories(CONFIG.getParent());
             Properties p = new Properties();
-            p.setProperty("volume", Float.toString(soundVolume));
-            p.setProperty("style", Integer.toString(soundStyle));
+            for (int i = 0; i < 3; i++) {
+                p.setProperty(IDS[i] + "Volume", Float.toString(volumes[i]));
+                p.setProperty(IDS[i] + "Style", Integer.toString(styles[i]));
+            }
             p.setProperty("keyboardSounds", Boolean.toString(keyboardSounds));
             p.setProperty("mouseSounds", Boolean.toString(mouseSounds));
             p.setProperty("hitSounds", Boolean.toString(hitSounds));
@@ -51,15 +60,17 @@ public final class BikiClientFeatures {
             try (OutputStream out = Files.newOutputStream(CONFIG)) { p.store(out, "BIKI sound and client feature settings"); }
         } catch (IOException ignored) {}
     }
-    public static void changeVolume(float delta) { load(); soundVolume = Math.max(0f, Math.min(1f, soundVolume + delta)); save(); }
-    public static void nextStyle() { load(); soundStyle = (soundStyle + 1) % 3; save(); }
-    public static int volumePercent() { load(); return Math.round(soundVolume * 100f); }
-    public static String styleName() { load(); return switch (soundStyle) { case 1 -> "MECHANICZNY"; case 2 -> "MIĘKKI"; default -> "KLASYCZNY"; }; }
-    private static void play(MinecraftClient mc, boolean keyboard) {
-        if (mc.player == null || soundVolume <= 0f) return;
-        var sound = soundStyle == 1 ? SoundEvents.BLOCK_NOTE_BLOCK_HAT.value() : soundStyle == 2 ? SoundEvents.BLOCK_NOTE_BLOCK_PLING.value() : SoundEvents.UI_BUTTON_CLICK.value();
-        float pitch = soundStyle == 1 ? 1.65f : soundStyle == 2 ? 1.25f : keyboard ? 1.5f : 1.1f;
-        mc.player.playSound(sound, soundVolume, pitch);
+    /** Volume goes 0, 20 ... 100 percent and then wraps. */
+    public static void nextVolume(int kind) { load(); volumes[kind] = ((Math.round(volumes[kind] * 5f) + 1) % 6) / 5f; save(); }
+    public static void nextStyle(int kind) { load(); styles[kind] = (styles[kind] + 1) % 3; save(); }
+    public static int volumePercent(int kind) { load(); return Math.round(volumes[kind] * 100f); }
+    public static String styleName(int kind) { load(); return switch (styles[kind]) { case 1 -> "MECHANICZNY"; case 2 -> "MIĘKKI"; default -> "KLASYCZNY"; }; }
+    private static void play(MinecraftClient mc, int kind) {
+        if (mc.player == null || volumes[kind] <= 0f) return;
+        int style = styles[kind];
+        var sound = style == 1 ? SoundEvents.BLOCK_NOTE_BLOCK_HAT.value() : style == 2 ? SoundEvents.BLOCK_NOTE_BLOCK_PLING.value() : SoundEvents.UI_BUTTON_CLICK.value();
+        float pitch = style == 1 ? 1.65f : style == 2 ? 1.25f : kind == KEY ? 1.5f : 1.1f;
+        mc.player.playSound(sound, volumes[kind], pitch);
     }
 
     public static void tick(MinecraftClient mc) {
@@ -73,11 +84,11 @@ public final class BikiClientFeatures {
         boolean nj=mc.options.jumpKey.isPressed(), nr=mc.options.sprintKey.isPressed();
         boolean nl=mc.options.attackKey.isPressed(), nu=mc.options.useKey.isPressed();
         if (keyboardSounds && (nw&&!w || na&&!a || ns&&!s || nd&&!d || nj&&!jump || nr&&!sprint))
-            play(mc, true);
-        if (mouseSounds && hitSounds && nl && !attack) play(mc, false);
+            play(mc, KEY);
+        if (mouseSounds && hitSounds && nl && !attack) play(mc, HIT);
         if (mouseSounds && placeSounds && nu && !use
                 && mc.crosshairTarget instanceof BlockHitResult
-                && mc.player.getMainHandStack().getItem() instanceof BlockItem) play(mc, false);
+                && mc.player.getMainHandStack().getItem() instanceof BlockItem) play(mc, PLACE);
         w=nw; a=na; s=ns; d=nd; jump=nj; sprint=nr; attack=nl; use=nu;
         if (!hitboxesApplied || appliedHitboxes != hitboxes) {
             mc.getEntityRenderDispatcher().setRenderHitboxes(hitboxes);
@@ -88,7 +99,7 @@ public final class BikiClientFeatures {
 
     public static void click(MinecraftClient mc) {
         if (mc != null && mc.player != null && mouseSounds)
-            play(mc, false);
+            play(mc, KEY);
     }
 
     /** Sends Windows media-session keys; Spotify desktop responds when it is running. */
