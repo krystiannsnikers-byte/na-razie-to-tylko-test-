@@ -88,13 +88,17 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
             else if (hat.id().equals("bk-hat-beanie")) {
                 draw(beanie, "purple_wool", matrices, vertices, light);
                 draw(pompom, "white_wool", matrices, vertices, light);
+            } else if (hat.id().equals("santa-hat-pro")) {
+                draw(beanie, "red_wool", matrices, vertices, light);
+                draw(pompom, "white_wool", matrices, vertices, light);
             }
             matrices.pop();
         }
 
         if (wings == null) return;
         boolean shadow = wings.id().equals("bk-wings-shadow");
-        if (!shadow && !wings.id().equals("bk-wings-angel")) return;
+        boolean christmas = wings.id().equals("christmas-wings-pro");
+        if (!shadow && !christmas && !wings.id().equals("bk-wings-angel")) return;
         float flap = 28f + (float) Math.sin((player.age + tickDelta) * (player.isOnGround() ? 0.09f : 0.35f)) * 14f;
         for (int side = -1; side <= 1; side += 2) {
             matrices.push();
@@ -102,8 +106,8 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
             matrices.translate(side * 1f / 16f, 4f / 16f, 2.6f / 16f);
             matrices.scale(side, 1f, 1f);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-flap));
-            draw(feathers, shadow ? "black_wool" : "white_wool", matrices, vertices, light);
-            draw(tips, shadow ? "purple_wool" : "light_blue_wool", matrices, vertices, light);
+            draw(feathers, shadow ? "black_wool" : christmas ? "red_wool" : "white_wool", matrices, vertices, light);
+            draw(tips, shadow ? "purple_wool" : christmas ? "white_wool" : "light_blue_wool", matrices, vertices, light);
             matrices.pop();
         }
     }

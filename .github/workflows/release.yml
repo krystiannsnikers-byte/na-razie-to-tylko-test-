@@ -1637,6 +1637,13 @@ jobs:
           print("OK: 8 chunkow, bez limitu FPS")
           '@ | python -
 
+      - name: New cosmetics in the store and keep mod settings
+        shell: pwsh
+        run: |
+          Set-Location $env:BIKI_PROJECT_DIR
+          python (Join-Path $env:GITHUB_WORKSPACE "launcher-fixes/cosmetics.py")
+          if ($LASTEXITCODE -ne 0) { throw "Nie udalo sie dodac kosmetykow." }
+
       - name: Install dependencies
         shell: pwsh
         run: |
