@@ -1,150 +1,124 @@
 package gg.biki.mod;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
-/** Responsive BIKI HUB dashboard: dark obsidian, violet glow and compact cards. */
+/** Click GUI: every category visible at once, one click per setting. */
 public final class BikiHubScreen extends Screen {
+    private record Row(Supplier<String> label, BooleanSupplier on, Runnable click) {}
+    private record Category(String name, int color, List<Row> rows) {}
+    private record Box(Row row, int x, int y, int w) {}
+    private static final int ROW = 16, HEAD = 20, GAP = 6, TOP = 34;
+    private final List<Category> categories = new ArrayList<>();
+    private final List<Box> boxes = new ArrayList<>();
+    private int scroll, maxScroll;
     private float intro;
-    private static final String[] PAGES={"HUD","WYDAJNOŚĆ","STEROWANIE","DŹWIĘKI","WALKA","WIZUALNE","SPOTIFY","ANIMACJE"};
-    private static final String[] SUB={"FPS, ping, XYZ i układ HUD","Lżejsze ustawienia dla słabszego PC","Reakcje klawiatury i myszy","Style, głośność i efekty","Hitboxy i informacje walki","Logo BIKI przy nickach","Sterowanie muzyką na Windows","Ukłon i zdjęcie czapki"};
-    private static final int[] COLORS={0xFFB88AFF,0xFF65C7E8,0xFF9A83E8,0xFFE18BBE,0xFFE28B70,0xFF9C85E8,0xFF62D6A5,0xFFC77DFF};
-    public BikiHubScreen(){super(Text.literal("BIKI HUB"));}
-    @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.10f);}
-    private int panelW(){return Math.min(570,Math.max(300,width-24));}
-    private int panelX(){return (width-panelW())/2;}
-    private int columns(){return panelW()<470?1:2;}
-    private int cardW(){return columns()==1?panelW()-34:(panelW()-48)/2;}
-    private int rows(){return (PAGES.length+columns()-1)/columns();}
-    private int rowH(){return Math.min(62,Math.max(30,(height-145)/rows()));}
-    private int cardsY(){return Math.max(100,(height-(rows()*rowH()+104))/2+42);}
-    private ButtonWidget closeButton;
-    private int closeY(){return Math.min(height-35,cardsY()+rows()*rowH()+6);}
-    @Override protected void init(){
-        int sx=panelX()+17,sy=cardsY(),cw=cardW(),cols=columns();
-        for(int i=0;i<PAGES.length;i++){
-            final String page=PAGES[i];int col=i%cols,row=i/cols;
-            addDrawableChild(ButtonWidget.builder(Text.literal("✦  "+page+"   ›"),b->{
-                BikiClientFeatures.click(client);if(client!=null)client.setScreen(new CategoryScreen(page));
-            }).dimensions(sx+col*(cw+14),sy+row*rowH(),cw,rowH()-8).build());
-        }
-        closeButton=addDrawableChild(ButtonWidget.builder(Text.literal("ZAMKNIJ  ✕"),b->{BikiClientFeatures.click(client);close();})
-            .dimensions(width/2-76,closeY(),152,22).build());
-    }
-    @Override public void renderBackground(DrawContext c,int mx,int my,float delta){}
-    @Override public void render(DrawContext c,int mx,int my,float delta){
-        float t=1f-(float)Math.pow(1f-intro,3);int px=panelX(),pw=panelW();
-        int top=Math.max(12,cardsY()-84)+(int)((1-t)*12),bottom=closeY()+31;
-        c.fill(0,0,width,height,0xC9070412);
-        c.fill(px-6,top-6,px+pw+6,bottom+6,0x704D2C7C);
-        c.fill(px-2,top-2,px+pw+2,bottom+2,0xAA25163B);
-        c.fill(px,top,px+pw,bottom,0xF20D0A18);
-        c.fill(px,top,px+pw,top+3,0xFFB88AFF);c.fill(px,top+4,px+pw,top+5,0x6647D9E8);
-        c.fill(px+15,top+13,px+53,top+51,0xFF39234F);
-        c.drawCenteredTextWithShadow(textRenderer,Text.literal("B"),px+34,top+25,0xFFFFD8FF);
-        c.drawTextWithShadow(textRenderer,Text.literal("BIKI HUB"),px+65,top+14,0xFFF7EFFF);
-        c.drawTextWithShadow(textRenderer,Text.literal("TWÓJ PANEL  •  RIGHT SHIFT"),px+65,top+31,0xFFBBA6D8);
-        MinecraftClient mc=MinecraftClient.getInstance();String live="FPS "+mc.getCurrentFps();
-        if(mc.player!=null&&mc.getNetworkHandler()!=null){var e=mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());if(e!=null)live+="   •   "+e.getLatency()+" ms";}
-        c.drawTextWithShadow(textRenderer,Text.literal(live),px+pw-textRenderer.getWidth(live)-16,top+18,0xFFBFA7E9);
-        c.drawTextWithShadow(textRenderer,Text.literal("WYBIERZ MODUŁ"),px+17,top+62,0xFFE9D9FF);
-        c.drawTextWithShadow(textRenderer,Text.literal("Ustaw wygląd, sterowanie i wydajność BIKI MOD"),px+17,top+77,0xFF9F8AB9);
-        int sx=panelX()+17,cw=cardW(),cols=columns();
-        for(int i=0;i<PAGES.length;i++){
-            int col=i%cols,row=i/cols,cx=sx+col*(cw+14),cy=cardsY()+row*rowH(),ch=rowH()-8;
-            boolean hover=mx>=cx&&mx<cx+cw&&my>=cy&&my<cy+ch;
-            c.fill(cx,cy,cx+cw,cy+ch,hover?0xFF3A2757:0xF021172F);c.fill(cx,cy,cx+(hover?6:3),cy+ch,COLORS[i]);
-            c.drawTextWithShadow(textRenderer,Text.literal(PAGES[i]),cx+14,cy+(ch>=30?5:(ch-8)/2),0xFFF5ECFF);
-            if(ch>=30)c.drawTextWithShadow(textRenderer,Text.literal(textRenderer.trimToWidth(SUB[i],cw-22)),cx+14,cy+ch-13,0xFFB9A8CC);
-        }
-        c.drawTextWithShadow(textRenderer,Text.literal("BIKI MOD  •  USTAWIENIA ZAPISUJĄ SIĘ AUTOMATYCZNIE"),px+17,bottom-17,0xFF8F7BA8);
-        closeButton.render(c,mx,my,delta);
-    }
-    @Override public boolean shouldPause(){return false;}
 
-    private static final class CategoryScreen extends Screen{
-        private final String page;private float intro;
-        CategoryScreen(String page){super(Text.literal("BIKI / "+page));this.page=page;}
-        @Override public void tick(){super.tick();intro=Math.min(1f,intro+0.12f);}
-        @Override protected void init(){
-            int x=width/2-132,y=height/2-74;
-            switch(page){
-                case "HUD"->{
-                    toggle("GŁÓWNY HUD",()->BikiModClient.hudEnabled,BikiModClient::setHudEnabled,x,y);
-                    toggle("LICZNIK CPS",()->BikiModClient.cpsEnabled,BikiModClient::setCpsEnabled,x,y+34);
-                    toggle("KLAWISZE WASD + MYSZ",()->BikiModClient.keystrokesEnabled,BikiModClient::setKeystrokesEnabled,x,y+68);
-                    toggle("WŁASNY CELOWNIK",()->BikiModClient.customCrosshairEnabled,BikiModClient::setCustomCrosshairEnabled,x,y+102);
-                    action("EDYTUJ I PRZESUWAJ HUD",()->{if(client!=null)client.setScreen(new BikiHudEditorScreen());},x,y+136);
-                }
-                case "WYDAJNOŚĆ"->{
-                    toggle("OPTYMALIZACJA BIKI",()->BikiModClient.performanceEnabled,BikiModClient::setPerformanceEnabled,x,y);
-                }
-                case "STEROWANIE"->{
-                    toggle("DŹWIĘKI KLAWISZY",()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y);
-                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+34);
-                }
-                case "DŹWIĘKI"->{
-                    soundRow("BICIE",BikiClientFeatures.HIT,()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
-                    soundRow("BLOKI",BikiClientFeatures.PLACE,()->BikiClientFeatures.placeSounds,v->BikiClientFeatures.placeSounds=v,x,y+34);
-                    soundRow("KLAWISZE",BikiClientFeatures.KEY,()->BikiClientFeatures.keyboardSounds,v->BikiClientFeatures.keyboardSounds=v,x,y+68);
-                    toggle("DŹWIĘKI MYSZY",()->BikiClientFeatures.mouseSounds,v->BikiClientFeatures.mouseSounds=v,x,y+102);
-                }
-                case "WALKA"->{
-                    toggle("DŹWIĘKI UDERZENIA",()->BikiClientFeatures.hitSounds,v->BikiClientFeatures.hitSounds=v,x,y);
-                    toggle("HITBOXY",()->BikiClientFeatures.hitboxes,v->BikiClientFeatures.hitboxes=v,x,y+34);
-                }
-                case "WIZUALNE"->toggle("LOGO BIKI PRZY NICKACH",()->BikiModClient.showLogo,BikiModClient::setShowLogo,x,y);
-                case "ANIMACJE"->action("UKŁON Z CZAPKĄ (klawisz B)",()->{if(client!=null){client.setScreen(null);BikiEmote.start(client);}},x,y);
-                case "SPOTIFY"->{
-                    action("POPRZEDNI UTWÓR",BikiClientFeatures::spotifyPrevious,x,y);
-                    action("ODTWÓRZ / PAUZA",BikiClientFeatures::spotifyPlayPause,x,y+34);
-                    action("NASTĘPNY UTWÓR",BikiClientFeatures::spotifyNext,x,y+68);
-                }
-            }
-            addDrawableChild(ButtonWidget.builder(Text.literal("‹  WRÓĆ DO HUBA"),b->{BikiClientFeatures.click(client);if(client!=null)client.setScreen(new BikiHubScreen());})
-                .dimensions(width/2-105,height/2+142,210,23).build());
-        }
-        private void toggle(String name,BooleanSupplier get,Consumer<Boolean> set,int x,int y){
-            addDrawableChild(ButtonWidget.builder(label(name,get.getAsBoolean()),b->{
-                boolean v=!get.getAsBoolean();set.accept(v);BikiClientFeatures.save();b.setMessage(label(name,v));BikiClientFeatures.click(client);
-            }).dimensions(x,y,264,27).build());
-        }
-        private void soundRow(String name,int kind,BooleanSupplier get,Consumer<Boolean> set,int x,int y){
-            addDrawableChild(ButtonWidget.builder(shortLabel(name,get.getAsBoolean()),b->{
-                boolean v=!get.getAsBoolean();set.accept(v);BikiClientFeatures.save();b.setMessage(shortLabel(name,v));
-            }).dimensions(x,y,116,27).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal(BikiClientFeatures.styleName(kind)),b->{
-                BikiClientFeatures.nextStyle(kind);b.setMessage(Text.literal(BikiClientFeatures.styleName(kind)));
-            }).dimensions(x+120,y,92,27).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal(BikiClientFeatures.volumePercent(kind)+"%"),b->{
-                BikiClientFeatures.nextVolume(kind);b.setMessage(Text.literal(BikiClientFeatures.volumePercent(kind)+"%"));
-            }).dimensions(x+216,y,48,27).build());
-        }
-        private Text shortLabel(String n,boolean v){return Text.literal(n+" "+(v?"●":"○"));}
-        private Text label(String n,boolean v){return Text.literal(n+"      "+(v?"● WŁ.":"○ WYŁ."));}
-        private void action(String name,Runnable run,int x,int y){
-            addDrawableChild(ButtonWidget.builder(Text.literal(name+"   ›"),b->{BikiClientFeatures.click(client);run.run();})
-                .dimensions(x,y,264,27).build());
-        }
-        @Override public void renderBackground(DrawContext c,int mx,int my,float d){}
-        @Override public void render(DrawContext c,int mx,int my,float d){
-            float t=1f-(float)Math.pow(1f-intro,3);int x=width/2-158,y=height/2-111+(int)((1f-t)*12);
-            c.fill(0,0,width,height,0xC9070412);c.fill(x-6,y-6,x+322,y+276,0x704D2C7C);
-            c.fill(x,y,x+310,y+264,0xF20D0A18);c.fill(x,y,x+310,y+3,0xFFB88AFF);c.fill(x+1,y+4,x+309,y+5,0x5547D9E8);
-            c.drawCenteredTextWithShadow(textRenderer,Text.literal("BIKI  /  "+page),width/2,y+14,0xFFF7EFFF);
-            c.drawCenteredTextWithShadow(textRenderer,Text.literal(page.equals("SPOTIFY")?"STEROWANIE APLIKACJĄ SPOTIFY":"USTAWIENIA MODUŁU"),width/2,y+31,0xFFBBA6D8);
-            if(page.equals("SPOTIFY"))c.drawCenteredTextWithShadow(textRenderer,Text.literal("Spotify desktop musi być uruchomiony • Windows"),width/2,y+42,0xFF9F8AB9);
-            if(page.equals("WYDAJNOŚĆ"))c.drawCenteredTextWithShadow(textRenderer,Text.literal("Optymalizacja nie zmienia pingu serwera"),width/2,y+42,0xFF9F8AB9);
-            if(page.equals("WIZUALNE"))c.drawCenteredTextWithShadow(textRenderer,Text.literal("Odznaka własnego gracza; inni wymagają API"),width/2,y+42,0xFF9F8AB9);
-            c.fill(x+15,y+50,x+295,y+51,0x553F3150);
-            c.drawTextWithShadow(textRenderer,Text.literal("BIKI MOD  •  ZMIANY ZAPISUJĄ SIĘ AUTOMATYCZNIE"),x+14,y+245,0xFF8F7BA8);
-            super.render(c,mx,my,d);
-        }
-        @Override public boolean shouldPause(){return false;}
+    public BikiHubScreen() { super(Text.literal("BIKI")); }
+
+    private static Row toggle(String name, BooleanSupplier get, Consumer<Boolean> set) {
+        return new Row(() -> name, get, () -> { set.accept(!get.getAsBoolean()); BikiClientFeatures.save(); });
     }
+    private static Row action(Supplier<String> name, Runnable run) { return new Row(name, null, run); }
+    private void sounds(List<Row> rows, String name, int kind, BooleanSupplier get, Consumer<Boolean> set) {
+        rows.add(toggle(name, get, set));
+        rows.add(action(() -> "  styl: " + BikiClientFeatures.styleName(kind).toLowerCase(), () -> BikiClientFeatures.nextStyle(kind)));
+        rows.add(action(() -> "  głośność: " + BikiClientFeatures.volumePercent(kind) + "%", () -> BikiClientFeatures.nextVolume(kind)));
+    }
+
+    @Override protected void init() {
+        categories.clear();
+        List<Row> hud = List.of(
+                toggle("HUD", () -> BikiModClient.hudEnabled, BikiModClient::setHudEnabled),
+                toggle("Licznik CPS", () -> BikiModClient.cpsEnabled, BikiModClient::setCpsEnabled),
+                toggle("Keystrokes", () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled),
+                toggle("Własny celownik", () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled),
+                action(() -> "Przesuń HUD", () -> client.setScreen(new BikiHudEditorScreen())));
+        List<Row> visual = List.of(
+                toggle("Logo przy nicku", () -> BikiModClient.showLogo, BikiModClient::setShowLogo),
+                toggle("Hitboxy", () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v),
+                action(() -> "Koło emotek (V)", () -> client.setScreen(new BikiWheelScreen())));
+        List<Row> fps = List.of(
+                toggle("FPS Boost", () -> BikiModClient.performanceEnabled, BikiModClient::setPerformanceEnabled),
+                action(() -> "8 chunków, bez limitu", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW)));
+        List<Row> sound = new ArrayList<>();
+        sounds(sound, "Bicie", BikiClientFeatures.HIT, () -> BikiClientFeatures.hitSounds, v -> BikiClientFeatures.hitSounds = v);
+        sounds(sound, "Stawianie", BikiClientFeatures.PLACE, () -> BikiClientFeatures.placeSounds, v -> BikiClientFeatures.placeSounds = v);
+        sounds(sound, "Klawiatura", BikiClientFeatures.KEY, () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v);
+        sound.add(toggle("Dźwięki myszy", () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v));
+        List<Row> music = List.of(
+                action(() -> "Play / pauza", BikiClientFeatures::spotifyPlayPause),
+                action(() -> "Następny utwór", BikiClientFeatures::spotifyNext),
+                action(() -> "Poprzedni utwór", BikiClientFeatures::spotifyPrevious));
+        categories.add(new Category("HUD", 0xFFB88AFF, hud));
+        categories.add(new Category("WIZUALNE", 0xFFFF6FAE, visual));
+        categories.add(new Category("DŹWIĘKI", 0xFFFFB45E, sound));
+        categories.add(new Category("FPS", 0xFF5BE0C0, fps));
+        categories.add(new Category("SPOTIFY", 0xFF62D66A, music));
+    }
+
+    @Override public void tick() { intro = Math.min(1f, intro + 0.2f); }
+    @Override public void renderBackground(DrawContext c, int mx, int my, float delta) {}
+
+    @Override public void render(DrawContext c, int mx, int my, float delta) {
+        BikiClientFeatures.volumePercent(BikiClientFeatures.HIT); // makes sure saved settings are loaded
+        c.fill(0, 0, width, height, 0xB0070412);
+        int count = Math.max(2, Math.min(categories.size(), (width - GAP) / 118));
+        int w = Math.min(130, (width - GAP * (count + 1)) / count);
+        int left = (width - (count * w + (count - 1) * GAP)) / 2;
+        int[] heights = new int[count];
+        int slide = (int) ((1f - intro) * 14);
+        boxes.clear();
+        for (Category category : categories) {
+            int column = 0;
+            for (int i = 1; i < count; i++) if (heights[i] < heights[column]) column = i;
+            int x = left + column * (w + GAP), y = TOP + heights[column] - scroll + slide;
+            int h = HEAD + category.rows().size() * ROW + 3;
+            c.fill(x, y, x + w, y + h, 0xF0120D1E);
+            c.fill(x, y, x + w, y + 2, category.color());
+            c.drawCenteredTextWithShadow(textRenderer, Text.literal(category.name()), x + w / 2, y + 7, 0xFFFFFFFF);
+            int ry = y + HEAD;
+            for (Row row : category.rows()) {
+                boolean on = row.on() != null && row.on().getAsBoolean();
+                boolean hover = mx >= x && mx < x + w && my >= ry && my < ry + ROW && my >= TOP - 4;
+                if (on) c.fill(x + 2, ry, x + w - 2, ry + ROW - 1, (category.color() & 0x00FFFFFF) | 0x55000000);
+                if (hover) c.fill(x + 2, ry, x + w - 2, ry + ROW - 1, 0x33FFFFFF);
+                if (on) c.fill(x + 2, ry, x + 4, ry + ROW - 1, category.color());
+                c.drawTextWithShadow(textRenderer, Text.literal(textRenderer.trimToWidth(row.label().get(), w - 12)), x + 8, ry + 4,
+                        row.on() == null || on ? 0xFFF5ECFF : 0xFF9D8FB5);
+                boxes.add(new Box(row, x, ry, w));
+                ry += ROW;
+            }
+            heights[column] += h + GAP;
+        }
+        int tallest = 0;
+        for (int h : heights) tallest = Math.max(tallest, h);
+        maxScroll = Math.max(0, TOP + tallest - height + 4);
+        scroll = Math.min(scroll, maxScroll);
+        c.fill(0, 0, width, TOP - 6, 0xF00D0917);
+        c.drawCenteredTextWithShadow(textRenderer, Text.literal("BIKI CLIENT   •   FPS " + client.getCurrentFps()), width / 2, 10, 0xFFE9D9FF);
+    }
+
+    @Override public boolean mouseClicked(double mx, double my, int button) {
+        if (button != 0 || my < TOP - 6) return false;
+        for (Box box : boxes) {
+            if (mx >= box.x() && mx < box.x() + box.w() && my >= box.y() && my < box.y() + ROW) {
+                BikiClientFeatures.click(client);
+                box.row().click().run();
+                return true;
+            }
+        }
+        return false;
+    }
+    @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (vertical * 24)));
+        return true;
+    }
+    @Override public boolean shouldPause() { return false; }
 }
