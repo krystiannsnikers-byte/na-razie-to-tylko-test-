@@ -87,11 +87,11 @@ public abstract class PlayerModelMixin {
             case "bk-breakdance" -> {
                 float w = t * 8f;
                 if (t < 2.2f || t > 4.6f) { // toprock: crossing arms and quick kicks
-                    float a = (float) Math.sin(w);
-                    pose(m.rightArm, s, -1.3f, -0.7f * a, 0.3f);
-                    pose(m.leftArm, s, -1.3f, -0.7f * a, -0.3f);
-                    pose(m.rightLeg, s, -1.0f * Math.max(0f, a), 0f, 0.15f);
-                    pose(m.leftLeg, s, -1.0f * Math.max(0f, -a), 0f, -0.15f);
+                    float sw = (float) Math.sin(w);
+                    pose(m.rightArm, s, -1.3f, -0.7f * sw, 0.3f);
+                    pose(m.leftArm, s, -1.3f, -0.7f * sw, -0.3f);
+                    pose(m.rightLeg, s, -1.0f * Math.max(0f, sw), 0f, 0.15f);
+                    pose(m.leftLeg, s, -1.0f * Math.max(0f, -sw), 0f, -0.15f);
                 } else { // headspin: arms out, legs open in a split
                     float open = 0.85f + 0.3f * (float) Math.sin(t * 5f);
                     pose(m.rightArm, s, 0f, 0f, 2.7f);
