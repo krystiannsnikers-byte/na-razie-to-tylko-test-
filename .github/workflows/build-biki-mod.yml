@@ -2,16 +2,21 @@ name: Build BIKI MOD
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main]
     paths:
       - ".github/workflows/build-biki-mod.yml"
-      - "*.zip"
-      - "mod-fixes/**"
+      - "biki-mod/**"
 permissions:
   contents: write
+env:
+  MOD_VERSION: "0.7.0"
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ["1.21.1"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,486 +26,55 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.8"
-      - name: Extract BIKI MOD from launcher source ZIP
-        id: mod
-        shell: bash
+      - name: Prepare sources for Minecraft ${{ matrix.mc }}
         run: |
           set -euo pipefail
-          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\n' | sort -V | tail -n 1)"
-          if [ -z "$ZIP_FILE" ]; then
-            echo "Nie znaleziono archiwum launchera."
-            exit 1
-          fi
-          mkdir -p source
-          unzip -q "./$ZIP_FILE" -d source
-          MOD_BUILD="$(find source -type f -path '*/biki-mod/build.gradle' -print -quit)"
-          if [ -z "$MOD_BUILD" ]; then
-            echo "Nie znaleziono biki-mod/build.gradle."
-            find source -maxdepth 6 -type f -name 'build.gradle' -print
-            exit 1
-          fi
-          MOD_DIR="$(dirname "$MOD_BUILD")"
-          echo "Znaleziono źródła moda: $MOD_DIR"
-          # Użyj stabilnej wersji Fabric Loom we wszystkich plikach konfiguracyjnych.
-          while IFS= read -r file; do
-            sed -i 's/1.7-SNAPSHOT/1.7.4/g' "$file"
-          done < <(grep -RIl --include='*.gradle' --include='*.gradle.kts' --include='gradle.properties' '1.7-SNAPSHOT' "$MOD_DIR" || true)
-          # Mod kompilujemy na 1.21.1, a metadata deklaruje obsługę 1.21–1.21.1.
-          python - "$MOD_DIR" <<'PY'
-          import json, pathlib, sys
-          root = pathlib.Path(sys.argv[1])
-          files = list(root.rglob("fabric.mod.json"))
-          if not files: raise SystemExit("Nie znaleziono fabric.mod.json")
-          for path in files:
-              data = json.loads(path.read_text(encoding="utf-8"))
-              data.setdefault("depends", {})["minecraft"] = ">=1.21 <=1.21.1"
-              path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-              print(f"Ustawiono zgodność Minecraft 1.21–1.21.1: {path}")
-          PY
-          cat > "$MOD_DIR/settings.gradle" <<'EOF'
-          pluginManagement {
-            repositories {
-              maven { url = 'https://maven.fabricmc.net/' }
-              gradlePluginPortal()
-              mavenCentral()
-            }
-          }
-          rootProject.name = 'biki-mod-fabric-1.21.1'
-          EOF
-          cat > "$MOD_DIR/gradle.properties" <<'EOF'
-          org.gradle.jvmargs=-Xmx2G
-          org.gradle.parallel=true
-          minecraft_version=1.21.1
-          yarn_mappings=1.21.1+build.3
-          loader_version=0.16.10
-          fabric_api_version=0.116.6+1.21.1
-          mod_version=0.6.0
-          maven_group=gg.biki
-          archives_base_name=biki-mod-fabric-1.21.1
-          EOF
-          cat > "$MOD_DIR/build.gradle" <<'EOF'
-          plugins {
-              id 'fabric-loom' version '1.7.4'
-              id 'maven-publish'
-          }
-
-          version = project.mod_version
-          group = project.maven_group
-          base {
-              archivesName = project.archives_base_name
-          }
-
-          repositories {
-              mavenCentral()
-          }
-
-          dependencies {
-              minecraft "com.mojang:minecraft:${project.minecraft_version}"
-              mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-              modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-              modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-          }
-
-          processResources {
-              inputs.property "version", project.version
-              filesMatching("fabric.mod.json") {
-                  expand "version": project.version
-              }
-          }
-
-          java {
-              sourceCompatibility = JavaVersion.VERSION_21
-              targetCompatibility = JavaVersion.VERSION_21
-              withSourcesJar()
-          }
-
-          tasks.withType(JavaCompile).configureEach {
-              options.release = 21
-              options.encoding = "UTF-8"
-          }
-          EOF
-          echo "Created real Fabric Loom Java build for BIKI MOD 0.6.0."
-          echo "dir=$MOD_DIR" >> "$GITHUB_OUTPUT"
-      - name: Inspect PlayerCache source before compile
-        shell: bash
+          cp -r biki-mod "$RUNNER_TEMP/mod"
+          cp -r "biki-mod/versions/${{ matrix.mc }}/." "$RUNNER_TEMP/mod/"
+          if [ -d "$RUNNER_TEMP/mod/java" ]; then cp -r "$RUNNER_TEMP/mod/java/." "$RUNNER_TEMP/mod/src/main/java/"; fi
+      - name: Build
+        working-directory: ${{ runner.temp }}/mod
+        run: gradle clean build --no-daemon
+      - name: Start the game and take screenshots
+        working-directory: ${{ runner.temp }}/mod
         run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          echo "=== PlayerCache.java ==="
-          find "$MOD_DIR/src/main/java" -name "PlayerCache.java" -print
-          echo "=== PlayerEntityMixin.java ==="
-          sed -n '1,180p' "$MOD_DIR/src/main/java/"*/*/*/mixin/PlayerEntityMixin.java 2>/dev/null || find "$MOD_DIR/src/main/java" -name 'PlayerEntityMixin.java' -exec sed -n '1,180p' {} \;
-          echo "=== PlayerCache declarations/usages ==="
-          grep -R -n -E 'class PlayerCache|record PlayerCache|interface PlayerCache|PlayerCache|players\.' "$MOD_DIR/src/main/java" || true
-      - name: Restore missing PlayerCache type
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          TARGET="$MOD_DIR/src/main/java/gg/biki/mod/PlayerCache.java"
-          mkdir -p "$(dirname "$TARGET")"
-          cp "$GITHUB_WORKSPACE/mod-fixes/PlayerCache.java" "$TARGET"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiPerformance.java" "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
-          MIXIN="$MOD_DIR/src/main/java/gg/biki/mod/mixin/PlayerEntityMixin.java"
-          cp "$GITHUB_WORKSPACE/mod-fixes/PlayerEntityMixin.java" "$MIXIN"
-          if [ -f "$MIXIN" ] && ! grep -q 'import gg.biki.mod.PlayerCache;' "$MIXIN"; then
-            sed -i '/import gg.biki.mod.BikiModClient;/a import gg.biki.mod.PlayerCache;' "$MIXIN"
-          fi
-          test -s "$TARGET"
-          test -s "$MOD_DIR/src/main/java/gg/biki/mod/BikiPerformance.java"
-      - name: Repair missing PlayerEntityMixin class and validate mixin references
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          python - "$MOD_DIR" <<'PY'
-          import json, pathlib, sys
-          root = pathlib.Path(sys.argv[1])
-          resources = root / "src/main/resources"
-          java = root / "src/main/java"
-          configs = list(resources.rglob("*mixins*.json"))
-          if not configs:
-              raise SystemExit("Brak konfiguracji Mixin — przerwano, aby nie publikować wadliwego moda.")
-          repaired = []
-          for cfg in configs:
-              data = json.loads(cfg.read_text(encoding="utf-8"))
-              package = data.get("package", "")
-              if not package:
-                  raise SystemExit(f"Konfiguracja {cfg} nie ma pola package.")
-              refs = []
-              for key in ("mixins", "client", "server"):
-                  refs.extend(x for x in data.get(key, []) if isinstance(x, str))
-              if "PlayerEntityMixin" not in refs:
-                  continue
-              fqcn = package + ".PlayerEntityMixin"
-              rel = pathlib.Path(*package.split(".")) / "PlayerEntityMixin.java"
-              target = java / rel
-              if not target.exists():
-                  raise SystemExit(f"Brak prawdziwego źródła mixina {fqcn}: {target}. Build zatrzymany — nie twórz pustego zastępnika.")
-              print("Mixin source verified:", fqcn, "=>", target)
-          if not repaired:
-              print("PlayerEntityMixin already exists; no source repair was needed.")
-          else:
-              print("Restored missing PlayerEntityMixin source:", repaired)
-          PY
-      - name: Audit all BIKI MOD features before packaging
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          echo "=== ALL JAVA SOURCES ==="
-          while IFS= read -r file; do
-            echo "===== $file ====="
-            sed -n '1,260p' "$file"
-          done < <(find "$MOD_DIR/src/main/java" -type f -name '*.java' | sort)
-          echo "=== RESOURCE AND MIXIN CONFIG ==="
-          while IFS= read -r file; do
-            echo "===== $file ====="
-            sed -n '1,220p' "$file"
-          done < <(find "$MOD_DIR/src/main/resources" -type f \( -name '*.json' -o -name '*.properties' \) | sort)
-      - name: Add actual BIKI HUB, HUD and FPS controls
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          PKG="$MOD_DIR/src/main/java/gg/biki/mod"
-          cat > "$PKG/BikiHud.java" <<'JAVA'
-          package gg.biki.mod;
-
-          import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-          import net.minecraft.client.MinecraftClient;
-          import net.minecraft.client.gui.DrawContext;
-          import net.minecraft.text.Text;
-          import java.util.ArrayDeque;
-
-          public final class BikiHud {
-              private static final ArrayDeque<Long> left = new ArrayDeque<>();
-              private static final ArrayDeque<Long> right = new ArrayDeque<>();
-              private static boolean wasLeft, wasRight;
-              private BikiHud() {}
-
-              public static void tick(MinecraftClient mc) {
-                  if (mc.player == null) { wasLeft = false; wasRight = false; left.clear(); right.clear(); return; }
-                  long now = System.currentTimeMillis();
-                  boolean l = mc.options.attackKey.isPressed(), r = mc.options.useKey.isPressed();
-                  if (l && !wasLeft) left.addLast(now);
-                  if (r && !wasRight) right.addLast(now);
-                  wasLeft = l; wasRight = r;
-                  while (!left.isEmpty() && now - left.peekFirst() > 1000) left.removeFirst();
-                  while (!right.isEmpty() && now - right.peekFirst() > 1000) right.removeFirst();
-              }
-
-              public static void render(DrawContext ctx) {
-                  MinecraftClient mc = MinecraftClient.getInstance();
-                  if (mc.player == null || !BikiModClient.hudEnabled) return;
-                  int x = 8, y = 8;
-                  ctx.fill(x - 4, y - 4, x + 188, y + 53, 0xB90A0712);
-                  ctx.fill(x - 4, y - 4, x + 188, y - 2, 0xFF8B3DFF);
-                  ctx.drawTextWithShadow(mc.textRenderer, Text.literal("BIKI  /  PERFORMANCE"), x + 3, y, 0xFFE9D9FF);
-                  int ping = -1;
-                  if (mc.getNetworkHandler() != null) {
-                      var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-                      if (entry != null) ping = entry.getLatency();
-                  }
-                  ctx.drawTextWithShadow(mc.textRenderer, Text.literal("FPS " + mc.getCurrentFps() + "   PING " + (ping < 0 ? "--" : ping + " ms")), x + 3, y + 13, 0xFFFFFFFF);
-                  var pos = mc.player.getBlockPos();
-                  ctx.drawTextWithShadow(mc.textRenderer, Text.literal("XYZ " + pos.getX() + " / " + pos.getY() + " / " + pos.getZ()), x + 3, y + 26, 0xFFD8C9F0);
-                  if (BikiModClient.cpsEnabled) ctx.drawTextWithShadow(mc.textRenderer, Text.literal("LMB " + left.size() + " CPS   RMB " + right.size() + " CPS"), x + 3, y + 39, 0xFFC9B2FF);
-                  if (BikiModClient.keystrokesEnabled) {
-                      int ky = mc.getWindow().getScaledHeight() - 42;
-                      drawKey(ctx, mc, "W", mc.options.forwardKey.isPressed(), 28, ky);
-                      drawKey(ctx, mc, "A", mc.options.leftKey.isPressed(), 8, ky + 20);
-                      drawKey(ctx, mc, "S", mc.options.backKey.isPressed(), 28, ky + 20);
-                      drawKey(ctx, mc, "D", mc.options.rightKey.isPressed(), 48, ky + 20);
-                  }
-                  if (BikiModClient.customCrosshairEnabled) {
-                      int cx = mc.getWindow().getScaledWidth() / 2, cy = mc.getWindow().getScaledHeight() / 2;
-                      ctx.fill(cx - 5, cy, cx + 5, cy + 1, 0xFFB999FF);
-                      ctx.fill(cx, cy - 5, cx + 1, cy + 6, 0xFFB999FF);
-                  }
-              }
-
-              private static void drawKey(DrawContext ctx, MinecraftClient mc, String label, boolean pressed, int x, int y) {
-                  int bg = pressed ? 0xFF8B3DFF : 0xB91A1227;
-                  ctx.fill(x, y, x + 18, y + 18, bg);
-                  ctx.drawCenteredTextWithShadow(mc.textRenderer, Text.literal(label), x + 9, y + 5, 0xFFFFFFFF);
-              }
-          }
-          JAVA
-          cat > "$PKG/BikiHubScreen.java" <<'JAVA'
-          package gg.biki.mod;
-
-          import net.minecraft.client.gui.DrawContext;
-          import net.minecraft.client.gui.screen.Screen;
-          import net.minecraft.client.gui.widget.ButtonWidget;
-          import net.minecraft.text.Text;
-
-          public final class BikiHubScreen extends Screen {
-              public BikiHubScreen() { super(Text.literal("BIKI HUB")); }
-
-              @Override protected void init() {
-                  int x = width / 2 - 112, y = height / 2 - 75;
-                  addDrawableChild(toggle("HUD", BikiModClient.hudEnabled, x, y, BikiModClient::setHudEnabled));
-                  addDrawableChild(toggle("FPS BOOST", BikiModClient.performanceEnabled, x, y + 25, BikiModClient::setPerformanceEnabled));
-                  addDrawableChild(toggle("KEYSTROKES", BikiModClient.keystrokesEnabled, x, y + 50, BikiModClient::setKeystrokesEnabled));
-                  addDrawableChild(toggle("CPS", BikiModClient.cpsEnabled, x, y + 75, BikiModClient::setCpsEnabled));
-                  addDrawableChild(toggle("CUSTOM CROSSHAIR", BikiModClient.customCrosshairEnabled, x, y + 100, BikiModClient::setCustomCrosshairEnabled));
-                  addDrawableChild(toggle("BIKI PLAYER BADGES", BikiModClient.showLogo, x, y + 125, BikiModClient::setShowLogo));
-                  addDrawableChild(ButtonWidget.builder(Text.literal("ZAMKNIJ"), b -> close()).dimensions(x, y + 153, 224, 20).build());
-              }
-
-              private ButtonWidget toggle(String label, boolean initial, int x, int y, java.util.function.Consumer<Boolean> action) {
-                  return ButtonWidget.builder(state(label, initial), b -> {
-                      boolean next = !current(label);
-                      action.accept(next);
-                      b.setMessage(state(label, next));
-                  }).dimensions(x, y, 224, 20).build();
-              }
-
-              private boolean current(String label) {
-                  return switch (label) {
-                      case "HUD" -> BikiModClient.hudEnabled;
-                      case "FPS BOOST" -> BikiModClient.performanceEnabled;
-                      case "KEYSTROKES" -> BikiModClient.keystrokesEnabled;
-                      case "CPS" -> BikiModClient.cpsEnabled;
-                      case "CUSTOM CROSSHAIR" -> BikiModClient.customCrosshairEnabled;
-                      default -> BikiModClient.showLogo;
-                  };
-              }
-
-              private Text state(String label, boolean enabled) {
-                  return Text.literal(label + ": " + (enabled ? "ON" : "OFF"));
-              }
-
-              @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-                  int left = width / 2 - 128, top = height / 2 - 101;
-                  ctx.fill(left, top, left + 256, top + 203, 0xE80A0712);
-                  ctx.fill(left, top, left + 256, top + 3, 0xFF8B3DFF);
-                  ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("BIKI HUB"), width / 2, top + 10, 0xFFE9D9FF);
-                  ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("RIGHT SHIFT  •  CLIENT SETTINGS"), width / 2, top + 23, 0xFFB999FF);
-                  super.render(ctx, mouseX, mouseY, delta);
-              }
-
-              @Override public boolean shouldPause() { return false; }
-          }
-          JAVA
-          python - "$PKG/BikiModClient.java" "$MOD_DIR/src/main/resources/fabric.mod.json" <<'PY'
-          import json, pathlib, sys
-          client = pathlib.Path(sys.argv[1])
-          s = client.read_text(encoding="utf-8")
-          s = s.replace("import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;",
-              "import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;\nimport net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;\nimport net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;\nimport net.minecraft.client.option.KeyBinding;\nimport net.minecraft.client.util.InputUtil;\nimport org.lwjgl.glfw.GLFW;")
-          s = s.replace("    private static boolean performanceApplied = false;",
-              "    private static boolean performanceApplied = false;\n    private static KeyBinding hubKey;")
-          s = s.replace("    public static void setPerformanceEnabled(boolean value) { performanceEnabled = value; config.performanceEnabled = value; config.save(); }",
-              """    public static void setPerformanceEnabled(boolean value) {
-                  performanceEnabled = value;
-                  if (config != null) { config.performanceEnabled = value; config.save(); }
-                  if (value) {
-                      BikiPerformance.Preset preset;
-                      try { preset = BikiPerformance.Preset.valueOf(config == null || config.performancePreset == null ? "LOW" : config.performancePreset); }
-                      catch (IllegalArgumentException ignored) { preset = BikiPerformance.Preset.LOW; }
-                      performanceApplied = applyPerformancePreset(preset);
-                  } else performanceApplied = false;
-              }""")
-          needle = "        ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {"
-          replacement = """        hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
-                  HudRenderCallback.EVENT.register((drawContext, tickCounter) -> BikiHud.render(drawContext));
-                  ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {
-                      while (hubKey.wasPressed()) {
-                          if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null) mc.setScreen(new BikiHubScreen());
-                      }
-                      BikiHud.tick(mc);"""
-          if needle not in s: raise SystemExit("Nie znaleziono rejestracji ticków BIKI MOD.")
-          s = s.replace(needle, replacement, 1)
-          client.write_text(s, encoding="utf-8")
-          meta = pathlib.Path(sys.argv[2])
-          data = json.loads(meta.read_text(encoding="utf-8"))
-          data["description"] = "BIKI HUB, FPS Boost, keystrokes, CPS, HUD, cosmetics and player badges."
-          data.setdefault("depends", {})["minecraft"] = ">=1.21 <=1.21.1"
-          meta.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-          json.loads(meta.read_text(encoding="utf-8"))
-          print("BIKI HUB + HUD + FPS Boost registered; Fabric metadata is valid JSON.")
-          PY
-      - name: Install draggable HUD, movable HUB and low-end FPS profile
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          PKG="$MOD_DIR/src/main/java/gg/biki/mod"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiHud.java" "$PKG/BikiHud.java"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiHudEditorScreen.java" "$PKG/BikiHudEditorScreen.java"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiHubScreen.java" "$PKG/BikiHubScreen.java"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiPerformance.java" "$PKG/BikiPerformance.java"
-          python - "$PKG/BikiModClient.java" <<'PY'
-          import pathlib,sys
-          p=pathlib.Path(sys.argv[1]); s=p.read_text(encoding="utf-8")
-          old="} else performanceApplied = false;"
-          new="} else { BikiPerformance.restore(net.minecraft.client.MinecraftClient.getInstance()); performanceApplied = false; }"
-          if old not in s: raise SystemExit("Cannot find FPS Boost disable branch; refusing to publish without settings restore.")
-          s=s.replace(old,new,1)
-          p.write_text(s,encoding="utf-8")
-          print("Installed draggable HUD editor, movable HUB and safe FPS settings restore.")
-          PY
-          test -s "$PKG/BikiHud.java"
-          test -s "$PKG/BikiHudEditorScreen.java"
-          test -s "$PKG/BikiHubScreen.java"
-          test -s "$PKG/BikiPerformance.java"
-
-      - name: Wire optional sound and hitbox features
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          PKG="$MOD_DIR/src/main/java/gg/biki/mod"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiClientFeatures.java" "$PKG/BikiClientFeatures.java"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiEmote.java" "$PKG/BikiEmote.java"
-          cp "$GITHUB_WORKSPACE/mod-fixes/BikiCapFeature.java" "$PKG/BikiCapFeature.java"
-          cp "$GITHUB_WORKSPACE/mod-fixes/PlayerModelMixin.java" "$PKG/mixin/PlayerModelMixin.java"
-          python - "$PKG/BikiModClient.java" <<'PY'
-          import pathlib,sys
-          p=pathlib.Path(sys.argv[1])
-          s=p.read_text(encoding="utf-8")
-          needle="BikiHud.tick(mc);"
-          if needle not in s:
-              raise SystemExit("Cannot find BikiHud.tick(mc); refusing to ship sound/hitbox features without client tick registration.")
-          if "BikiClientFeatures.tick(mc);" not in s:
-              s=s.replace(needle, needle+"\n            BikiClientFeatures.tick(mc);", 1)
-          load="config = BikiConfig.load();"
-          if load not in s:
-              raise SystemExit("Cannot find config load; cap renderer not registered.")
-          s=s.replace(load, load+"\n        BikiCapFeature.register();\n        ClientTickEvents.END_CLIENT_TICK.register(BikiEmote::tick);", 1)
-          p.write_text(s,encoding="utf-8")
-          print("Registered independent sound feedback and hitbox controls.")
-          PY
-          test -s "$PKG/BikiClientFeatures.java"
-
-      - name: Add emote wheel, cosmetics and tab logo
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          PKG="$MOD_DIR/src/main/java/gg/biki/mod"
-          for f in BikiCatalog BikiWheelScreen; do cp "$GITHUB_WORKSPACE/mod-fixes/$f.java" "$PKG/$f.java"; done
-          for f in AbstractClientPlayerMixin PlayerListHudMixin LivingEntityRendererMixin; do cp "$GITHUB_WORKSPACE/mod-fixes/$f.java" "$PKG/mixin/$f.java"; done
-          mkdir -p "$MOD_DIR/src/main/resources/assets/biki_mod/textures/cape"
-          cp "$GITHUB_WORKSPACE"/mod-fixes/assets/*.png "$MOD_DIR/src/main/resources/assets/biki_mod/textures/cape/"
-          python - "$MOD_DIR/src/main/resources/biki-mod.mixins.json" <<'PY'
-          import json, pathlib, sys
-          p = pathlib.Path(sys.argv[1]); d = json.loads(p.read_text(encoding="utf-8"))
-          for name in ["PlayerListHudMixin", "LivingEntityRendererMixin"]:
-              if name not in d["client"]: d["client"].append(name)
-          p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
-          PY
-
-      - name: Set real BIKI MOD version to 0.6.0
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          python - "$MOD_DIR" <<'PY'
-          import json, pathlib, re, sys
-          root = pathlib.Path(sys.argv[1])
-          for path in root.rglob("gradle.properties"):
-              value = path.read_text(encoding="utf-8")
-              if re.search(r"(?m)^mod_version\s*=", value):
-                  value = re.sub(r"(?m)^mod_version\s*=.*$", "mod_version=0.6.0", value)
-              elif re.search(r"(?m)^version\s*=", value):
-                  value = re.sub(r"(?m)^version\s*=.*$", "version=0.6.0", value)
-              else:
-                  value += "\nmod_version=0.6.0\n"
-              path.write_text(value, encoding="utf-8")
-          for path in list(root.rglob("build.gradle")) + list(root.rglob("build.gradle.kts")):
-              value = path.read_text(encoding="utf-8")
-              value = re.sub(r"(?m)(\bversion\s*=\s*)['\"][^'\"]+['\"]", r"\g<1>'0.6.0'", value)
-              path.write_text(value, encoding="utf-8")
-          for path in root.rglob("fabric.mod.json"):
-              data = json.loads(path.read_text(encoding="utf-8"))
-              data["version"] = "0.6.0"
-              path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-              print("fabric.mod.json version:", data["version"])
-          PY
-      - name: Build BIKI MOD with Fabric Loom
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          rm -rf "$MOD_DIR/build"
-          gradle -p "$MOD_DIR" clean build --no-daemon --stacktrace --info | tee "$RUNNER_TEMP/biki-mod-build.log"
-          grep -q '> Task :compileJava' "$RUNNER_TEMP/biki-mod-build.log"
-          grep -q 'BUILD SUCCESSFUL' "$RUNNER_TEMP/biki-mod-build.log"
-          echo "Confirmed: Java sources were compiled by Fabric Loom."
-      - name: Verify compiled BIKI MOD archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          MOD_DIR="${{ steps.mod.outputs.dir }}"
-          JAR="$(find "$MOD_DIR/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*sources*' | head -n 1)"
-          test -n "$JAR"
-          jar tf "$JAR" | grep -Fxq 'gg/biki/mod/BikiModClient.class'
-          jar tf "$JAR" | grep -Fxq 'gg/biki/mod/BikiHubScreen.class'
-          jar tf "$JAR" | grep -Fxq 'gg/biki/mod/BikiHud.class'
-          unzip -p "$JAR" fabric.mod.json | python -c "import json,sys; d=json.load(sys.stdin); assert d['version']=='0.6.0'; assert d['depends']['minecraft']=='>=1.21 <=1.21.1'"
-          unzip -p "$JAR" biki-mod.mixins.json | python -c "import json,sys,zipfile; d=json.load(sys.stdin); z=zipfile.ZipFile(sys.argv[1]); p=d['package'].replace('.','/')+'/'; missing=[x for x in d.get('client',[])+d.get('mixins',[])+d.get('server',[]) if p+x+'.class' not in z.namelist()]; assert not missing, 'Missing mixin classes: '+str(missing)" "$JAR"
-          echo "Verified BIKI MOD 0.6.0: client, HUD, HUB, metadata and all mixin classes."
-
-      - name: Save BIKI MOD JAR artifact
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libopenal1 > /dev/null
+          bash tools/smoke.sh
+      - name: Save screenshots and logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-MOD-0.6.0-Fabric-1.21-1.21.1
-          path: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish mod release asset
-        if: github.ref == 'refs/heads/main'
-        # Publish the compiled mod on every successful build so the launcher can download it.
-        uses: softprops/action-gh-release@v2
+          name: smoke-${{ matrix.mc }}
+          path: |
+            ${{ runner.temp }}/mod/run/screenshots/*.png
+            ${{ runner.temp }}/mod/client.log
+      - name: Keep screenshots on a branch
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP" && rm -rf shots && mkdir shots && cp mod/run/screenshots/*.png shots/ 2>/dev/null || true
+          cp mod/client.log shots/ 2>/dev/null || true
+          cd shots && git init -q && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots ${{ github.sha }}" || exit 0
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/smoke-screens-${{ matrix.mc }}"
+      - uses: actions/upload-artifact@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag_name: biki-mod-v0.6.0
-          name: BIKI MOD 0.6.0 (Fabric 1.21–1.21.1)
+          name: jar-${{ matrix.mc }}
+          path: ${{ runner.temp }}/mod/build/libs/*.jar
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: jar-*
+          merge-multiple: true
+          path: jars
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: biki-mod-v${{ env.MOD_VERSION }}
+          name: BIKI MOD ${{ env.MOD_VERSION }}
           target_commitish: ${{ github.sha }}
-          files: ${{ steps.mod.outputs.dir }}/build/libs/*.jar
+          files: jars/*.jar
           overwrite_files: true
           fail_on_unmatched_files: true

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "gg.biki.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerEntityMixin",
+    "AbstractClientPlayerMixin",
+    "PlayerModelMixin",
+    "PlayerListHudMixin",
+    "LivingEntityRendererMixin",
+    "PlayerEntityRendererMixin",
+    "SplashOverlayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

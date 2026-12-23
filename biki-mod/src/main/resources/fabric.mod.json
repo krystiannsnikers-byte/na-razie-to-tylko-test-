@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "biki_mod",
+  "version": "${version}",
+  "name": "BIKI MOD",
+  "description": "BIKI: menu, HUD, emotes, animated capes and cosmetics.",
+  "authors": [
+    "BIKI"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/biki_mod/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "gg.biki.mod.BikiModClient"
+    ]
+  },
+  "mixins": [
+    "biki-mod.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft_range}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  }
+}

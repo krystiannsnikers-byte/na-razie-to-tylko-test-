@@ -1,0 +1,76 @@
+package gg.biki.mod;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.MinecraftClient;
+import java.util.UUID;
+
+public final class BikiModClient implements ClientModInitializer {
+    public static BikiConfig config; public static BikiApi api; public static PlayerCache players;
+    public static boolean showLogo = true; public static boolean hudEnabled = true; public static boolean performanceEnabled = true;
+    public static boolean keystrokesEnabled = true; public static boolean cpsEnabled = true; public static boolean customCrosshairEnabled = false;
+    private static boolean performanceApplied = false;
+    private static KeyBinding hubKey;
+
+    public static boolean online() { return config != null && config.connected() && api != null; }
+    public static void setHudEnabled(boolean value) { hudEnabled = value; config.hudEnabled = value; config.save(); }
+    public static void setShowLogo(boolean value) { showLogo = value; config.showLogo = value; config.save(); }
+    public static void setPerformanceEnabled(boolean value) {
+        performanceEnabled = value;
+        if (config != null) { config.performanceEnabled = value; config.save(); }
+        if (value) {
+            BikiPerformance.Preset preset;
+            try { preset = BikiPerformance.Preset.valueOf(config == null || config.performancePreset == null ? "LOW" : config.performancePreset); }
+            catch (IllegalArgumentException ignored) { preset = BikiPerformance.Preset.LOW; }
+            performanceApplied = applyPerformancePreset(preset);
+        } else { BikiPerformance.restore(net.minecraft.client.MinecraftClient.getInstance()); performanceApplied = false; }
+    }
+    public static void setKeystrokesEnabled(boolean value) { keystrokesEnabled = value; config.keystrokesEnabled = value; config.save(); }
+    public static void setCpsEnabled(boolean value) { cpsEnabled = value; config.cpsEnabled = value; config.save(); }
+    public static void setCustomCrosshairEnabled(boolean value) { customCrosshairEnabled = value; config.customCrosshairEnabled = value; config.save(); }
+    public static boolean applyPerformancePreset(BikiPerformance.Preset preset) {
+        boolean ok = BikiPerformance.apply(MinecraftClient.getInstance(), preset);
+        if (ok && config != null) { performanceEnabled = true; config.performanceEnabled = true; config.performancePreset = preset.name(); config.save(); }
+        return ok;
+    }
+    public static UUID self() {
+        if (config == null || config.uuid == null || config.uuid.isBlank()) return null;
+        try {
+            String h = config.uuid.trim();
+            return UUID.fromString(h.contains("-") ? h : h.replaceFirst("(\\w{8})(\\w{4})(\\w{4})(\\w{4})(\\w{12})", "$1-$2-$3-$4-$5"));
+        } catch (IllegalArgumentException ignored) { return null; }
+    }
+
+    @Override public void onInitializeClient() {
+        config = BikiConfig.load();
+        BikiCapFeature.register();
+        ClientTickEvents.END_CLIENT_TICK.register(BikiEmote::tick);
+        hudEnabled = config.hudEnabled; showLogo = config.showLogo; performanceEnabled = config.performanceEnabled;
+        keystrokesEnabled = config.keystrokesEnabled; cpsEnabled = config.cpsEnabled; customCrosshairEnabled = config.customCrosshairEnabled;
+        if (config.connected()) { api = new BikiApi(config); players = new PlayerCache(api); }
+        BikiSmokeTest.register();
+        hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> BikiHud.render(drawContext));
+        ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {
+            while (hubKey.wasPressed()) {
+                if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null) mc.setScreen(new BikiHubScreen());
+            }
+            if (mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) mc.setScreen(new BikiTitleScreen());
+            BikiHud.tick(mc);
+            BikiClientFeatures.tick(mc);
+            if (performanceEnabled && !performanceApplied && mc.world != null) {
+                BikiPerformance.Preset preset;
+                try { preset = BikiPerformance.Preset.valueOf(config.performancePreset == null ? "LOW" : config.performancePreset); }
+                catch (IllegalArgumentException ignored) { preset = BikiPerformance.Preset.LOW; }
+                BikiPerformance.apply(mc, preset);
+                performanceApplied = true;
+            }
+            if (online()) players.tick(mc);
+        });
+    }
+}

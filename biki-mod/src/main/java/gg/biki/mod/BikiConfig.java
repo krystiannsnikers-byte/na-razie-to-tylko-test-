@@ -1,0 +1,53 @@
+package gg.biki.mod;
+
+import com.google.gson.Gson;
+import net.fabricmc.loader.api.FabricLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Local BIKI MOD preferences plus optional short-lived account connection data. */
+public final class BikiConfig {
+    public String apiUrl, token, uuid, nickname;
+    public boolean hudEnabled = true;
+    public boolean showLogo = true;
+    public boolean performanceEnabled = true;
+    public boolean keystrokesEnabled = true;
+    public boolean cpsEnabled = true;
+    public boolean customCrosshairEnabled = false;
+    public String performancePreset = "LOW";
+    /** Emotes on the eight places of the wheel; empty text means a free place. */
+    public String[] slots;
+
+    public String[] wheel() {
+        if (slots == null || slots.length != 8) {
+            slots = new String[]{"bow", "bk-moonwalk", "biki-dance", "bk-breakdance", "biki-walk", "bk-robot", "", ""};
+        }
+        return slots;
+    }
+
+    public boolean connected() { return apiUrl != null && !apiUrl.isBlank(); }
+
+    public static BikiConfig load() {
+        try {
+            Path p = FabricLoader.getInstance().getConfigDir().resolve("biki-mod.json");
+            if (!Files.exists(p)) return new BikiConfig();
+            Gson gson = new Gson();
+            BikiConfig c = gson.fromJson(Files.readString(p), BikiConfig.class);
+            if (c == null) c = new BikiConfig();
+            Path session = FabricLoader.getInstance().getConfigDir().resolve("biki-mod.json");
+            if (Files.exists(session)) {
+                BikiConfig auth = gson.fromJson(Files.readString(session), BikiConfig.class);
+                if (auth != null) { c.apiUrl = auth.apiUrl; c.token = auth.token; c.uuid = auth.uuid; }
+            }
+            return c;
+        } catch (Exception e) { return new BikiConfig(); }
+    }
+
+    public void save() {
+        try {
+            Path p = FabricLoader.getInstance().getConfigDir().resolve("biki-mod.json");
+            Files.createDirectories(p.getParent());
+            Files.writeString(p, new Gson().toJson(this));
+        } catch (Exception ignored) {}
+    }
+}

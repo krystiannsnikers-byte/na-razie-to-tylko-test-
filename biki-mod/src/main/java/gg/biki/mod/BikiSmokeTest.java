@@ -1,0 +1,67 @@
+package gg.biki.mod;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.SplashOverlay;
+import net.minecraft.client.option.Perspective;
+import net.minecraft.client.util.ScreenshotRecorder;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Only runs with -Dbiki.smoke=true (the build server): walks through the mod and saves screenshots. */
+final class BikiSmokeTest {
+    private static final List<Runnable> STEPS = new ArrayList<>();
+    private static int wait = 100, step, splashShots;
+
+    private BikiSmokeTest() {}
+
+    private static void shot(MinecraftClient mc, String name) {
+        ScreenshotRecorder.saveScreenshot(mc.runDirectory, name + ".png", mc.getFramebuffer(), message -> {});
+    }
+    private static void then(int ticks, Runnable run) {
+        STEPS.add(() -> { run.run(); wait = ticks; });
+    }
+
+    static void register() {
+        if (!Boolean.getBoolean("biki.smoke")) return;
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (mc.getOverlay() instanceof SplashOverlay) {
+                if (++splashShots == 8) shot(mc, "01-loading");
+                return;
+            }
+            if (mc.player == null || mc.world == null) return;
+            if (STEPS.isEmpty()) plan(mc);
+            if (--wait > 0) return;
+            if (step < STEPS.size()) STEPS.get(step++).run();
+        });
+    }
+
+    private static void plan(MinecraftClient mc) {
+        wait = 160;
+        then(20, () -> {
+            if (BikiModClient.players != null) BikiModClient.players.debugWear(mc.player.getUuid(),
+                    "bk-cape-nebula", "capes", "bk-hat-crown", "hats", "bk-wings-angel", "wings", "bk-aura-violet", "auras");
+            BikiModClient.setHudEnabled(true);
+            mc.player.setPitch(5f);
+            mc.setScreen(null);
+        });
+        then(10, () -> shot(mc, "02-hud"));
+        then(20, () -> mc.setScreen(new BikiTitleScreen()));
+        then(5, () -> shot(mc, "03-main-menu"));
+        then(20, () -> mc.setScreen(new BikiHubScreen()));
+        then(5, () -> shot(mc, "04-mod-menu"));
+        then(20, () -> mc.setScreen(new BikiWheelScreen()));
+        then(5, () -> shot(mc, "05-wheel"));
+        then(20, () -> mc.setScreen(new BikiEmotesScreen()));
+        then(5, () -> shot(mc, "06-emotes"));
+        then(30, () -> { mc.setScreen(null); mc.options.setPerspective(Perspective.THIRD_PERSON_BACK); });
+        then(5, () -> shot(mc, "07-cosmetics-back"));
+        for (String id : BikiCatalog.EMOTES.keySet()) {
+            int at = id.equals("bk-breakdance") ? 64 : 34;
+            then(at, () -> BikiEmote.start(mc, id));
+            then(30, () -> shot(mc, "08-emote-" + id));
+            then(140, () -> {});
+        }
+        then(10, mc::scheduleStop);
+    }
+}
