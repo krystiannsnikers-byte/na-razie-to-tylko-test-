@@ -45,7 +45,8 @@ public abstract class AbstractClientPlayerMixin {
     private PlayerCache.Item biki$item() {
         if (BikiModClient.players == null) return null;
         PlayerCache.Item cape = BikiModClient.players.first(((AbstractClientPlayerEntity) (Object) this).getUuid(), "capes");
-        return cape != null && (cape.id().equals("bk-cape-nebula") || cape.id().equals("bk-cape-sunset")) ? cape : null;
+        java.util.UUID id = ((AbstractClientPlayerEntity) (Object) this).getUuid();
+        return cape != null && !gg.biki.mod.BikiEmote.hidesCape(id) && (cape.id().equals("bk-cape-nebula") || cape.id().equals("bk-cape-sunset")) ? cape : null;
     }
 
     @Inject(method = "getCapeTexture", at = @At("HEAD"), cancellable = true)

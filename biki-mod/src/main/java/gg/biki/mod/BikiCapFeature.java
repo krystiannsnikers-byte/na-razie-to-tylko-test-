@@ -68,7 +68,7 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
         PlayerCache.Item hat = BikiModClient.players == null ? null : BikiModClient.players.first(player.getUuid(), "hats");
         PlayerCache.Item wings = BikiModClient.players == null ? null : BikiModClient.players.first(player.getUuid(), "wings");
         BikiEmote.Playing emote = BikiEmote.get(player.getUuid());
-        boolean capEmote = emote != null && (emote.id().equals("bow") || emote.id().equals("biki-dance"));
+        boolean capEmote = emote != null && emote.id().equals("bow");
 
         if (capEmote) {
             long t = emote.time();

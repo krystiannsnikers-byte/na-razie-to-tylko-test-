@@ -18,7 +18,7 @@ public abstract class AbstractClientPlayerMixin {
         if (BikiModClient.players == null) return;
         AbstractClientPlayerEntity self = (AbstractClientPlayerEntity) (Object) this;
         PlayerCache.Item cape = BikiModClient.players.first(self.getUuid(), "capes");
-        if (cape == null || !(cape.id().equals("bk-cape-nebula") || cape.id().equals("bk-cape-sunset"))) return;
+        if (cape == null || gg.biki.mod.BikiEmote.hidesCape(self.getUuid()) || !(cape.id().equals("bk-cape-nebula") || cape.id().equals("bk-cape-sunset"))) return;
         Identifier texture = Identifier.of("biki_mod", "textures/cape/" + cape.id() + "_" + (System.currentTimeMillis() / 110 % 16) + ".png");
         SkinTextures s = cir.getReturnValue();
         cir.setReturnValue(new SkinTextures(s.texture(), s.textureUrl(), texture, s.elytraTexture(), s.model(), s.secure()));

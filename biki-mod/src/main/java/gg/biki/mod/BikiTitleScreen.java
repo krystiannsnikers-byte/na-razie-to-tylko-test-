@@ -34,11 +34,10 @@ public final class BikiTitleScreen extends Screen {
         buttons.add(new Button("TRYB JEDNOOSOBOWY", null, cx - 80, y, 160, 20, false, () -> client.setScreen(new SelectWorldScreen(this))));
         buttons.add(new Button("TRYB WIELOOSOBOWY", null, cx - 80, y + 24, 160, 20, false, () -> client.setScreen(new MultiplayerScreen(this))));
         buttons.add(new Button("SKLEP", null, cx - 80, y + 48, 160, 20, true, BikiTitleScreen::openShop));
-        String[][] icons = {Ui.SLIDERS, Ui.EMOTE, Ui.GEAR, Ui.GLOBE, Ui.EXIT};
-        String[] names = {"Ustawienia BIKI", "Emotki (w grze)", "Opcje Minecraft", "Język", "Wyjdź z gry"};
+        String[][] icons = {Ui.SLIDERS, Ui.GEAR, Ui.GLOBE, Ui.EXIT};
+        String[] names = {"Ustawienia BIKI", "Opcje Minecraft", "Język", "Wyjdź z gry"};
         Runnable[] runs = {
                 () -> client.setScreen(new BikiHubScreen()),
-                () -> {},
                 () -> client.setScreen(new OptionsScreen(this, client.options)),
                 () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())),
                 () -> client.scheduleStop()

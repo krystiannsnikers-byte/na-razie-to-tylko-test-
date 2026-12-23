@@ -38,6 +38,12 @@ public final class BikiEmote {
 
     public static void preview(UUID player, String id) { previewPlayer = player; preview = id; }
 
+    /** The cape cannot follow moves that tip or flip the whole body, so it is put away for them. */
+    public static boolean hidesCape(UUID player) {
+        Playing p = get(player);
+        return p != null && (p.id().equals("biki-dance") || p.id().equals("bk-breakdance") || p.id().equals("bow"));
+    }
+
     public static Playing get(UUID player) {
         if (preview != null && player.equals(previewPlayer)) {
             long at = (System.currentTimeMillis() % BikiCatalog.EMOTES.get(preview).duration());
