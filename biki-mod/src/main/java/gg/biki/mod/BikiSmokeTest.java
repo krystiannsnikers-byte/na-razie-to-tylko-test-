@@ -26,7 +26,7 @@ final class BikiSmokeTest {
         if (!Boolean.getBoolean("biki.smoke")) return;
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.getOverlay() instanceof SplashOverlay) {
-                if (++splashShots == 8) shot(mc, "01-loading");
+                if (++splashShots % 12 == 0 && splashShots <= 60) shot(mc, "01-loading-" + splashShots);
                 return;
             }
             if (mc.player == null || mc.world == null) return;

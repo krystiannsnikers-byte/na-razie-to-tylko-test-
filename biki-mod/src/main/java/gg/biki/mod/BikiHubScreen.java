@@ -54,10 +54,10 @@ public final class BikiHubScreen extends Screen {
                 toggle("HUD", () -> BikiModClient.hudEnabled, BikiModClient::setHudEnabled),
                 toggle("Licznik CPS", () -> BikiModClient.cpsEnabled, BikiModClient::setCpsEnabled),
                 toggle("Keystrokes", () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled),
-                toggle("Własny celownik", () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled),
+                toggle("Celownik", () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled),
                 action(() -> "Przesuń HUD", () -> client.setScreen(new BikiHudEditorScreen())));
         List<Row> visual = List.of(
-                toggle("Logo przy nicku", () -> BikiModClient.showLogo, BikiModClient::setShowLogo),
+                toggle("Logo w nicku", () -> BikiModClient.showLogo, BikiModClient::setShowLogo),
                 toggle("Hitboxy", () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v),
                 action(() -> "Emotki", () -> client.setScreen(new BikiEmotesScreen())),
                 action(() -> "Koło emotek (V)", () -> client.setScreen(new BikiWheelScreen())));

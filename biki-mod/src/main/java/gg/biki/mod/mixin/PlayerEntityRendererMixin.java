@@ -18,6 +18,9 @@ public abstract class PlayerEntityRendererMixin {
         BikiEmote.Playing emote = BikiEmote.get(player.getUuid());
         if (emote == null) return;
         float s = emote.strength(), t = emote.time() / 1000f;
+        // The camera looks from the front, so lean and glide moves turn side-on to be visible.
+        float side = switch (emote.id()) { case "biki-dance" -> 80f; case "bk-moonwalk" -> 90f; case "bow" -> 45f; default -> 0f; };
+        if (side != 0f) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * s));
         if (emote.id().equals("bk-moonwalk") && BikiEmote.preview == null) {
             // Slides backwards, turns around and slides back to where it started.
             float half = emote.duration() / 2000f;
