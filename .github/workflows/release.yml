@@ -1684,3 +1684,5 @@ jobs:
             ${{ runner.temp }}/biki-source/**/release/*.blockmap
           fail_on_unmatched_files: true
 
+
+# Rebuild 0.9.11 with the published BIKI MOD 0.8.0 package.
