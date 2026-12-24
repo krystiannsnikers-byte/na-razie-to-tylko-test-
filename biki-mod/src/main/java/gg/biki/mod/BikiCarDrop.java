@@ -38,7 +38,7 @@ public final class BikiCarDrop {
             if (config.carDeath && health <= 0f && previous > 0f) startDeath();
             else if (config.carLow && health > 0f && health <= LOW && previous > LOW && now - lastLow > 8000) startLow();
         }
-        if (health > 0f) deathStart = 0;
+        if (health > 0f && previous <= 0f) deathStart = 0; // respawned
         if (lowStart > 0 && !lowLanded && now - lowStart >= 380) { lowLanded = true; crash(mc, 0.5f); }
         if (deathStart > 0 && !deathLanded && now - deathStart >= 520) { deathLanded = true; crash(mc, 1f); }
         previous = health;

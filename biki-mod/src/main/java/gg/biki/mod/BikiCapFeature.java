@@ -58,9 +58,9 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
         pompom = build(ModelPartBuilder.create().uv(0, 0).cuboid(-1.6f, -16f, -1.6f, 3.2f, 3.2f, 3.2f)
                 .uv(0, 0).cuboid(-2.1f, -15.4f, -1.1f, 4.2f, 2f, 2.2f).uv(0, 0).cuboid(-1.1f, -15.4f, -2.1f, 2.2f, 2f, 4.2f));
         // One wing as a fan of single feathers growing towards +x; the other one is mirrored when drawn.
-        feathers = fan(6, 9.5f, 13f, -34f, 17f, 2.4f, 0f);
-        tips = fan(7, 7f, 12f, -22f, 17f, 1.7f, 0.5f);
-        down = fan(5, 4.5f, 7f, -30f, 20f, 2.6f, 1f);
+        feathers = fan(6, 9f, 15f, -58f, 14f, 2.4f, 0f);
+        tips = fan(6, 6f, 12f, -48f, 14f, 1.8f, 0.5f);
+        down = fan(4, 4f, 8f, -50f, 18f, 2.6f, 1f);
     }
 
     /** Feathers leaving the root at growing angles; the middle ones are the longest. */

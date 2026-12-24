@@ -32,9 +32,9 @@ public final class BikiHudEditorScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("KEYSTROKES  •  WASD / LMB / RMB"), px + panelW / 2, py + 25, fade(0xFFB999FF, e));
 
         int x = BikiHud.infoX(), y = BikiHud.infoY();
-        drawWidget(c, mx, my, x, y, 192, 58, "BIKI / PERFORMANCE", e);
-        c.drawTextWithShadow(textRenderer, Text.literal("FPS 120   PING 35 ms"), x + 8, y + 24, fade(0xFFFFFFFF, e));
-        c.drawTextWithShadow(textRenderer, Text.literal("XYZ 120 / 64 / -30"), x + 8, y + 40, fade(0xFFD8C9F0, e));
+        drawWidget(c, mx, my, x, y, 126, 90, "BIKI / INFO", e);
+        c.drawTextWithShadow(textRenderer, Text.literal("120 FPS    35 ms"), x + 8, y + 24, fade(0xFFFFFFFF, e));
+        c.drawTextWithShadow(textRenderer, Text.literal("120 / 64 / -30"), x + 8, y + 40, fade(0xFFD8C9F0, e));
         x = BikiHud.keysX(); y = BikiHud.keysY();
         boolean keyHover = hit(mx, my, x, y, 104, 72);
         c.fill(x - 3, y - 3, x + 107, y + 75, fade(keyHover ? 0xFF8052B5 : 0x603E2B59, e));
@@ -76,7 +76,7 @@ public final class BikiHudEditorScreen extends Screen {
             if (hit(x, y, width / 2 - 112, height - 48, 105, 20)) { BikiHud.reset(width, height); return true; }
             if (hit(x, y, width / 2 + 7, height - 48, 105, 20)) { BikiHud.save(); close(); return true; }
             int px = BikiHud.infoX(), py = BikiHud.infoY();
-            if (hit(x, y, px, py, 192, 58)) { dragging = "info"; ox = (int)x - px; oy = (int)y - py; return true; }
+            if (hit(x, y, px, py, 126, 90)) { dragging = "info"; ox = (int)x - px; oy = (int)y - py; return true; }
             px = BikiHud.keysX(); py = BikiHud.keysY();
             if (hit(x, y, px - 3, py - 3, 110, 78)) { dragging = "keys"; ox = (int)x - px; oy = (int)y - py; return true; }
             px = BikiHud.crossX(); py = BikiHud.crossY();

@@ -12,6 +12,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Extra HUD panels under the coordinates: clock, speed, biome, session time, combo and item counts. */
@@ -47,38 +49,69 @@ public final class BikiWidgets {
         lastZ = mc.player.getZ();
     }
 
-    static void render(DrawContext c, MinecraftClient mc, int x, int y) {
+    private record Row(String[] icon, String value, String extra) {}
+
+    /** One card: FPS and ping on top, a line for every other enabled reading, item counts at the bottom. */
+    static void card(DrawContext c, MinecraftClient mc, int x, int y, int ping) {
         BikiConfig cfg = BikiModClient.config;
-        if (cfg.clockShown) y = line(c, mc, x, y, "Godzina", LocalTime.now().format(CLOCK));
+        List<Row> rows = new ArrayList<>();
+        if (cfg.coordsShown) {
+            var pos = mc.player.getBlockPos();
+            String facing = switch (mc.player.getHorizontalFacing()) { case NORTH -> "N"; case SOUTH -> "S"; case WEST -> "W"; default -> "E"; };
+            rows.add(new Row(Ui.PIN, pos.getX() + " / " + pos.getY() + " / " + pos.getZ(), facing));
+        }
+        if (cfg.clockShown) rows.add(new Row(Ui.GEAR, LocalTime.now().format(CLOCK), ""));
         if (cfg.sessionShown) {
             long minutes = (System.currentTimeMillis() - STARTED) / 60000;
-            y = line(c, mc, x, y, "Grasz", (minutes / 60) + " h " + (minutes % 60) + " min");
+            rows.add(new Row(Ui.NOTE, (minutes / 60) + " h " + (minutes % 60) + " min", ""));
         }
-        if (cfg.speedShown) y = line(c, mc, x, y, "Prędkość", String.format(Locale.ROOT, "%.1f m/s", speed));
+        if (cfg.speedShown) rows.add(new Row(Ui.RUN, String.format(Locale.ROOT, "%.1f m/s", speed), ""));
         if (cfg.biomeShown && mc.world != null) {
             String biome = mc.world.getBiome(mc.player.getBlockPos()).getKey()
                     .map(k -> Text.translatable("biome." + k.getValue().getNamespace() + "." + k.getValue().getPath()).getString()).orElse("?");
-            y = line(c, mc, x, y, "Biom", biome);
+            rows.add(new Row(Ui.GLOBE, biome, ""));
         }
-        if (cfg.comboShown && combo > 1) y = line(c, mc, x, y, "Combo", "x" + combo);
+        if (cfg.comboShown && combo > 1) rows.add(new Row(Ui.SWORD, "Combo", "x" + combo));
+        List<ItemStack> items = new ArrayList<>();
+        List<Integer> counts = new ArrayList<>();
         if (cfg.countsShown) {
-            int ix = x;
             for (Item item : COUNTED) {
                 int count = mc.player.getInventory().count(item);
-                if (count == 0) continue;
-                BikiHud.panel(c, ix, y, 22 + mc.textRenderer.getWidth("" + count) + 6, 20);
-                c.drawItem(new ItemStack(item), ix + 4, y + 2);
-                c.drawTextWithShadow(mc.textRenderer, Text.literal("" + count), ix + 23, y + 6, Ui.TEXT);
-                ix += 31 + mc.textRenderer.getWidth("" + count);
+                if (count > 0) { items.add(new ItemStack(item)); counts.add(count); }
             }
         }
-    }
+        boolean header = cfg.fpsShown || cfg.pingShown;
+        if (!header && rows.isEmpty() && items.isEmpty()) return;
 
-    private static int line(DrawContext c, MinecraftClient mc, int x, int y, String label, String value) {
-        int lw = mc.textRenderer.getWidth(label);
-        BikiHud.panel(c, x, y, lw + mc.textRenderer.getWidth(value) + 20, 16);
-        c.drawTextWithShadow(mc.textRenderer, Text.literal(label), x + 8, y + 4, 0xFFB99BFF);
-        c.drawTextWithShadow(mc.textRenderer, Text.literal(value), x + 13 + lw, y + 4, Ui.TEXT);
-        return y + 19;
+        int width = 118;
+        for (Row row : rows) width = Math.max(width, mc.textRenderer.getWidth(row.value() + row.extra()) + 36);
+        int itemsWidth = 8;
+        for (int count : counts) itemsWidth += 24 + mc.textRenderer.getWidth(String.valueOf(count));
+        width = Math.max(width, itemsWidth);
+        int height = (header ? 20 : 3) + rows.size() * 14 + (items.isEmpty() ? 0 : 20) + 3;
+        BikiHud.panel(c, x, y, width, height);
+        if (header) {
+            Ui.round(c, x + 2, y + 2, width - 4, 16, 5, 0xE07446D6);
+            if (cfg.fpsShown) c.drawTextWithShadow(mc.textRenderer, Text.literal(mc.getCurrentFps() + " FPS"), x + 8, y + 6, 0xFFFFFFFF);
+            if (cfg.pingShown) {
+                String ms = (ping < 0 ? "--" : ping) + " ms";
+                int color = ping < 0 ? 0xFFDDD6EE : ping < 80 ? 0xFF8CFFC0 : ping < 160 ? 0xFFFFD877 : 0xFFFF8A9A;
+                c.drawTextWithShadow(mc.textRenderer, Text.literal(ms), x + width - 8 - mc.textRenderer.getWidth(ms), y + 6, color);
+            }
+        }
+        int line = y + (header ? 21 : 4);
+        for (Row row : rows) {
+            Ui.icon(c, row.icon(), x + 8, line + 2, 1, 0xFFB99BFF);
+            c.drawTextWithShadow(mc.textRenderer, Text.literal(row.value()), x + 22, line + 3, Ui.TEXT);
+            if (!row.extra().isEmpty()) c.drawTextWithShadow(mc.textRenderer, Text.literal(row.extra()), x + width - 8 - mc.textRenderer.getWidth(row.extra()), line + 3, 0xFFB99BFF);
+            line += 14;
+        }
+        int ix = x + 6;
+        for (int i = 0; i < items.size(); i++) {
+            String count = String.valueOf(counts.get(i));
+            c.drawItem(items.get(i), ix, line + 2);
+            c.drawTextWithShadow(mc.textRenderer, Text.literal(count), ix + 18, line + 7, Ui.TEXT);
+            ix += 24 + mc.textRenderer.getWidth(count);
+        }
     }
 }
