@@ -23,33 +23,66 @@ patch("src/preview3d.ts", "export const has3D = (category: string) => ['capes', 
 patch("src/preview3d.ts", "    try {\n      v.animation = new IdleAnimation();\n",
       "    try {\n      if (category === 'none') bkClear(v);\n      if (bkHas(id)) { await bkDress(THREE, { IdleAnimation, SkinViewer }, v, id, true); return; }\n      v.animation = new IdleAnimation();\n")
 patch("src/preview3d.ts", "import * as THREE from 'three';\n", "import * as THREE from 'three';\nimport { bkHas, bkDress, bkClear } from './bk3d';\n")
-Path("src/components/ProductImage.tsx").write_text("""import { useEffect, useState } from 'react';
+Path("src/components/ProductImage.tsx").write_text("""import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { SkinViewer, IdleAnimation } from 'skinview3d';
 import { storeArtwork } from '../art';
 import { bkHas, bkThumb } from '../bk3d';
 import { webglOk } from '../webgl';
-import defaultSkin from '../assets/default-skin.png?inline';
+import { storeSkin } from '../steve';
 
 const SINGULAR: Record<string, string> = { capes: 'cape', wings: 'wings', animations: 'animation', auras: 'aura', accessories: 'accessory', hats: 'hat', bundles: 'bundle' };
 
 // A 3D picture of the cosmetic on a player; the flat drawing is shown until it is ready or without WebGL.
 export function ProductImage({ id, category }: { id: string; category: string }) {
   const [shot, setShot] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let alive = true;
     setShot(null);
-    if (webglOk && bkHas(id)) bkThumb(THREE, { SkinViewer, IdleAnimation }, id, defaultSkin).then((url: string) => { if (alive) setShot(url); }).catch(() => {});
-    return () => { alive = false; };
+    const el = box.current;
+    if (!el || !webglOk || !bkHas(id)) return;
+    // only cards that are on screen are drawn
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      storeSkin().then((skin) => bkThumb(THREE, { SkinViewer, IdleAnimation }, id, skin)).then((url: string) => { if (alive) setShot(url); }).catch(() => {});
+    }, { rootMargin: '80px' });
+    seen.observe(el);
+    return () => { alive = false; seen.disconnect(); };
   }, [id]);
   return shot
-    ? <div className="product-img art bk-shot" aria-hidden><img src={shot} alt="" /></div>
-    : <div className="product-img art" aria-hidden dangerouslySetInnerHTML={{ __html: storeArtwork(id, SINGULAR[category] ?? category) }} />;
+    ? <div ref={box} className="product-img art bk-shot" aria-hidden><img src={shot} alt="" /></div>
+    : <div ref={box} className="product-img art" aria-hidden dangerouslySetInnerHTML={{ __html: storeArtwork(id, SINGULAR[category] ?? category) }} />;
 }
 """, encoding="utf-8")
 
+# The store always shows cosmetics on Steve (loaded at run time; the built-in skin is the offline fallback).
+Path("src/steve.ts").write_text("""import defaultSkin from './assets/default-skin.png?inline';
+
+const STEVE = 'https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.1/assets/minecraft/textures/entity/player/wide/steve.png';
+let pending: Promise<string> | null = null;
+export function storeSkin(): Promise<string> {
+  if (!pending) pending = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(STEVE);
+    img.onerror = () => { pending = null; resolve(defaultSkin); };
+    img.src = STEVE;
+  });
+  return pending;
+}
+""", encoding="utf-8")
+patch("electron/main.ts", "img-src 'self' data: blob: ", "img-src 'self' data: blob: https://raw.githubusercontent.com ")
+P3 = "src/components/Preview3D.tsx"
+patch(P3, "height = 300 }: { id: string; category: string; height?: number }) {", "height = 300, steve = false }: { id: string; category: string; height?: number; steve?: boolean }) {")
+patch(P3, "  useEffect(() => { readActiveSkin(nick)", "  useEffect(() => { if (steve) { storeSkin().then(setSkin); return; } readActiveSkin(nick)")
+patch(P3, "}, [nick, nickSkin]);", "}, [nick, nickSkin, steve]);")
+patch(P3, "import { readActiveSkin, useNickSkin } from '../skin';", "import { readActiveSkin, useNickSkin } from '../skin';\nimport { storeSkin } from '../steve';")
+patch("src/pages/Store.tsx", "<Preview3D id={open.id} category={open.category} />", "<Preview3D id={open.id} category={open.category} steve />")
+
 # BIKI MOD is built for several Minecraft versions; each profile gets its own file.
-BUILDS = "const BIKI_BUILDS: Record<string, string> = { '1.20': '1.20.1', '1.20.1': '1.20.1', '1.20.3': '1.20.4', '1.20.4': '1.20.4', '1.21': '1.21.1', '1.21.1': '1.21.1' };\n"
+BUILDS = "const BIKI_BUILDS: Record<string, string> = { '1.20': '1.20.1', '1.20.1': '1.20.1', '1.20.2': '1.20.2', '1.20.3': '1.20.4', '1.20.4': '1.20.4', '1.20.5': '1.20.6', '1.20.6': '1.20.6', '1.21': '1.21.1', '1.21.1': '1.21.1' };\n"
 M = "electron/mods.ts"
 patch(M, "let bikiLatestPromise: Promise<{ version: string; filename: string; bytes: Buffer }> | null = null;\nasync function fetchLatestBikiMod()",
       BUILDS + "const bikiLatest = new Map<string, Promise<{ version: string; filename: string; bytes: Buffer }>>();\nasync function fetchLatestBikiMod(build: string)")
@@ -67,10 +100,10 @@ patch(M, "name.startsWith('biki-mod-fabric-1.21.1-') &&", "name.startsWith('biki
 patch(M, "!mcVersion || !['1.21', '1.21.1'].includes(mcVersion)) continue;", "!mcVersion || !BIKI_BUILDS[mcVersion]) continue;")
 
 U = "src/pages/Mods.tsx"
-patch(U, "['1.21', '1.21.1'].includes(mc)", "['1.20', '1.20.1', '1.20.3', '1.20.4', '1.21', '1.21.1'].includes(mc)")
-patch(U, "Fabric 1.21–1.21.1 · Java 21", "Fabric 1.20 · 1.20.1 · 1.20.3 · 1.20.4 · 1.21 · 1.21.1")
+patch(U, "['1.21', '1.21.1'].includes(mc)", "['1.20', '1.20.1', '1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6', '1.21', '1.21.1'].includes(mc)")
+patch(U, "Fabric 1.21–1.21.1 · Java 21", "Fabric 1.20–1.20.6 · 1.21 · 1.21.1")
 patch(U, "'WYMAGA FABRIC 1.21–1.21.1'", "'WYBIERZ FABRIC 1.20–1.21.1'")
-patch(U, "'BIKI MOD wymaga Fabric 1.21 lub 1.21.1.'", "'BIKI MOD działa na Fabric 1.20, 1.20.1, 1.20.3, 1.20.4, 1.21 i 1.21.1.'")
+patch(U, "'BIKI MOD wymaga Fabric 1.21 lub 1.21.1.'", "'BIKI MOD działa na Fabric 1.20–1.20.6, 1.21 i 1.21.1.'")
 
 # More performance mods (the same family Feather ships); the new cache key installs them on the next launch.
 patch("electron/perf.ts", "['sodium', 'lithium', 'ferrite-core', 'modernfix', 'dynamic-fps']",

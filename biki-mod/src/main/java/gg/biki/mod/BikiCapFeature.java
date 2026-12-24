@@ -58,16 +58,16 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
         pompom = build(ModelPartBuilder.create().uv(0, 0).cuboid(-1.6f, -16f, -1.6f, 3.2f, 3.2f, 3.2f)
                 .uv(0, 0).cuboid(-2.1f, -15.4f, -1.1f, 4.2f, 2f, 2.2f).uv(0, 0).cuboid(-1.1f, -15.4f, -2.1f, 2.2f, 2f, 4.2f));
         // One wing as a fan of single feathers growing towards +x; the other one is mirrored when drawn.
-        feathers = fan(6, 9f, 15f, -58f, 14f, 2.4f, 0f);
-        tips = fan(6, 6f, 12f, -48f, 14f, 1.8f, 0.5f);
-        down = fan(4, 4f, 8f, -50f, 18f, 2.6f, 1f);
+        feathers = fan(7, 6f, 16f, -44f, 12f, 2.4f, 0f);
+        tips = fan(6, 5f, 12f, -34f, 13f, 2f, 0.5f);
+        down = fan(4, 4f, 8f, -28f, 15f, 2.8f, 1f);
     }
 
-    /** Feathers leaving the root at growing angles; the middle ones are the longest. */
+    /** Feathers leaving the root at growing angles; the longest ones are on top, like a real wing. */
     private static ModelPart fan(int count, float shortest, float longest, float first, float step, float width, float depth) {
         ModelData data = new ModelData();
         for (int i = 0; i < count; i++) {
-            float length = shortest + (longest - shortest) * (float) Math.sin(Math.PI * (i + 1) / (count + 1.5));
+            float length = longest - (longest - shortest) * (float) Math.pow(i / (double) (count - 1), 0.8);
             float angle = (float) Math.toRadians(first + i * step);
             data.getRoot().addChild("f" + i, ModelPartBuilder.create().uv(0, 0).cuboid(1f, -width / 2f, 0f, length, width, 0.6f),
                     ModelTransform.of(0f, i * 0.5f, depth + i * 0.06f, 0f, 0f, angle));

@@ -37,25 +37,47 @@ async function bkDress(T,lib,v,id,keep){
  let spin=0, tick=null;
  if(BK_CAPES[id]){
   await v.loadCape(BK_CAPES[id][0]); spin=Math.PI-.45; let n=0;
-  state.timers.push(setInterval(()=>{n=(n+1)%16;v.loadCape(BK_CAPES[id][n]);},110));
+  state.timers.push(setInterval(()=>{n=(n+1)%16;v.loadCape(BK_CAPES[id][n]);},220));
  }else if(id==='bk-hat-crown'){
-  const g=group(p.skin.head,0,8,0);bkBox(T,g,9,2,9,0,0,0,0xffc83d);
-  for(const x of [-3.5,0,3.5])for(const z of [-4,4])bkBox(T,g,2,2.5,1,x,2.2,z,0xffdf6b);
-  bkBox(T,g,1.4,1.4,.4,0,0,4.6,0xa35cff,true);spin=.45;
+  const g=group(p.skin.head,0,8,0), gold=0xffc83d, light=0xffe27a, dark=0xd9981f;
+  bkBox(T,g,9.2,1.8,9.2,0,0,0,gold);bkBox(T,g,9.5,.4,9.5,0,-.9,0,dark);bkBox(T,g,9.5,.3,9.5,0,.9,0,light);
+  for(const x of [-3.9,3.9])for(const z of [-3.9,3.9]){bkBox(T,g,1.5,1.7,1.5,x,1.7,z,gold);bkBox(T,g,.8,1.5,.8,x,3.2,z,light);bkBox(T,g,1,1,1,x,4.3,z,0xff5c8a,true).rotation.set(.78,.78,0);}
+  for(const [x,z,w,d] of [[0,4.2,2,.8],[0,-4.2,2,.8],[4.2,0,.8,2],[-4.2,0,.8,2]]){bkBox(T,g,w,1.4,d,x,1.5,z,gold);bkBox(T,g,w*.55,.9,d*.55,x,2.6,z,light);}
+  bkBox(T,g,1.5,1.5,.5,0,0,4.75,0xa35cff,true).rotation.z=.78;
+  for(const x of [-2.9,2.9])bkBox(T,g,.9,.9,.4,x,0,4.75,0x4fd8ff,true);
+  spin=.45;
  }else if(id==='bk-hat-beanie'){
-  const g=group(p.skin.head,0,7.6,0);bkBox(T,g,9.4,2,9.4,0,0,0,0x5b25b5);bkBox(T,g,8.6,2.4,8.6,0,2,0,0x8b3dff);bkBox(T,g,6.4,1.4,6.4,0,3.8,0,0x8b3dff);bkBox(T,g,3,3,3,0,5.8,0,0xf7f1ff);spin=.45;
+  const g=group(p.skin.head,0,7.4,0);
+  bkBox(T,g,9.4,2,9.4,0,0,0,0x5b25b5);
+  for(let x=-3.9;x<=4;x+=1.3){bkBox(T,g,.55,2.1,.3,x,0,4.75,0x7a3be0);bkBox(T,g,.55,2.1,.3,x,0,-4.75,0x7a3be0);bkBox(T,g,.3,2.1,.55,4.75,0,x,0x7a3be0);bkBox(T,g,.3,2.1,.55,-4.75,0,x,0x7a3be0);}
+  [[8.9,1.2,1.5,0x8b3dff],[8.6,.6,2.4,0xf7f1ff],[8,1,3.2,0x8b3dff],[6.8,.9,4.1,0x9a52ff],[5,.8,4.9,0x9a52ff],[3,.6,5.5,0xa764ff]].forEach(([w,h,y,c])=>bkBox(T,g,w,h,w,0,y,0,c));
+  for(let i=0;i<3;i++){const c=bkBox(T,g,2.9,2.9,2.9,0,7,0,0xf7f1ff);c.rotation.set(i*.6,i*.9,i*.4);}
+  spin=.45;
  }else if(id.startsWith('bk-wings-')){
-  const shadow=id==='bk-wings-shadow', main=shadow?0x2a1b42:0xf8f4ff, tipColor=shadow?0x9b5cff:0x8fd4ff, wings=[];
+  const shadow=id==='bk-wings-shadow', wings=[];
+  const layers=shadow?[[7,7,18,-46,12,2.6,0,0x1d1230,false],[6,5,13,-36,13,2.2,.5,0x4b2a86,false],[4,4,9,-30,15,3,1,0x7d3fd6,false]]
+                     :[[7,7,18,-46,12,2.6,0,0x8cbcf0,false],[6,5,13,-36,13,2.2,.5,0xc4ddf5,false],[4,4,9,-30,15,3,1,0xe4ecf5,false]];
   for(const side of [-1,1]){
    const g=group(p.skin.body,side*1,2,-2.8);wings.push([g,side]);
-   [[3,2,6,3],[8,3.6,6,3],[12.5,5,5,3],[3.5,-1.2,5,4],[8,-.4,4,6]].forEach(([x,y,w,h])=>bkBox(T,g,w,h,.9,side*x,y,0,main));
-   [[4,-5,2,4],[8,-5.5,2,5],[11,-.5,2,6],[14,1,2,5]].forEach(([x,y,w,h])=>bkBox(T,g,w,h,.7,side*x,y,0,tipColor,shadow));
+   layers.forEach(([count,shortest,longest,first,step,width,depth,color,glow])=>{
+    for(let i=0;i<count;i++){
+     const len=longest-(longest-shortest)*Math.pow(i/(count-1),.8), a=(first+i*step)*Math.PI/180;
+     const f=new T.Group();f.position.set(0,-i*.4,-depth-i*.07);f.rotation.z=-side*a;g.add(f);
+     bkBox(T,f,len,width,.6,side*(1+len/2),0,0,color,glow);bkBox(T,f,1.6,width*.6,.6,side*(1.8+len),0,0,color,glow);
+    }
+   });
+   bkBox(T,g,4.5,1.2,1.2,side*2.4,3.2,-.8,shadow?0x3a2163:0xffffff).rotation.z=side*.6;
   }
-  tick=t=>wings.forEach(([g,side])=>g.rotation.y=side*(.5+.22*Math.sin(t*3)));spin=Math.PI-.35;
+  tick=t=>wings.forEach(([g,side])=>g.rotation.y=side*(.45+.25*Math.sin(t*3)));spin=Math.PI-.35;
  }else if(id.startsWith('bk-aura-')){
-  const frost=id==='bk-aura-frost', g=group(p,0,0,0), bits=[];
-  for(let i=0;i<22;i++)bits.push(bkBox(T,g,1,1,1,0,0,0,frost?(i%2?0xffffff:0x8ce6ff):(i%2?0xd9b8ff:0x9b4dff),true));
-  tick=t=>bits.forEach((b,i)=>{const a=t*1.6+i*1.7,r=9+(i%3);b.position.set(Math.cos(a)*r,-15+((t*5+i*3.1)%30),Math.sin(a)*r);});spin=.35;
+  const frost=id==='bk-aura-frost', g=group(p,0,0,0), bits=[], gems=[];
+  const colors=frost?[0xffffff,0x8ce6ff,0x4fb8ff]:[0xe4ccff,0xb46bff,0x7a2cf0];
+  const crystal=(size,c)=>{const m=new T.Mesh(new T.OctahedronGeometry(size),new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.75,roughness:.3}));m.scale.y=1.7;g.add(m);return m;};
+  for(let i=0;i<8;i++)gems.push(crystal(1.25,colors[i%3]));
+  for(let i=0;i<30;i++)bits.push(bkBox(T,g,.6,.6,.6,0,0,0,colors[i%3],true));
+  tick=t=>{gems.forEach((m,i)=>{const top=i%2, a=(top?-1:1)*t*1.2+i*Math.PI/4;m.position.set(Math.cos(a)*11,(top?0:-11)+Math.sin(t*2+i)*1.2,Math.sin(a)*11);m.rotation.y=t*2+i;});
+   bits.forEach((b,i)=>{const a=t*1.8+i*1.3,r=7+(i%4);b.position.set(Math.cos(a)*r,-16+((t*6+i*2.3)%30),Math.sin(a)*r);b.rotation.set(t+i,t*1.4,0);});};
+  spin=.35;
  }
  p.rotation.order='XYZ'; p.rotation.set(0,spin,0); p.position.set(0,0,0);
  if(tick)state.ticks.push(tick);
@@ -71,15 +93,21 @@ async function bkDress(T,lib,v,id,keep){
 // One hidden viewer renders still pictures for store cards, so a page never holds many WebGL contexts.
 let bkShooter=null, bkQueue=Promise.resolve(); const bkThumbs=new Map();
 function bkThumb(T,lib,id,skin){
- const key=id+'|'+skin.slice(-32);
- if(!bkThumbs.has(key))bkThumbs.set(key,bkQueue=bkQueue.catch(()=>{}).then(async()=>{
-  if(!bkShooter){bkShooter=new lib.SkinViewer({canvas:document.createElement('canvas'),width:360,height:420,preserveDrawingBuffer:true});bkShooter.renderPaused=true;}
-  const v=bkShooter; await v.loadSkin(skin); await bkDress(T,lib,v,id);
-  const s=bkState.get(v); if(s)s.timers.forEach(clearInterval);
-  v.animation&&v.animation.update(v.playerObject,id==='bk-breakdance'?0.6:0.05);
-  v.zoom=id.includes('wings')||id.includes('aura')||BK_EMOTES.includes(id)?.7:id.includes('hat')?1:.85;
-  v.render(); const url=v.canvas.toDataURL('image/png'); bkClear(v); return url;
- }));
+ const key='bkthumb4:'+id+'|'+skin.slice(-24);
+ if(!bkThumbs.has(key)){
+  let saved=null; try{saved=localStorage.getItem(key);}catch(e){}
+  bkThumbs.set(key,saved?Promise.resolve(saved):bkQueue=bkQueue.catch(()=>{}).then(async()=>{
+   await new Promise(r=>setTimeout(r,60)); // let the page breathe between pictures
+   if(!bkShooter){bkShooter=new lib.SkinViewer({canvas:document.createElement('canvas'),width:240,height:280,pixelRatio:1,preserveDrawingBuffer:true});bkShooter.renderPaused=true;}
+   const v=bkShooter; await v.loadSkin(skin); await bkDress(T,lib,v,id);
+   const s=bkState.get(v); if(s){(s.timers||[s.timer]).forEach(clearInterval);}
+   v.animation&&v.animation.update(v.playerObject,id==='bk-breakdance'?0.6:0.05);
+   v.zoom=id.includes('wings')||id.includes('aura')||BK_EMOTES.includes(id)?.68:id.includes('hat')?.95:.85;
+   v.render(); const url=v.canvas.toDataURL('image/png'); bkClear(v);
+   try{localStorage.setItem(key,url);}catch(e){}
+   return url;
+  }));
+ }
  return bkThumbs.get(key);
 }
 export { bkHas, bkDress, bkThumb, bkClear };
