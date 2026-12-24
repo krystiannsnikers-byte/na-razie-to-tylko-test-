@@ -58,7 +58,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:BIKI_PROJECT_DIR
-          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.9.10'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.9.10'; if(l.packages && l.packages['']) l.packages[''].version='0.9.10'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
+          node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='0.9.11'; fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n'); if(fs.existsSync('package-lock.json')) { const l=JSON.parse(fs.readFileSync('package-lock.json','utf8')); l.version='0.9.11'; if(l.packages && l.packages['']) l.packages[''].version='0.9.11'; fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2)+'\n'); }"
 
 
       - name: Apply launcher compatibility fixes
@@ -1069,7 +1069,7 @@ jobs:
           if old not in s: raise SystemExit("Nie znaleziono starej animacji logo ekranu startowego.")
           s = s.replace(old, new, 1)
           s = s.replace("@keyframes bikiBootSpin { to { transform:rotate(360deg); } }", "@keyframes bikiBootPulse { from { transform:scale(.97); box-shadow:0 0 18px rgba(145,75,255,.18); } to { transform:scale(1.03); box-shadow:0 0 38px rgba(145,75,255,.42); } }", 1)
-          s += "\n/* BIKI 0.9.10 shop icons */\n.product-img.art{background:radial-gradient(circle at 50% 42%,rgba(150,92,245,.30),rgba(14,10,24,0) 70%);} .product-img .art-svg{filter:drop-shadow(0 8px 14px rgba(145,75,255,.45));transition:transform .22s ease,filter .22s ease;} .product-img:hover .art-svg{transform:translateY(-4px) scale(1.08);filter:drop-shadow(0 12px 20px rgba(185,140,255,.7));}\n"
+          s += "\n/* BIKI 0.9.11 shop icons */\n.product-img.art{background:radial-gradient(circle at 50% 42%,rgba(150,92,245,.30),rgba(14,10,24,0) 70%);} .product-img .art-svg{filter:drop-shadow(0 8px 14px rgba(145,75,255,.45));transition:transform .22s ease,filter .22s ease;} .product-img:hover .art-svg{transform:translateY(-4px) scale(1.08);filter:drop-shadow(0 12px 20px rgba(185,140,255,.7));}\n"
           p.write_text(s, encoding="utf-8")
           print("OK: startup screen contents visible; stable BIKI logo pulse replaces spinning text.")
           '@ | python -
@@ -1180,7 +1180,7 @@ jobs:
           print("BIKI MOD bundle verified and configured to refresh before launch: " + str(modfile))
           '@ | python -
           if (-not (Test-Path (Join-Path $resources "biki-mod.jar"))) { throw "Nie udało się dołączyć BIKI MOD." }
-          Write-Host "BIKI MOD dołączony do BIKI Launcher 0.9.10."
+          Write-Host "BIKI MOD dołączony do BIKI Launcher 0.9.11."
 
       - name: Inspect launcher TypeScript integration
         shell: pwsh
@@ -1665,7 +1665,7 @@ jobs:
       - name: Save Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BIKI-Launcher-0.9.10-Windows-x64
+          name: BIKI-Launcher-0.9.11-Windows-x64
           path: ${{ runner.temp }}/biki-source/**/release/*.exe
           if-no-files-found: error
           retention-days: 30
@@ -1673,8 +1673,8 @@ jobs:
       - name: Publish BIKI Launcher release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.10
-          name: BIKI Launcher 0.9.10
+          tag_name: v0.9.11
+          name: BIKI Launcher 0.9.11
           draft: false
           prerelease: false
           make_latest: true

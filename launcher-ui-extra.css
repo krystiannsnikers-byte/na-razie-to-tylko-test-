@@ -26,3 +26,25 @@ main{background:radial-gradient(700px 420px at 12% 8%,rgba(150,92,245,.20),trans
 .sidebar .account-wrap .account-text{flex-direction:row!important}
 .sidebar .account-wrap .account-text small{margin:0}
 *{backdrop-filter:none!important}
+
+/* Store: large 3D cards */
+.grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; gap: 16px !important; }
+.product { transition: transform .18s, border-color .18s, box-shadow .18s; border-radius: 18px !important; overflow: hidden; }
+.product:hover { transform: translateY(-4px); border-color: #9b6bff !important; box-shadow: 0 14px 34px rgba(123,63,230,.25); }
+.product-img.bk-shot { display: grid; place-items: center; height: 220px; background: radial-gradient(ellipse at 50% 60%, rgba(139,61,255,.3), transparent 65%); }
+.product-img.bk-shot img { display: block; height: 210px; width: 100%; object-fit: contain; }
+
+/* Mods page: hero card and two-column list */
+.biki-mod-feature { border-radius: 22px !important; padding: 24px !important; border: 1px solid rgba(155,107,255,.55) !important;
+  background: radial-gradient(ellipse at 0% 0%, rgba(155,107,255,.35), transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(255,111,174,.22), transparent 55%), #17141f !important; }
+.biki-mod-feature-icon { background: #fff !important; color: #17131f !important; border-radius: 50% !important; font-weight: 800; }
+.mods-discovery-tabs { display: inline-flex !important; gap: 4px; padding: 5px; border-radius: 999px; background: #17151d; border: 1px solid #2b2735; }
+.mods-discovery-tabs button { border: 0 !important; border-radius: 999px !important; padding: 9px 18px !important; }
+.mods-discovery-tabs button.active { background: #f1ecfb !important; color: #17131f !important; }
+.mods-results { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px !important; }
+.mods-result { border-radius: 16px !important; transition: border-color .15s, background .15s; }
+.mods-result:hover { border-color: #9b6bff !important; background: #1d1927 !important; }
+.mods-result-icon { border-radius: 14px !important; }
+
+/* The preview window must cover the screen, not the scrolled page. */
+.page:has(.modal-back), main:has(.modal-back) { animation: none !important; transform: none !important; filter: none !important; }
