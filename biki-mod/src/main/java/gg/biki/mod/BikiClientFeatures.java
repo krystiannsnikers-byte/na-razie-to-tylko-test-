@@ -1,6 +1,7 @@
 package gg.biki.mod;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.block.Block;
 import net.minecraft.item.BlockItem;
 import net.minecraft.sound.SoundEvents;
@@ -85,10 +86,14 @@ public final class BikiClientFeatures {
         boolean nl=mc.options.attackKey.isPressed(), nu=mc.options.useKey.isPressed();
         if (keyboardSounds && (nw&&!w || na&&!a || ns&&!s || nd&&!d || nj&&!jump || nr&&!sprint))
             play(mc, KEY);
-        if (mouseSounds && hitSounds && nl && !attack) play(mc, HIT);
-        if (mouseSounds && placeSounds && nu && !use
+        if (hitSounds && nl && !attack) play(mc, HIT);
+        if (placeSounds && nu && !use
                 && mc.crosshairTarget instanceof BlockHitResult
                 && mc.player.getMainHandStack().getItem() instanceof BlockItem) play(mc, PLACE);
+        var p = mc.player;
+        if (BikiModClient.config.autoSprint && mc.currentScreen == null && p.input.movementForward > 0 && !p.isSneaking()
+                && !p.isUsingItem() && !p.horizontalCollision && !p.hasStatusEffect(StatusEffects.BLINDNESS)
+                && (p.getHungerManager().getFoodLevel() > 6 || p.getAbilities().allowFlying)) p.setSprinting(true);
         w=nw; a=na; s=ns; d=nd; jump=nj; sprint=nr; attack=nl; use=nu;
         if (!hitboxesApplied || appliedHitboxes != hitboxes) {
             mc.getEntityRenderDispatcher().setRenderHitboxes(hitboxes);

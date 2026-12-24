@@ -9,7 +9,8 @@
     "PlayerListHudMixin",
     "LivingEntityRendererMixin",
     "PlayerEntityRendererMixin",
-    "SplashOverlayMixin"
+    "SplashOverlayMixin",
+    "GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

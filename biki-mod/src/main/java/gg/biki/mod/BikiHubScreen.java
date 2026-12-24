@@ -12,146 +12,216 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Mod menu: one rounded window with every category visible at once and a search box. */
+/** Mod menu: a wide window with tabs, search and one tile per feature (switch at the bottom, options above it). */
 public final class BikiHubScreen extends Screen {
     private record Row(Supplier<String> label, BooleanSupplier on, Runnable click) {}
-    private record Category(String name, int color, List<Row> rows) {}
-    private record Box(Row row, int x, int y, int w) {}
-    private static final int ROW = 16, HEAD = 20, GAP = 6;
-    private final List<Category> categories = new ArrayList<>();
-    private final List<Box> boxes = new ArrayList<>();
+    /** on == null means the tile has no switch: its bottom button runs the action. */
+    private record Module(String tab, String name, String[] icon, BooleanSupplier on, Runnable click, String button, List<Row> options) {}
+    private record Hit(int x, int y, int w, int h, Runnable run) {}
+    private static final String[] TABS = {"Wszystko", "HUD", "PvP", "Wygląd", "Dźwięki", "Inne"};
+    private static final int GAP = 6, CARD_H = 76, HEADER = 50;
+    private static final int GREEN = 0xFF2E9E5B, GREEN_HOVER = 0xFF37B96C, RED = 0xFF8E2F45, RED_HOVER = 0xFFAA3953;
+    private static int tab;
+    private final List<Module> modules = new ArrayList<>();
+    private final List<Hit> hits = new ArrayList<>();
+    private Module open;
     private TextFieldWidget search;
     private int scroll, maxScroll, px, py, pw, ph;
     private float intro;
 
     public BikiHubScreen() { super(Text.literal("BIKI")); }
 
-    private static Row toggle(String name, BooleanSupplier get, Consumer<Boolean> set) {
-        return new Row(() -> name, get, () -> { set.accept(!get.getAsBoolean()); BikiClientFeatures.save(); });
+    /** Smoke test only: shows the options of one tile. */
+    void debugOpen(String name) { open = modules.stream().filter(m -> m.name().equals(name)).findFirst().orElse(null); }
+
+    private static void flip(BooleanSupplier get, Consumer<Boolean> set) {
+        set.accept(!get.getAsBoolean());
+        if (BikiModClient.config != null) BikiModClient.config.save();
+        BikiClientFeatures.save();
+    }
+    private void module(String tabName, String name, String[] icon, BooleanSupplier get, Consumer<Boolean> set, Row... options) {
+        modules.add(new Module(tabName, name, icon, get, () -> flip(get, set), null, List.of(options)));
+    }
+    private void button(String tabName, String name, String[] icon, String label, Runnable run, Row... options) {
+        modules.add(new Module(tabName, name, icon, null, run, label, List.of(options)));
     }
     private static Row action(Supplier<String> name, Runnable run) { return new Row(name, null, run); }
-    private static void sounds(List<Row> rows, String name, int kind, BooleanSupplier get, Consumer<Boolean> set) {
-        rows.add(toggle(name, get, set));
-        rows.add(action(() -> "Styl: " + BikiClientFeatures.styleName(kind).toLowerCase(Locale.ROOT), () -> BikiClientFeatures.nextStyle(kind)));
-        rows.add(action(() -> "Głośność: " + BikiClientFeatures.volumePercent(kind) + "%", () -> BikiClientFeatures.nextVolume(kind)));
+    private static Row[] sound(int kind) {
+        return new Row[]{
+                action(() -> "Styl: " + BikiClientFeatures.styleName(kind).toLowerCase(Locale.ROOT), () -> BikiClientFeatures.nextStyle(kind)),
+                action(() -> "Głośność: " + BikiClientFeatures.volumePercent(kind) + "%", () -> BikiClientFeatures.nextVolume(kind))};
     }
 
     @Override protected void init() {
-        pw = Math.min(width - 20, 460);
-        ph = Math.min(height - 20, 290);
+        pw = Math.min(width - 16, 470);
+        ph = Math.min(height - 16, 270);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         String old = search == null ? "" : search.getText();
-        search = new TextFieldWidget(textRenderer, px + pw / 2 - 66, py + 13, 140, 12, Text.literal("Szukaj"));
+        search = new TextFieldWidget(textRenderer, px + pw - 146, py + 12, 84, 12, Text.literal("Szukaj"));
         search.setDrawsBackground(false);
-        search.setPlaceholder(Text.literal("Szukaj funkcji"));
+        search.setPlaceholder(Text.literal("Szukaj..."));
         search.setText(old);
-        search.setChangedListener(v -> scroll = 0);
+        search.setChangedListener(v -> { scroll = 0; open = null; });
         addDrawableChild(search);
 
-        categories.clear();
-        List<Row> hud = List.of(
-                toggle("HUD", () -> BikiModClient.hudEnabled, BikiModClient::setHudEnabled),
-                toggle("Licznik CPS", () -> BikiModClient.cpsEnabled, BikiModClient::setCpsEnabled),
-                toggle("Keystrokes", () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled),
-                toggle("Celownik", () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled),
-                action(() -> "Przesuń HUD", () -> client.setScreen(new BikiHudEditorScreen())));
-        List<Row> visual = List.of(
-                toggle("Logo w nicku", () -> BikiModClient.showLogo, BikiModClient::setShowLogo),
-                toggle("Hitboxy", () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v),
-                action(() -> "Emotki", () -> client.setScreen(new BikiEmotesScreen())),
-                action(() -> "Koło emotek (V)", () -> client.setScreen(new BikiWheelScreen())));
-        List<Row> fps = List.of(
-                toggle("FPS Boost", () -> BikiModClient.performanceEnabled, BikiModClient::setPerformanceEnabled),
-                action(() -> "Profil: max FPS", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW)),
+        BikiClientFeatures.volumePercent(BikiClientFeatures.HIT); // makes sure saved settings are loaded
+        BikiConfig cfg = BikiModClient.config;
+        Row move = action(() -> "Przesuń elementy HUD", () -> client.setScreen(new BikiHudEditorScreen()));
+        modules.clear();
+        module("HUD", "Cały HUD", Ui.HUD, () -> BikiModClient.hudEnabled, BikiModClient::setHudEnabled, move);
+        module("HUD", "Licznik FPS", Ui.FPS, () -> cfg.fpsShown, v -> cfg.fpsShown = v, move);
+        module("HUD", "Ping", Ui.PING, () -> cfg.pingShown, v -> cfg.pingShown = v, move);
+        module("HUD", "Kordy", Ui.PIN, () -> cfg.coordsShown, v -> cfg.coordsShown = v, move);
+        module("PvP", "Zbroja", Ui.ARMOR, () -> cfg.armorShown, v -> cfg.armorShown = v);
+        module("PvP", "Efekty", Ui.POTION, () -> cfg.effectsShown, v -> cfg.effectsShown = v);
+        module("PvP", "Keystrokes", Ui.KEYS, () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, move);
+        module("PvP", "Licznik CPS", Ui.CLICK, () -> BikiModClient.cpsEnabled, BikiModClient::setCpsEnabled);
+        module("PvP", "Celownik", Ui.CROSS, () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled, move);
+        module("PvP", "Auto sprint", Ui.RUN, () -> cfg.autoSprint, v -> cfg.autoSprint = v);
+        module("PvP", "Zoom (C)", Ui.ZOOM, () -> cfg.zoomEnabled, v -> cfg.zoomEnabled = v);
+        module("PvP", "Hitboxy", Ui.BLOCK, () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v);
+        module("Wygląd", "Logo w nicku", Ui.TAG, () -> BikiModClient.showLogo, BikiModClient::setShowLogo);
+        button("Wygląd", "Emotki", Ui.EMOTE, "OTWÓRZ", () -> client.setScreen(new BikiEmotesScreen()));
+        button("Wygląd", "Koło (V)", Ui.GLOBE, "OTWÓRZ", () -> client.setScreen(new BikiWheelScreen()));
+        module("Dźwięki", "Bicie", Ui.SWORD, () -> BikiClientFeatures.hitSounds, v -> BikiClientFeatures.hitSounds = v, sound(BikiClientFeatures.HIT));
+        module("Dźwięki", "Stawianie", Ui.BLOCK, () -> BikiClientFeatures.placeSounds, v -> BikiClientFeatures.placeSounds = v, sound(BikiClientFeatures.PLACE));
+        module("Dźwięki", "Klawiatura", Ui.KEYS, () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v, sound(BikiClientFeatures.KEY));
+        module("Dźwięki", "Klik w menu", Ui.CLICK, () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v);
+        module("Inne", "FPS Boost", Ui.FPS, () -> BikiModClient.performanceEnabled, BikiModClient::setPerformanceEnabled,
+                action(() -> "Profil: jak najwięcej FPS", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW)),
                 action(() -> "Profil: ładnie", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.QUALITY)));
-        List<Row> sound = new ArrayList<>();
-        sounds(sound, "Bicie", BikiClientFeatures.HIT, () -> BikiClientFeatures.hitSounds, v -> BikiClientFeatures.hitSounds = v);
-        sounds(sound, "Stawianie", BikiClientFeatures.PLACE, () -> BikiClientFeatures.placeSounds, v -> BikiClientFeatures.placeSounds = v);
-        sounds(sound, "Klawiatura", BikiClientFeatures.KEY, () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v);
-        sound.add(toggle("Dźwięki myszy", () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v));
-        List<Row> music = List.of(
-                action(() -> "Play / pauza", BikiClientFeatures::spotifyPlayPause),
+        button("Inne", "Spotify", Ui.NOTE, "PLAY / PAUZA", BikiClientFeatures::spotifyPlayPause,
                 action(() -> "Następny utwór", BikiClientFeatures::spotifyNext),
                 action(() -> "Poprzedni utwór", BikiClientFeatures::spotifyPrevious));
-        categories.add(new Category("HUD", 0xFFB88AFF, hud));
-        categories.add(new Category("WIZUALNE", 0xFFFF6FAE, visual));
-        categories.add(new Category("DŹWIĘKI", 0xFFFFB45E, sound));
-        categories.add(new Category("FPS", 0xFF5BE0C0, fps));
-        categories.add(new Category("SPOTIFY", 0xFF62D66A, music));
+        if (open != null) {
+            String name = open.name();
+            open = modules.stream().filter(m -> m.name().equals(name)).findFirst().orElse(null);
+        }
     }
 
     @Override public void tick() { intro = Math.min(1f, intro + 0.25f); }
     @Override public void renderBackground(DrawContext c, int mx, int my, float delta) {}
 
-    @Override public void render(DrawContext c, int mx, int my, float delta) {
-        BikiClientFeatures.volumePercent(BikiClientFeatures.HIT); // makes sure saved settings are loaded
-        c.fill(0, 0, width, height, 0x66000000);
-        Ui.round(c, px, py, pw, ph, 8, Ui.BG);
-        Ui.logo(c, px + 18, py + 18, 9, 1f);
-        c.drawText(textRenderer, Text.literal("BIKI CLIENT"), px + 32, py + 10, Ui.TEXT, false);
-        c.drawText(textRenderer, Text.literal(client.getCurrentFps() + " FPS"), px + 32, py + 20, Ui.MUTED, false);
-        Ui.round(c, px + pw / 2 - 84, py + 8, 168, 20, 6, Ui.CARD);
-        Ui.icon(c, Ui.SEARCH, px + pw / 2 - 77, py + 15, 1, Ui.MUTED);
-        Ui.round(c, px + pw - 28, py + 8, 20, 20, 5, Ui.inside(mx, my, px + pw - 28, py + 8, 20, 20) ? 0xFF8A2E4A : Ui.CARD);
-        Ui.icon(c, Ui.CLOSE, px + pw - 21, py + 15, 1, Ui.TEXT);
+    private void center(DrawContext c, String text, int cx, int y, int color) {
+        c.drawText(textRenderer, Text.literal(text), cx - textRenderer.getWidth(text) / 2, y, color, false);
+    }
+    /** A clickable rounded button; returns nothing, remembers its place for the mouse. */
+    private void press(DrawContext c, int mx, int my, int x, int y, int w, int h, String label, int color, int hover, Runnable run) {
+        Ui.round(c, x, y, w, h, 4, Ui.inside(mx, my, x, y, w, h) ? hover : color);
+        center(c, textRenderer.trimToWidth(label, w - 4), x + w / 2, y + (h - 7) / 2, Ui.TEXT);
+        hits.add(new Hit(x, y, w, h, run));
+    }
 
-        int top = py + 36, bottom = py + ph - 8;
-        int count = Math.max(2, Math.min(4, (pw - GAP) / 108));
-        int w = (pw - 16 - GAP * (count - 1)) / count;
-        int[] heights = new int[count];
+    @Override public void render(DrawContext c, int mx, int my, float delta) {
+        hits.clear();
         int slide = (int) ((1f - intro) * 10);
-        String query = search.getText().toLowerCase(Locale.ROOT).trim();
-        boxes.clear();
-        c.enableScissor(px + 4, top, px + pw - 4, bottom);
-        for (Category category : categories) {
-            boolean whole = query.isEmpty() || category.name().toLowerCase(Locale.ROOT).contains(query);
-            List<Row> rows = category.rows().stream().filter(r -> whole || r.label().get().toLowerCase(Locale.ROOT).contains(query)).toList();
-            if (rows.isEmpty()) continue;
-            int column = 0;
-            for (int i = 1; i < count; i++) if (heights[i] < heights[column]) column = i;
-            int x = px + 8 + column * (w + GAP), y = top + heights[column] - scroll + slide;
-            int h = HEAD + rows.size() * ROW + 4;
-            Ui.round(c, x, y, w, h, 6, Ui.CARD);
-            Ui.round(c, x + 7, y + 7, 4, 8, 2, category.color());
-            c.drawText(textRenderer, Text.literal(category.name()), x + 15, y + 7, Ui.TEXT, false);
-            int ry = y + HEAD;
-            for (Row row : rows) {
-                boolean on = row.on() != null && row.on().getAsBoolean();
-                if (Ui.inside(mx, my, x + 3, ry, w - 6, ROW) && my >= top && my < bottom) Ui.round(c, x + 3, ry, w - 6, ROW - 1, 4, Ui.CARD_HOVER);
-                int room = w - (row.on() == null ? 14 : 36);
-                c.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(row.label().get(), room)), x + 8, ry + 4,
-                        row.on() == null || on ? Ui.TEXT : Ui.MUTED, false);
-                if (row.on() != null) Ui.toggle(c, x + w - 25, ry + 2, on);
-                boxes.add(new Box(row, x, ry, w));
-                ry += ROW;
-            }
-            heights[column] += h + GAP;
+        c.fill(0, 0, width, height, 0x70000000);
+        Ui.round(c, px - 1, py - 1 + slide, pw + 2, ph + 2, 9, 0xFF2C2540);
+        Ui.round(c, px, py + slide, pw, ph, 8, Ui.BG);
+        Ui.logo(c, px + 17, py + 17 + slide, 9, 1f);
+        c.drawText(textRenderer, Text.literal("BIKI"), px + 31, py + 9 + slide, Ui.TEXT, false);
+        c.drawText(textRenderer, Text.literal(client.getCurrentFps() + " FPS"), px + 31, py + 19 + slide, Ui.MUTED, false);
+
+        int closeX = px + pw - 28;
+        press(c, mx, my, closeX, py + 7, 20, 20, "", Ui.CARD, 0xFF8A2E4A, this::close);
+        Ui.icon(c, Ui.CLOSE, closeX + 7, py + 14, 1, Ui.TEXT);
+        Ui.round(c, px + pw - 162, py + 7, 130, 20, 5, Ui.CARD);
+        Ui.icon(c, Ui.SEARCH, px + pw - 156, py + 14, 1, Ui.MUTED);
+        if (pw >= 340) press(c, mx, my, px + pw - 232, py + 7, 66, 20, "Edytuj HUD", Ui.CARD, Ui.CARD_HOVER,
+                () -> client.setScreen(new BikiHudEditorScreen()));
+
+        int tx = px + 8;
+        for (int i = 0; i < TABS.length; i++) {
+            int index = i, w = textRenderer.getWidth(TABS[i]) + 14;
+            press(c, mx, my, tx, py + 32, w, 15, TABS[i], i == tab ? Ui.ACCENT : Ui.CARD, i == tab ? Ui.ACCENT : Ui.CARD_HOVER,
+                    () -> { tab = index; open = null; scroll = 0; search.setText(""); });
+            tx += w + 3;
         }
-        c.disableScissor();
-        int tallest = 0;
-        for (int h : heights) tallest = Math.max(tallest, h);
-        maxScroll = Math.max(0, tallest - (bottom - top));
-        scroll = Math.min(scroll, maxScroll);
-        if (maxScroll > 0) {
-            int bar = Math.max(20, (bottom - top) * (bottom - top) / (tallest));
-            Ui.round(c, px + pw - 5, top + (bottom - top - bar) * scroll / maxScroll, 3, bar, 1, Ui.LINE);
-        }
+        c.fill(px + 8, py + HEADER, px + pw - 8, py + HEADER + 1, Ui.LINE);
+
+        if (open != null) renderOptions(c, mx, my); else renderGrid(c, mx, my);
         super.render(c, mx, my, delta);
     }
 
+    private void renderGrid(DrawContext c, int mx, int my) {
+        int top = py + HEADER + 5, bottom = py + ph - 6;
+        String query = search.getText().toLowerCase(Locale.ROOT).trim();
+        List<Module> shown = modules.stream().filter(m -> query.isEmpty()
+                ? tab == 0 || m.tab().equals(TABS[tab])
+                : m.name().toLowerCase(Locale.ROOT).contains(query) || m.tab().toLowerCase(Locale.ROOT).contains(query)).toList();
+        int count = Math.max(3, Math.min(5, (pw - 16 + GAP) / 82));
+        int w = (pw - 18 - GAP * (count - 1)) / count;
+        int rows = (shown.size() + count - 1) / count;
+        maxScroll = Math.max(0, rows * (CARD_H + GAP) - GAP - (bottom - top));
+        scroll = Math.min(scroll, maxScroll);
+        if (shown.isEmpty()) center(c, "Nic nie znaleziono", px + pw / 2, top + 20, Ui.MUTED);
+        c.enableScissor(px + 4, top, px + pw - 4, bottom);
+        boolean mouseIn = my >= top && my < bottom;
+        for (int i = 0; i < shown.size(); i++) {
+            Module m = shown.get(i);
+            int x = px + 8 + i % count * (w + GAP), y = top + i / count * (CARD_H + GAP) - scroll;
+            if (y + CARD_H < top || y > bottom) continue;
+            boolean on = m.on() != null && m.on().getAsBoolean();
+            Ui.round(c, x, y, w, CARD_H, 6, mouseIn && Ui.inside(mx, my, x, y, w, CARD_H) ? Ui.CARD_HOVER : Ui.CARD);
+            Ui.icon(c, m.icon(), x + w / 2 - 9, y + 8, 2, m.on() == null || on ? Ui.TEXT : Ui.MUTED);
+            center(c, textRenderer.trimToWidth(m.name(), w - 6), x + w / 2, y + 32, Ui.TEXT);
+            if (!m.options().isEmpty()) {
+                boolean over = mouseIn && Ui.inside(mx, my, x + 4, y + 44, w - 8, 13);
+                Ui.round(c, x + 4, y + 44, w - 8, 13, 4, over ? Ui.LINE : 0xFF23262D);
+                Ui.icon(c, Ui.SLIDERS, x + w / 2 - 25, y + 46, 1, Ui.MUTED);
+                c.drawText(textRenderer, Text.literal("OPCJE"), x + w / 2 - 12, y + 47, Ui.MUTED, false);
+                if (mouseIn) hits.add(new Hit(x + 4, y + 44, w - 8, 13, () -> open = m));
+            }
+            String label = m.on() == null ? m.button() : on ? "WŁĄCZONE" : "WYŁĄCZONE";
+            int color = m.on() == null ? 0xFF5A3FA8 : on ? GREEN : RED;
+            int hover = m.on() == null ? Ui.ACCENT : on ? GREEN_HOVER : RED_HOVER;
+            Ui.round(c, x + 4, y + CARD_H - 17, w - 8, 13, 4, mouseIn && Ui.inside(mx, my, x + 4, y + CARD_H - 17, w - 8, 13) ? hover : color);
+            center(c, textRenderer.trimToWidth(label, w - 10), x + w / 2, y + CARD_H - 14, Ui.TEXT);
+            if (mouseIn) hits.add(new Hit(x + 4, y + CARD_H - 17, w - 8, 13, m.click()));
+        }
+        c.disableScissor();
+        if (maxScroll > 0) {
+            int view = bottom - top, bar = Math.max(20, view * view / (view + maxScroll));
+            Ui.round(c, px + pw - 6, top + (view - bar) * scroll / maxScroll, 3, bar, 1, Ui.ACCENT);
+        }
+    }
+
+    private void renderOptions(DrawContext c, int mx, int my) {
+        int x = px + pw / 2 - 110, y = py + HEADER + 10;
+        press(c, mx, my, px + 10, y, 50, 16, "< Wróć", Ui.CARD, Ui.CARD_HOVER, () -> open = null);
+        Ui.icon(c, open.icon(), px + pw / 2 - 9, y, 2, Ui.TEXT);
+        center(c, open.name(), px + pw / 2, y + 24, Ui.TEXT);
+        y += 40;
+        if (open.on() != null) {
+            boolean on = open.on().getAsBoolean();
+            press(c, mx, my, x, y, 220, 18, on ? "WŁĄCZONE" : "WYŁĄCZONE", on ? GREEN : RED, on ? GREEN_HOVER : RED_HOVER, open.click());
+            y += 22;
+        } else {
+            press(c, mx, my, x, y, 220, 18, open.button(), 0xFF5A3FA8, Ui.ACCENT, open.click());
+            y += 22;
+        }
+        for (Row row : open.options()) {
+            press(c, mx, my, x, y, 220, 18, row.label().get(), Ui.CARD, Ui.CARD_HOVER, row.click());
+            y += 22;
+        }
+    }
+
     @Override public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0 && Ui.inside(mx, my, px + pw - 28, py + 8, 20, 20)) { close(); return true; }
-        if (button == 0 && my >= py + 36 && my < py + ph - 8) {
-            for (Box box : boxes) {
-                if (Ui.inside(mx, my, box.x() + 3, box.y(), box.w() - 6, ROW)) {
+        if (button == 0) {
+            for (Hit hit : hits) {
+                if (Ui.inside(mx, my, hit.x(), hit.y(), hit.w(), hit.h())) {
                     BikiClientFeatures.click(client);
-                    box.row().click().run();
+                    hit.run().run();
                     return true;
                 }
             }
         }
         return super.mouseClicked(mx, my, button);
+    }
+    @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        if (key == 256 && open != null) { open = null; return true; }
+        return super.keyPressed(key, scan, modifiers);
     }
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         scroll = Math.max(0, Math.min(maxScroll, scroll - (int) (vertical * 24)));

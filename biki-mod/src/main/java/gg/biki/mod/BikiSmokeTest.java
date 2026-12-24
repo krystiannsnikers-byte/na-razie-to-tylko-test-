@@ -50,6 +50,8 @@ final class BikiSmokeTest {
         then(5, () -> shot(mc, "03-main-menu"));
         then(20, () -> mc.setScreen(new BikiHubScreen()));
         then(5, () -> shot(mc, "04-mod-menu"));
+        then(5, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Bicie"); });
+        then(5, () -> shot(mc, "04-mod-options"));
         then(20, () -> mc.setScreen(new BikiWheelScreen()));
         then(5, () -> shot(mc, "05-wheel"));
         then(20, () -> mc.setScreen(new BikiEmotesScreen()));

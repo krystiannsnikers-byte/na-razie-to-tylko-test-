@@ -16,6 +16,19 @@ public final class BikiModClient implements ClientModInitializer {
     public static boolean keystrokesEnabled = true; public static boolean cpsEnabled = true; public static boolean customCrosshairEnabled = false;
     private static boolean performanceApplied = false;
     private static KeyBinding hubKey;
+    private static KeyBinding zoomKey;
+    private static double zoom = 1.0;
+    private static long zoomTime;
+
+    /** Field of view multiplier: eases towards a quarter while the zoom key is held. */
+    public static double zoomFactor() {
+        boolean held = zoomKey != null && config != null && config.zoomEnabled && zoomKey.isPressed();
+        long now = System.nanoTime();
+        double step = Math.min(1.0, (now - zoomTime) / 1.0e9 * 14.0);
+        zoomTime = now;
+        zoom += ((held ? 0.25 : 1.0) - zoom) * step;
+        return zoom;
+    }
 
     public static boolean online() { return config != null && config.connected() && api != null; }
     public static void setHudEnabled(boolean value) { hudEnabled = value; config.hudEnabled = value; config.save(); }
@@ -55,6 +68,7 @@ public final class BikiModClient implements ClientModInitializer {
         if (config.connected()) { api = new BikiApi(config); players = new PlayerCache(api); }
         BikiSmokeTest.register();
         hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
+        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.biki_mod"));
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> BikiHud.render(drawContext));
         ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {
             while (hubKey.wasPressed()) {

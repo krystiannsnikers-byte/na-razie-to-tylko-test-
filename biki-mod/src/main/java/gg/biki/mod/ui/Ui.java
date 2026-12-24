@@ -82,6 +82,21 @@ public final class Ui {
     public static final String[] GLOBE = {"  #####  ", " # # # # ", "#  # #  #", "#########", "#  # #  #", "#########", "#  # #  #", " # # # # ", "  #####  "};
     public static final String[] EXIT = {"#####    ", "#        ", "#     #  ", "#      # ", "#  ######", "#      # ", "#     #  ", "#        ", "#####    "};
     public static final String[] SLIDERS = {"         ", "  ##     ", "#########", "  ##     ", "         ", "     ##  ", "#########", "     ##  ", "         "};
+    public static final String[] FPS = {"     ##  ", "    ##   ", "   ##    ", "  ###### ", "    ###  ", "    ##   ", "   ##    ", "  ##     ", "  #      "};
+    public static final String[] PING = {"         ", "       ##", "       ##", "    ## ##", "    ## ##", " ## ## ##", " ## ## ##", " ## ## ##", "         "};
+    public static final String[] PIN = {"   ###   ", "  #####  ", " ##   ## ", " ##   ## ", "  #####  ", "   ###   ", "    #    ", "         ", "  #####  "};
+    public static final String[] ARMOR = {"###   ###", "#########", "## ### ##", "#  ###  #", "   ###   ", "  #####  ", "  #####  ", "  #####  ", "         "};
+    public static final String[] POTION = {"   ###   ", "    #    ", "    #    ", "   # #   ", "  #   #  ", " ####### ", " ####### ", " ####### ", "  #####  "};
+    public static final String[] KEYS = {"   ###   ", "   # #   ", "   ###   ", "         ", "### ### #", "# # # # #", "### ### #", "         ", "         "};
+    public static final String[] CLICK = {"   ###   ", "  # # #  ", " #  #  # ", " ####### ", " #     # ", " #     # ", " #     # ", "  #   #  ", "   ###   "};
+    public static final String[] CROSS = {"    #    ", "    #    ", "    #    ", "         ", "###   ###", "         ", "    #    ", "    #    ", "    #    "};
+    public static final String[] SWORD = {"      ###", "     ####", "    #### ", " # ####  ", " #####   ", "  ###    ", " ## ##   ", "##   #   ", "#        "};
+    public static final String[] BLOCK = {"    #    ", "  ## ##  ", "##     ##", "# ## ## #", "#   #   #", "#   #   #", "##  #  ##", "  ## ##  ", "    #    "};
+    public static final String[] NOTE = {"    #####", "    #   #", "    #####", "    #   #", "    #   #", "  ###  ##", " #### ###", "  ##   # ", "         "};
+    public static final String[] RUN = {"     ##  ", "     ##  ", "   ###   ", "  ## ### ", " #  ##   ", "    ###  ", "  ##  #  ", " ##   ## ", " #       "};
+    public static final String[] ZOOM = {"  ###    ", " #   #   ", "#  #  #  ", "# ### #  ", "#  #  #  ", " #   #   ", "  ### ## ", "       ##", "        #"};
+    public static final String[] TAG = {"         ", "#########", "#       #", "# ##  # #", "# # # # #", "# ##  # #", "#       #", "#########", "         "};
+    public static final String[] HUD = {"#########", "#       #", "# ###   #", "#       #", "#    ## #", "#########", "    #    ", "  #####  ", "         "};
     public static final String[] CLOSE = {"#     #", " #   # ", "  # #  ", "   #   ", "  # #  ", " #   # ", "#     #"};
     public static final String[] SEARCH = {" ###   ", "#   #  ", "#   #  ", "#   #  ", " ###   ", "    ## ", "     ##"};
 }
