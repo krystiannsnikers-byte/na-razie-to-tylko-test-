@@ -73,7 +73,7 @@ public final class BikiModClient implements ClientModInitializer {
         BikiSmokeTest.register();
         hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.biki_mod"));
-        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> { BikiHud.render(drawContext); BikiCarDrop.renderHud(drawContext); });
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> { BikiHud.render(drawContext); });
         ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {
             while (hubKey.wasPressed()) {
                 if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null) mc.setScreen(new BikiHubScreen());

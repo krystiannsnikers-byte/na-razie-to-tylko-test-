@@ -67,11 +67,10 @@ final class BikiSmokeTest {
             then(140, () -> {});
         }
         then(20, () -> { mc.setScreen(null); mc.options.setPerspective(Perspective.FIRST_PERSON); });
-        then(14, BikiCarDrop::startLow);
-        then(30, () -> shot(mc, "09-car-low"));
         then(20, () -> mc.setScreen(new net.minecraft.client.gui.screen.DeathScreen(net.minecraft.text.Text.literal("test"), false)));
         then(24, BikiCarDrop::startDeath);
-        then(5, () -> shot(mc, "10-car-death"));
+        then(8, () -> shot(mc, "09-car-fall"));
+        then(18, () -> shot(mc, "10-car-death"));
         then(10, mc::scheduleStop);
     }
 }
