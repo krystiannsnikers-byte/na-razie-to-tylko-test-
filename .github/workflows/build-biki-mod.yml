@@ -9,7 +9,7 @@ on:
 permissions:
   contents: write
 env:
-  MOD_VERSION: "0.7.1"
+  MOD_VERSION: "0.8.0"
 jobs:
   build:
     runs-on: ubuntu-latest
