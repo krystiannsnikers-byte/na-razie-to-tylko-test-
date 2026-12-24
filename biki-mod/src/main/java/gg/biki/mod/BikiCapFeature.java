@@ -20,7 +20,7 @@ import net.minecraft.util.math.RotationAxis;
 
 /** Draws BIKI hats and wings, plus the cap used by the bow and MJ emotes. */
 public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
-    private final ModelPart cap, crown, beanie, pompom, feathers, tips;
+    private final ModelPart cap, crown, gems, beanie, brim, pompom, feathers, tips, down;
 
     private static ModelPart build(ModelPartBuilder builder) {
         ModelData data = new ModelData();
@@ -32,22 +32,47 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
         super(context);
         cap = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.5f, -10.5f, -4.5f, 9f, 2.5f, 9f)
                 .uv(0, 0).cuboid(-4f, -8.75f, -7.5f, 8f, 0.75f, 3f));
-        ModelPartBuilder c = ModelPartBuilder.create().uv(0, 0).cuboid(-4.5f, -10f, -4.5f, 9f, 2f, 9f);
-        for (float x : new float[]{-4.5f, -1f, 2.5f}) {
-            c.uv(0, 0).cuboid(x, -12.5f, -4.5f, 2f, 2.5f, 1f).uv(0, 0).cuboid(x, -12.5f, 3.5f, 2f, 2.5f, 1f);
+        // Crown: band with a rim, four tall corner points, four lower middle points and gems.
+        ModelPartBuilder c = ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -10f, -4.6f, 9.2f, 1.8f, 9.2f);
+        for (float x : new float[]{-4.6f, 3.1f}) {
+            for (float z : new float[]{-4.6f, 3.1f}) {
+                c.uv(0, 0).cuboid(x, -11.6f, z, 1.5f, 1.6f, 1.5f).uv(0, 0).cuboid(x + 0.35f, -13f, z + 0.35f, 0.8f, 1.4f, 0.8f);
+            }
         }
+        c.uv(0, 0).cuboid(-1f, -11.4f, -4.6f, 2f, 1.4f, 0.8f).uv(0, 0).cuboid(-1f, -11.4f, 3.8f, 2f, 1.4f, 0.8f)
+                .uv(0, 0).cuboid(-4.6f, -11.4f, -1f, 0.8f, 1.4f, 2f).uv(0, 0).cuboid(3.8f, -11.4f, -1f, 0.8f, 1.4f, 2f);
         crown = build(c);
-        beanie = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -10.2f, -4.6f, 9.2f, 3f, 9.2f)
-                .uv(0, 0).cuboid(-3.5f, -11.5f, -3.5f, 7f, 1.3f, 7f));
-        pompom = build(ModelPartBuilder.create().uv(0, 0).cuboid(-1.5f, -14f, -1.5f, 3f, 2.5f, 3f));
-        // One wing, growing towards +x from its root; the other one is mirrored when drawn.
-        feathers = build(ModelPartBuilder.create()
-                .uv(0, 0).cuboid(0f, -4f, 0f, 6f, 3f, 1f).uv(0, 0).cuboid(5f, -6f, 0f, 6f, 3f, 1f)
-                .uv(0, 0).cuboid(10f, -7f, 0f, 5f, 3f, 1f).uv(0, 0).cuboid(1f, -1f, 0f, 5f, 4f, 0.8f)
-                .uv(0, 0).cuboid(6f, -3f, 0f, 4f, 6f, 0.8f));
-        tips = build(ModelPartBuilder.create().uv(0, 0).cuboid(3f, 3f, 0f, 2f, 3f, 0.7f)
-                .uv(0, 0).cuboid(7f, 3f, 0f, 2f, 5f, 0.7f).uv(0, 0).cuboid(10f, -4f, 0f, 2f, 7f, 0.7f)
-                .uv(0, 0).cuboid(13f, -4f, 0f, 2f, 4f, 0.7f));
+        gems = build(ModelPartBuilder.create().uv(0, 0).cuboid(-0.8f, -9.9f, -5f, 1.6f, 1.6f, 0.5f)
+                .uv(0, 0).cuboid(-3.4f, -9.6f, -4.9f, 1f, 1f, 0.4f).uv(0, 0).cuboid(2.4f, -9.6f, -4.9f, 1f, 1f, 0.4f));
+        // Beanie: folded ribbed brim under a rounded top.
+        ModelPartBuilder b = ModelPartBuilder.create().uv(0, 0).cuboid(-4.7f, -9.6f, -4.7f, 9.4f, 2f, 9.4f)
+                .uv(0, 0).cuboid(-4.4f, -11.2f, -4.4f, 8.8f, 1.6f, 8.8f).uv(0, 0).cuboid(-3.6f, -12.4f, -3.6f, 7.2f, 1.2f, 7.2f)
+                .uv(0, 0).cuboid(-2.2f, -13.2f, -2.2f, 4.4f, 0.8f, 4.4f);
+        beanie = build(b);
+        ModelPartBuilder ribs = ModelPartBuilder.create();
+        for (float x = -4.2f; x < 4f; x += 2f) {
+            ribs.uv(0, 0).cuboid(x, -9.5f, -5f, 1f, 1.8f, 0.3f).uv(0, 0).cuboid(x, -9.5f, 4.7f, 1f, 1.8f, 0.3f)
+                    .uv(0, 0).cuboid(-5f, -9.5f, x, 0.3f, 1.8f, 1f).uv(0, 0).cuboid(4.7f, -9.5f, x, 0.3f, 1.8f, 1f);
+        }
+        brim = build(ribs);
+        pompom = build(ModelPartBuilder.create().uv(0, 0).cuboid(-1.6f, -16f, -1.6f, 3.2f, 3.2f, 3.2f)
+                .uv(0, 0).cuboid(-2.1f, -15.4f, -1.1f, 4.2f, 2f, 2.2f).uv(0, 0).cuboid(-1.1f, -15.4f, -2.1f, 2.2f, 2f, 4.2f));
+        // One wing as a fan of single feathers growing towards +x; the other one is mirrored when drawn.
+        feathers = fan(6, 9.5f, 13f, -34f, 17f, 2.4f, 0f);
+        tips = fan(7, 7f, 12f, -22f, 17f, 1.7f, 0.5f);
+        down = fan(5, 4.5f, 7f, -30f, 20f, 2.6f, 1f);
+    }
+
+    /** Feathers leaving the root at growing angles; the middle ones are the longest. */
+    private static ModelPart fan(int count, float shortest, float longest, float first, float step, float width, float depth) {
+        ModelData data = new ModelData();
+        for (int i = 0; i < count; i++) {
+            float length = shortest + (longest - shortest) * (float) Math.sin(Math.PI * (i + 1) / (count + 1.5));
+            float angle = (float) Math.toRadians(first + i * step);
+            data.getRoot().addChild("f" + i, ModelPartBuilder.create().uv(0, 0).cuboid(1f, -width / 2f, 0f, length, width, 0.6f),
+                    ModelTransform.of(0f, i * 0.5f, depth + i * 0.06f, 0f, 0f, angle));
+        }
+        return TexturedModelData.of(data, 64, 64).createModel();
     }
 
     public static void register() {
@@ -84,12 +109,17 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
         } else if (hat != null) {
             matrices.push();
             getContextModel().head.rotate(matrices);
-            if (hat.id().equals("bk-hat-crown")) draw(crown, "gold_block", matrices, vertices, light);
+            if (hat.id().equals("bk-hat-crown")) {
+                draw(crown, "gold_block", matrices, vertices, light);
+                draw(gems, "amethyst_block", matrices, vertices, light);
+            }
             else if (hat.id().equals("bk-hat-beanie")) {
                 draw(beanie, "purple_wool", matrices, vertices, light);
+                draw(brim, "magenta_wool", matrices, vertices, light);
                 draw(pompom, "white_wool", matrices, vertices, light);
             } else if (hat.id().equals("santa-hat-pro")) {
                 draw(beanie, "red_wool", matrices, vertices, light);
+                draw(brim, "white_wool", matrices, vertices, light);
                 draw(pompom, "white_wool", matrices, vertices, light);
             }
             matrices.pop();
@@ -108,6 +138,7 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-flap));
             draw(feathers, shadow ? "black_wool" : christmas ? "red_wool" : "white_wool", matrices, vertices, light);
             draw(tips, shadow ? "purple_wool" : christmas ? "white_wool" : "light_blue_wool", matrices, vertices, light);
+            draw(down, shadow ? "magenta_wool" : "snow", matrices, vertices, light);
             matrices.pop();
         }
     }

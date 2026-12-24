@@ -81,6 +81,9 @@ public final class BikiHubScreen extends Screen {
         module("PvP", "Auto sprint", Ui.RUN, () -> cfg.autoSprint, v -> cfg.autoSprint = v);
         module("PvP", "Zoom (C)", Ui.ZOOM, () -> cfg.zoomEnabled, v -> cfg.zoomEnabled = v);
         module("PvP", "Hitboxy", Ui.BLOCK, () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v);
+        module("PvP", "Auto na łeb", Ui.CAR, () -> cfg.carDrop, v -> cfg.carDrop = v,
+                action(() -> "Przy 3 sercach: " + (cfg.carLow ? "tak" : "nie"), () -> flip(() -> cfg.carLow, v -> cfg.carLow = v)),
+                action(() -> "Po śmierci: " + (cfg.carDeath ? "tak" : "nie"), () -> flip(() -> cfg.carDeath, v -> cfg.carDeath = v)));
         module("Wygląd", "Logo w nicku", Ui.TAG, () -> BikiModClient.showLogo, BikiModClient::setShowLogo);
         button("Wygląd", "Emotki", Ui.EMOTE, "OTWÓRZ", () -> client.setScreen(new BikiEmotesScreen()));
         button("Wygląd", "Koło (V)", Ui.GLOBE, "OTWÓRZ", () -> client.setScreen(new BikiWheelScreen()));

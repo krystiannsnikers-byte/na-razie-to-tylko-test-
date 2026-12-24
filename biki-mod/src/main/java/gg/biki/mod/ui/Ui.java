@@ -97,6 +97,7 @@ public final class Ui {
     public static final String[] ZOOM = {"  ###    ", " #   #   ", "#  #  #  ", "# ### #  ", "#  #  #  ", " #   #   ", "  ### ## ", "       ##", "        #"};
     public static final String[] TAG = {"         ", "#########", "#       #", "# ##  # #", "# # # # #", "# ##  # #", "#       #", "#########", "         "};
     public static final String[] HUD = {"#########", "#       #", "# ###   #", "#       #", "#    ## #", "#########", "    #    ", "  #####  ", "         "};
+    public static final String[] CAR = {"         ", "  #####  ", " ## # ## ", " ## # ## ", "#########", "#########", "# ##### #", " ##   ## ", "         "};
     public static final String[] CLOSE = {"#     #", " #   # ", "  # #  ", "   #   ", "  # #  ", " #   # ", "#     #"};
     public static final String[] SEARCH = {" ###   ", "#   #  ", "#   #  ", "#   #  ", " ###   ", "    ## ", "     ##"};
 }

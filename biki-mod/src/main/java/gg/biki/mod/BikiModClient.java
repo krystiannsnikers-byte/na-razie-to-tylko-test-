@@ -62,6 +62,8 @@ public final class BikiModClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         config = BikiConfig.load();
         BikiCapFeature.register();
+        BikiCarDrop.register();
+        ClientTickEvents.END_CLIENT_TICK.register(BikiCarDrop::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiEmote::tick);
         hudEnabled = config.hudEnabled; showLogo = config.showLogo; performanceEnabled = config.performanceEnabled;
         keystrokesEnabled = config.keystrokesEnabled; cpsEnabled = config.cpsEnabled; customCrosshairEnabled = config.customCrosshairEnabled;
@@ -69,7 +71,7 @@ public final class BikiModClient implements ClientModInitializer {
         BikiSmokeTest.register();
         hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.biki_mod"));
-        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> BikiHud.render(drawContext));
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> { BikiHud.render(drawContext); BikiCarDrop.renderHud(drawContext); });
         ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {
             while (hubKey.wasPressed()) {
                 if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null) mc.setScreen(new BikiHubScreen());

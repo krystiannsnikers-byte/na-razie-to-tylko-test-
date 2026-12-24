@@ -18,6 +18,6 @@ timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient -Psmoke --no
 code=$?
 grep -E 'Mixin apply failed|InjectionError|Critical injection|could not find any targets|Exception caught|Reported exception' client.log | head -20
 ls run/screenshots 2>/dev/null
-if [ $code -ne 0 ] || [ ! -f run/screenshots/08-emote-bk-robot.png ]; then
+if [ $code -ne 0 ] || [ ! -f run/screenshots/10-car-death.png ]; then
   echo "Test gry nie przeszedł (kod $code)"; grep -n -B3 -A40 'Exception\|Crash' client.log | head -120; tail -40 client.log; exit 1
 fi

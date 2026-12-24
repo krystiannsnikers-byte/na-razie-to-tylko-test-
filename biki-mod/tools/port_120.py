@@ -23,8 +23,9 @@ mixins = Path("src/main/resources/biki-mod.mixins.json")
 mixins.write_text(mixins.read_text().replace("JAVA_21", "JAVA_17"))
 
 # setupTransforms has no scale argument before 1.20.5.
-rep("mixin/PlayerEntityRendererMixin.java", "MatrixStack;FFFF)V", "MatrixStack;FFF)V")
-rep("mixin/PlayerEntityRendererMixin.java", "float tickDelta, float scale, CallbackInfo ci", "float tickDelta, CallbackInfo ci")
+if version != "1.20.6":
+    rep("mixin/PlayerEntityRendererMixin.java", "MatrixStack;FFFF)V", "MatrixStack;FFF)V")
+    rep("mixin/PlayerEntityRendererMixin.java", "float tickDelta, float scale, CallbackInfo ci", "float tickDelta, CallbackInfo ci")
 
 if version == "1.20.1":
     # No SkinTextures record yet: the cape has its own getters.
