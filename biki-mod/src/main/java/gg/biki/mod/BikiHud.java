@@ -29,7 +29,8 @@ public final class BikiHud {
  public static void render(DrawContext ctx){
   MinecraftClient mc=MinecraftClient.getInstance();if(mc.player==null||mc.options.hudHidden||!BikiModClient.hudEnabled)return;
   int w=mc.getWindow().getScaledWidth(),h=mc.getWindow().getScaledHeight();ensurePositions(w,h);
-  long now=System.currentTimeMillis();int ping=-1;if(mc.getNetworkHandler()!=null){var e=mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());if(e!=null)ping=e.getLatency();}
+  long now=System.currentTimeMillis();int latency=-1;if(mc.getNetworkHandler()!=null){var e=mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());if(e!=null)latency=e.getLatency();}
+  final int ping=latency;
   BikiConfig cfg=BikiModClient.config;if(BikiModClient.keystrokesEnabled)scaled(ctx,keysX,keysY+80,()->drawKeys(ctx,mc,now));
   scaled(ctx,infoX,infoY,()->BikiWidgets.card(ctx,mc,infoX,infoY,ping));if(cfg.armorShown)drawArmor(ctx,mc,w,h);if(cfg.effectsShown)drawEffects(ctx,mc,w,h);
   if(BikiModClient.customCrosshairEnabled)BikiCrosshair.draw(ctx,crossX+6,crossY+6);
