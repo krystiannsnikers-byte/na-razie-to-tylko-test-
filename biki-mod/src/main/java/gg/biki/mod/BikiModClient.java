@@ -63,6 +63,8 @@ public final class BikiModClient implements ClientModInitializer {
         config = BikiConfig.load();
         BikiCapFeature.register();
         BikiCarDrop.register();
+        BikiWidgets.register();
+        ClientTickEvents.END_CLIENT_TICK.register(BikiWidgets::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiCarDrop::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiEmote::tick);
         hudEnabled = config.hudEnabled; showLogo = config.showLogo; performanceEnabled = config.performanceEnabled;

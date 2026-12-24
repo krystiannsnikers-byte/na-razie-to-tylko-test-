@@ -10,7 +10,9 @@
     "LivingEntityRendererMixin",
     "PlayerEntityRendererMixin",
     "SplashOverlayMixin",
-    "GameRendererMixin"
+    "GameRendererMixin",
+    "WorldRendererMixin",
+    "InGameOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

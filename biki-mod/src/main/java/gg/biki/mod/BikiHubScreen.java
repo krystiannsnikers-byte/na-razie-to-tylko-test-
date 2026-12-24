@@ -73,6 +73,14 @@ public final class BikiHubScreen extends Screen {
         module("HUD", "Licznik FPS", Ui.FPS, () -> cfg.fpsShown, v -> cfg.fpsShown = v, move);
         module("HUD", "Ping", Ui.PING, () -> cfg.pingShown, v -> cfg.pingShown = v, move);
         module("HUD", "Kordy", Ui.PIN, () -> cfg.coordsShown, v -> cfg.coordsShown = v, move);
+        module("HUD", "Zegar", Ui.GEAR, () -> cfg.clockShown, v -> cfg.clockShown = v);
+        module("HUD", "Czas gry", Ui.GEAR, () -> cfg.sessionShown, v -> cfg.sessionShown = v);
+        module("HUD", "Prędkość", Ui.RUN, () -> cfg.speedShown, v -> cfg.speedShown = v);
+        module("HUD", "Biom", Ui.GLOBE, () -> cfg.biomeShown, v -> cfg.biomeShown = v);
+        module("PvP", "Combo", Ui.SWORD, () -> cfg.comboShown, v -> cfg.comboShown = v);
+        module("PvP", "Itemy", Ui.POTION, () -> cfg.countsShown, v -> cfg.countsShown = v);
+        module("PvP", "Niski ogień", Ui.FPS, () -> cfg.lowFire, v -> cfg.lowFire = v);
+        module("Inne", "Bez deszczu", Ui.CROSS, () -> cfg.noRain, v -> cfg.noRain = v);
         module("PvP", "Zbroja", Ui.ARMOR, () -> cfg.armorShown, v -> cfg.armorShown = v);
         module("PvP", "Efekty", Ui.POTION, () -> cfg.effectsShown, v -> cfg.effectsShown = v);
         module("PvP", "Keystrokes", Ui.KEYS, () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, move);
@@ -92,7 +100,8 @@ public final class BikiHubScreen extends Screen {
         module("Dźwięki", "Klawiatura", Ui.KEYS, () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v, sound(BikiClientFeatures.KEY));
         module("Dźwięki", "Klik w menu", Ui.CLICK, () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v);
         module("Inne", "FPS Boost", Ui.FPS, () -> BikiModClient.performanceEnabled, BikiModClient::setPerformanceEnabled,
-                action(() -> "Profil: jak najwięcej FPS", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW)),
+                action(() -> "Profil: MAX FPS (najszybciej)", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.MAX)),
+                action(() -> "Profil: dużo FPS", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW)),
                 action(() -> "Profil: ładnie", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.QUALITY)));
         button("Inne", "Spotify", Ui.NOTE, "PLAY / PAUZA", BikiClientFeatures::spotifyPlayPause,
                 action(() -> "Następny utwór", BikiClientFeatures::spotifyNext),

@@ -17,6 +17,8 @@ public final class BikiConfig {
     public boolean fpsShown = true, pingShown = true, coordsShown = true, armorShown = true, effectsShown = true;
     public boolean autoSprint = false, zoomEnabled = true;
     public boolean carDrop = true, carLow = true, carDeath = true;
+    public boolean clockShown = true, comboShown = true, countsShown = true;
+    public boolean speedShown = false, biomeShown = false, sessionShown = false, noRain = false, lowFire = true;
     public String performancePreset = "LOW";
     /** Emotes on the eight places of the wheel; empty text means a free place. */
     public String[] slots;

@@ -16,7 +16,7 @@ import java.util.List;
 public final class BikiTitleScreen extends Screen {
     private record Button(String label, String[] icon, int x, int y, int w, int h, boolean primary, Runnable run) {}
     private final List<Button> buttons = new ArrayList<>();
-    private int cx, top;
+    private int top;
     private final long opened = System.currentTimeMillis();
 
     public BikiTitleScreen() { super(Text.literal("BIKI")); }
@@ -26,52 +26,60 @@ public final class BikiTitleScreen extends Screen {
         if (base != null) Util.getOperatingSystem().open(base + "/#sklep");
     }
 
+    private int side;
+
     @Override protected void init() {
         buttons.clear();
-        cx = width / 2;
-        top = Math.max(8, height / 2 - 112);
-        int y = top + 92;
-        buttons.add(new Button("TRYB JEDNOOSOBOWY", null, cx - 80, y, 160, 20, false, () -> client.setScreen(new SelectWorldScreen(this))));
-        buttons.add(new Button("TRYB WIELOOSOBOWY", null, cx - 80, y + 24, 160, 20, false, () -> client.setScreen(new MultiplayerScreen(this))));
-        buttons.add(new Button("SKLEP", null, cx - 80, y + 48, 160, 20, true, BikiTitleScreen::openShop));
-        String[][] icons = {Ui.SLIDERS, Ui.GEAR, Ui.GLOBE, Ui.EXIT};
-        String[] names = {"Ustawienia BIKI", "Opcje Minecraft", "Język", "Wyjdź z gry"};
+        side = Math.max(150, Math.min(190, width / 3));
+        top = Math.max(6, height / 2 - 118);
+        String[] labels = {"Graj sam", "Multiplayer", "Sklep BIKI", "Ustawienia BIKI", "Opcje", "Język", "Wyjdź"};
+        String[][] icons = {Ui.SWORD, Ui.GLOBE, Ui.SHOP, Ui.SLIDERS, Ui.GEAR, Ui.TAG, Ui.EXIT};
         Runnable[] runs = {
+                () -> client.setScreen(new SelectWorldScreen(this)),
+                () -> client.setScreen(new MultiplayerScreen(this)),
+                BikiTitleScreen::openShop,
                 () -> client.setScreen(new BikiHubScreen()),
                 () -> client.setScreen(new OptionsScreen(this, client.options)),
                 () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())),
                 () -> client.scheduleStop()
         };
-        int x = cx - (icons.length * 26 - 4) / 2;
-        for (int i = 0; i < icons.length; i++) buttons.add(new Button(names[i], icons[i], x + i * 26, y + 82, 22, 22, false, runs[i]));
+        int y = top + 58;
+        for (int i = 0; i < labels.length; i++) {
+            int h = i < 2 ? 24 : 19;
+            buttons.add(new Button(labels[i], icons[i], 12, y, side - 24, h, i == 2, runs[i]));
+            y += h + 4;
+        }
     }
 
     @Override public void renderBackground(DrawContext c, int mx, int my, float delta) {}
     @Override public void render(DrawContext c, int mx, int my, float delta) {
         float in = Math.min(1f, (System.currentTimeMillis() - opened) / 450f);
         BikiBackdrop.draw(c, width, height, 1f);
-        int lift = (int) ((1f - in) * (1f - in) * 18);
-        Ui.logo(c, cx, top + 30 + lift, 28, in);
-        int scale = 2;
-        Ui.word(c, "BIKI CLIENT", cx - Ui.wordWidth("BIKI CLIENT", scale) / 2, top + 66 + lift, scale, Ui.alpha(Ui.TEXT, Math.max(0.1f, in)));
+        int slide = (int) ((1f - in) * (1f - in) * side);
+        c.fill(-slide, 0, side - slide, height, 0xD0100C1C);
+        c.fill(side - slide, 0, side - slide + 1, height, 0xFF5B3596);
+        Ui.logo(c, 30 - slide, top + 28, 17, 1f);
+        Ui.word(c, "BIKI", 54 - slide, top + 19, 2, Ui.TEXT);
+        c.drawText(textRenderer, Text.literal("CLIENT"), 54 - slide, top + 40, 0xFFB99BFF, false);
         for (Button b : buttons) {
             boolean hover = Ui.inside(mx, my, b.x(), b.y(), b.w(), b.h());
-            int fill = b.primary() ? (hover ? 0xFFFFFFFF : 0xFFEDE7F9) : (hover ? 0xF5373145 : 0xD81A1822);
-            Ui.round(c, b.x(), b.y() - (hover ? 1 : 0), b.w(), b.h(), 5, fill);
-            if (b.icon() == null) {
-                int tx = b.x() + (b.w() - textRenderer.getWidth(b.label())) / 2;
-                c.drawText(textRenderer, Text.literal(b.label()), tx, b.y() + 6 - (hover ? 1 : 0), b.primary() ? 0xFF17131F : Ui.TEXT, false);
-            } else {
-                Ui.icon(c, b.icon(), b.x() + 7, b.y() + 7 - (hover ? 1 : 0), 1, Ui.TEXT);
-                if (hover) c.drawCenteredTextWithShadow(textRenderer, Text.literal(b.label()), cx, b.y() + 28, Ui.TEXT);
-            }
+            int x = b.x() - slide + (hover ? 3 : 0);
+            int fill = b.primary() ? (hover ? 0xFFB48CFF : Ui.ACCENT) : (hover ? 0xF5373145 : 0xD81F1B2C);
+            Ui.round(c, x, b.y(), b.w(), b.h(), 6, fill);
+            if (hover) c.fill(x, b.y() + 4, x + 2, b.y() + b.h() - 4, 0xFFFFFFFF);
+            Ui.icon(c, b.icon(), x + 9, b.y() + (b.h() - 9) / 2, 1, Ui.TEXT);
+            c.drawText(textRenderer, Text.literal(b.label()), x + 26, b.y() + (b.h() - 7) / 2, Ui.TEXT, false);
         }
-        String name = client.getSession().getUsername();
-        int chip = textRenderer.getWidth(name) + 34;
-        Ui.round(c, 6, 6, chip, 22, 6, 0xD81A1822);
-        Ui.logo(c, 17, 17, 7, 1f);
-        c.drawText(textRenderer, Text.literal(name), 28, 13, Ui.TEXT, false);
-        c.drawText(textRenderer, Text.literal("BIKI MOD " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("biki_mod").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("")), 6, height - 12, Ui.MUTED, false);
+        int center = side + (width - side) / 2;
+        String time = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        c.getMatrices().push();
+        c.getMatrices().translate(center, height * 0.22f, 0f);
+        c.getMatrices().scale(4f, 4f, 1f);
+        c.drawText(textRenderer, Text.literal(time), -textRenderer.getWidth(time) / 2, 0, Ui.TEXT, false);
+        c.getMatrices().pop();
+        c.drawCenteredTextWithShadow(textRenderer, Text.literal("Cześć, " + client.getSession().getUsername() + "!"), center, (int) (height * 0.22f) + 38, 0xFFD9C7FF);
+        String version = "BIKI MOD " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("biki_mod").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
+        c.drawText(textRenderer, Text.literal(version), width - textRenderer.getWidth(version) - 6, height - 12, Ui.MUTED, false);
         super.render(c, mx, my, delta);
     }
 

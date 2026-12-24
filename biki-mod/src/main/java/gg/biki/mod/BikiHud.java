@@ -35,10 +35,10 @@ public final class BikiHud {
   var pos=mc.player.getBlockPos();String facing=switch(mc.player.getHorizontalFacing()){case NORTH->"N";case SOUTH->"S";case WEST->"W";default->"E";};
   String xyz=pos.getX()+"  "+pos.getY()+"  "+pos.getZ();int cw=mc.textRenderer.getWidth(xyz)+38;
   int ex=infoX,ey=infoY+21;if(cfg.coordsShown){panel(ctx,ex,ey,cw,20);gg.biki.mod.ui.Ui.round(ctx,ex+4,ey+4,12,12,6,0xFF9B6BFF);ctx.drawText(mc.textRenderer,Text.literal(facing),ex+8,ey+6,0xFFFFFFFF,false);ctx.drawTextWithShadow(mc.textRenderer,Text.literal(xyz),ex+22,ey+6,0xFFF4F1FA);}
-  if(cfg.armorShown)drawArmor(ctx,mc,w,h);if(cfg.effectsShown)drawEffects(ctx,mc,w,h);
+  BikiWidgets.render(ctx,mc,infoX,cfg.coordsShown?infoY+44:infoY+21);if(cfg.armorShown)drawArmor(ctx,mc,w,h);if(cfg.effectsShown)drawEffects(ctx,mc,w,h);
   if(BikiModClient.customCrosshairEnabled){int cx=crossX,cy=crossY;ctx.fill(cx+5,cy+6,cx+8,cy+7,0xFFB999FF);ctx.fill(cx+6,cy+5,cx+7,cy+8,0xFFB999FF);}
  }
- private static void panel(DrawContext c,int x,int y,int w,int h){gg.biki.mod.ui.Ui.round(c,x,y,w,h,5,0xA8121316);}
+ static void panel(DrawContext c,int x,int y,int w,int h){gg.biki.mod.ui.Ui.round(c,x,y,w,h,5,0xB4141120);c.fill(x,y+4,x+2,y+h-4,0xFF9B6BFF);}
  private static void drawKeys(DrawContext c,MinecraftClient m,long now){
   int x=keysX,y=keysY;boolean f=m.options.forwardKey.isPressed(),l=m.options.leftKey.isPressed(),b=m.options.backKey.isPressed(),r=m.options.rightKey.isPressed();
   key(c,m,"W",f,x+42,y+4,now,20);key(c,m,"A",l,x+20,y+26,now,20);key(c,m,"S",b,x+42,y+26,now,20);key(c,m,"D",r,x+64,y+26,now,20);

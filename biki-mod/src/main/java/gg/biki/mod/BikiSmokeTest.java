@@ -45,6 +45,8 @@ final class BikiSmokeTest {
             mc.player.setPitch(5f);
             mc.setScreen(null);
         });
+        then(2, () -> { BikiModClient.config.speedShown = true; BikiModClient.config.biomeShown = true; BikiModClient.config.sessionShown = true;
+            mc.player.getInventory().insertStack(new net.minecraft.item.ItemStack(net.minecraft.item.Items.ARROW, 32)); });
         then(10, () -> shot(mc, "02-hud"));
         then(20, () -> mc.setScreen(new BikiTitleScreen()));
         then(5, () -> shot(mc, "03-main-menu"));
