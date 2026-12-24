@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "biki_mod",
   "version": "${version}",
-  "name": "BIKI MOD",
+  "name": "BIKI Launcher",
   "description": "BIKI: menu, HUD, emotes, animated capes and cosmetics.",
   "authors": [
     "BIKI"

@@ -48,8 +48,10 @@ public final class BikiHubScreen extends Screen {
     private static Row action(Supplier<String> name, Runnable run) { return new Row(name, null, run); }
     private static Row[] sound(int kind) {
         return new Row[]{
-                action(() -> "Styl: " + BikiClientFeatures.styleName(kind).toLowerCase(Locale.ROOT), () -> BikiClientFeatures.nextStyle(kind)),
-                action(() -> "Głośność: " + BikiClientFeatures.volumePercent(kind) + "%", () -> BikiClientFeatures.nextVolume(kind))};
+                action(() -> "Dźwięk: " + BikiClientFeatures.styleName(kind), () -> BikiClientFeatures.nextStyle(kind)),
+                action(() -> "Głośność: " + BikiClientFeatures.volumePercent(kind) + "%", () -> BikiClientFeatures.nextVolume(kind)),
+                action(() -> "Wysokość: " + BikiClientFeatures.pitchPercent(kind) + "%", () -> BikiClientFeatures.nextPitch(kind)),
+                action(() -> "Posłuchaj", () -> BikiClientFeatures.preview(kind))};
     }
 
     @Override protected void init() {
@@ -85,22 +87,35 @@ public final class BikiHubScreen extends Screen {
         module("PvP", "Efekty", Ui.POTION, () -> cfg.effectsShown, v -> cfg.effectsShown = v);
         module("PvP", "Keystrokes", Ui.KEYS, () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, move);
         module("PvP", "Licznik CPS", Ui.CLICK, () -> BikiModClient.cpsEnabled, BikiModClient::setCpsEnabled);
-        module("PvP", "Celownik", Ui.CROSS, () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled, move);
+        module("PvP", "Celownik", Ui.CROSS, () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled,
+                action(() -> "Kształt: " + BikiCrosshair.shapeName(), BikiCrosshair::nextShape),
+                action(() -> "Kolor: " + BikiCrosshair.colorName(), BikiCrosshair::nextColor),
+                action(() -> "Rozmiar: " + cfg.crossSize, BikiCrosshair::nextSize), move);
         module("PvP", "Auto sprint", Ui.RUN, () -> cfg.autoSprint, v -> cfg.autoSprint = v);
-        module("PvP", "Zoom (C)", Ui.ZOOM, () -> cfg.zoomEnabled, v -> cfg.zoomEnabled = v);
+        module("PvP", "Zoom (C)", Ui.ZOOM, () -> cfg.zoomEnabled, v -> cfg.zoomEnabled = v,
+                action(() -> "Przybliżenie: x" + cfg.zoomLevel, () -> { cfg.zoomLevel = cfg.zoomLevel >= 8 ? 2 : cfg.zoomLevel + 1; cfg.save(); }));
+        module("PvP", "TNT timer", Ui.TNT, () -> cfg.tntTimer, v -> cfg.tntTimer = v);
+        module("PvP", "Kamera 360", Ui.GLOBE, () -> cfg.freeLook, v -> cfg.freeLook = v,
+                action(() -> "Przytrzymaj lewy ALT", () -> {}));
+        button("Wygląd", "Styl HUD", Ui.SLIDERS, "ZMIEŃ KOLOR", BikiTheme::nextColor,
+                action(() -> "Kolor: " + BikiTheme.colorName(), BikiTheme::nextColor),
+                action(() -> "Tło: " + BikiTheme.background() + "%", BikiTheme::nextBackground),
+                action(() -> "Rozmiar: " + BikiTheme.size() + "%", BikiTheme::nextSize), move);
         module("PvP", "Hitboxy", Ui.BLOCK, () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v);
-        module("PvP", "Auto na łeb", Ui.CAR, () -> cfg.carDrop, v -> cfg.carDrop = v);
         module("Wygląd", "Logo w nicku", Ui.TAG, () -> BikiModClient.showLogo, BikiModClient::setShowLogo);
         button("Wygląd", "Emotki", Ui.EMOTE, "OTWÓRZ", () -> client.setScreen(new BikiEmotesScreen()));
         button("Wygląd", "Koło (V)", Ui.GLOBE, "OTWÓRZ", () -> client.setScreen(new BikiWheelScreen()));
         module("Dźwięki", "Bicie", Ui.SWORD, () -> BikiClientFeatures.hitSounds, v -> BikiClientFeatures.hitSounds = v, sound(BikiClientFeatures.HIT));
         module("Dźwięki", "Stawianie", Ui.BLOCK, () -> BikiClientFeatures.placeSounds, v -> BikiClientFeatures.placeSounds = v, sound(BikiClientFeatures.PLACE));
+        module("Dźwięki", "Niszczenie", Ui.TNT, () -> BikiClientFeatures.breakSounds, v -> BikiClientFeatures.breakSounds = v, sound(BikiClientFeatures.BREAK));
         module("Dźwięki", "Klawiatura", Ui.KEYS, () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v, sound(BikiClientFeatures.KEY));
         module("Dźwięki", "Klik w menu", Ui.CLICK, () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v);
         module("Inne", "FPS Boost", Ui.FPS, () -> BikiModClient.performanceEnabled, BikiModClient::setPerformanceEnabled,
                 action(() -> "Profil: MAX FPS (najszybciej)", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.MAX)),
                 action(() -> "Profil: dużo FPS", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW)),
                 action(() -> "Profil: ładnie", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.QUALITY)));
+        module("Inne", "Bez cząsteczek", Ui.FPS, () -> cfg.noParticles, v -> cfg.noParticles = v);
+        module("Inne", "Ukryj dalekie", Ui.ZOOM, () -> cfg.hideFarItems, v -> cfg.hideFarItems = v);
         button("Inne", "Spotify", Ui.NOTE, "PLAY / PAUZA", BikiClientFeatures::spotifyPlayPause,
                 action(() -> "Następny utwór", BikiClientFeatures::spotifyNext),
                 action(() -> "Poprzedni utwór", BikiClientFeatures::spotifyPrevious));
@@ -130,7 +145,7 @@ public final class BikiHubScreen extends Screen {
         Ui.round(c, px - 1, py - 1 + slide, pw + 2, ph + 2, 9, 0xFF2C2540);
         Ui.round(c, px, py + slide, pw, ph, 8, Ui.BG);
         Ui.logo(c, px + 17, py + 17 + slide, 9, 1f);
-        c.drawText(textRenderer, Text.literal("BIKI"), px + 31, py + 9 + slide, Ui.TEXT, false);
+        c.drawText(textRenderer, Text.literal("BIKI Launcher"), px + 31, py + 9 + slide, Ui.TEXT, false);
         c.drawText(textRenderer, Text.literal(client.getCurrentFps() + " FPS"), px + 31, py + 19 + slide, Ui.MUTED, false);
 
         int closeX = px + pw - 28;
@@ -202,18 +217,18 @@ public final class BikiHubScreen extends Screen {
         press(c, mx, my, px + 10, y, 50, 16, "< Wróć", Ui.CARD, Ui.CARD_HOVER, () -> open = null);
         Ui.icon(c, open.icon(), px + pw / 2 - 9, y, 2, Ui.TEXT);
         center(c, open.name(), px + pw / 2, y + 24, Ui.TEXT);
-        y += 40;
+        y += 38;
         if (open.on() != null) {
             boolean on = open.on().getAsBoolean();
-            press(c, mx, my, x, y, 220, 18, on ? "WŁĄCZONE" : "WYŁĄCZONE", on ? GREEN : RED, on ? GREEN_HOVER : RED_HOVER, open.click());
-            y += 22;
+            press(c, mx, my, x, y, 220, 16, on ? "WŁĄCZONE" : "WYŁĄCZONE", on ? GREEN : RED, on ? GREEN_HOVER : RED_HOVER, open.click());
+            y += 19;
         } else {
-            press(c, mx, my, x, y, 220, 18, open.button(), 0xFF5A3FA8, Ui.ACCENT, open.click());
-            y += 22;
+            press(c, mx, my, x, y, 220, 16, open.button(), 0xFF5A3FA8, Ui.ACCENT, open.click());
+            y += 19;
         }
         for (Row row : open.options()) {
-            press(c, mx, my, x, y, 220, 18, row.label().get(), Ui.CARD, Ui.CARD_HOVER, row.click());
-            y += 22;
+            press(c, mx, my, x, y, 220, 16, row.label().get(), Ui.CARD, Ui.CARD_HOVER, row.click());
+            y += 19;
         }
     }
 

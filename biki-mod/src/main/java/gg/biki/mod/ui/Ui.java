@@ -1,11 +1,15 @@
 package gg.biki.mod.ui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.Identifier;
 
 /** Small drawing kit: rounded boxes, switches, pixel icons and a pixel font that works before fonts load. */
 public final class Ui {
     public static final int BG = 0xF2121316, CARD = 0xFF1B1D22, CARD_HOVER = 0xFF25282F, LINE = 0xFF30343D,
-            ACCENT = 0xFF9B6BFF, ACCENT_2 = 0xFFFF6FAE, TEXT = 0xFFF4F1FA, MUTED = 0xFF8E8A99;
+            ACCENT_2 = 0xFFFF6FAE, TEXT = 0xFFF4F1FA, MUTED = 0xFF8E8A99;
+    public static int ACCENT = 0xFF9B6BFF;
+    private static final Identifier LOGO = Identifier.of("biki_mod", "textures/gui/logo.png"), LOGO_SMALL = Identifier.of("biki_mod", "textures/gui/logo_small.png");
     private Ui() {}
 
     public static int alpha(int color, float a) {
@@ -42,18 +46,25 @@ public final class Ui {
         }
     }
 
-    /** The BIKI mark: a white round badge with a B, drawn without textures. */
+    /** The BIKI Launcher mark, centred on (cx, cy). */
     public static void logo(DrawContext c, int cx, int cy, int radius, float a) {
-        round(c, cx - radius, cy - radius, radius * 2, radius * 2, radius, alpha(0xFFFFFFFF, a));
-        int s = Math.max(1, radius / 6);
-        icon(c, B, cx - 7 * s / 2, cy - 9 * s / 2, s, alpha(0xFF17131F, a));
+        int size = radius * 2 + 4, source = size <= 40 ? 48 : 256;
+        c.getMatrices().push();
+        c.getMatrices().translate(cx - size / 2f, cy - size / 2f, 0f);
+        c.getMatrices().scale(size / (float) source, size / (float) source, 1f);
+        RenderSystem.enableBlend();
+        c.setShaderColor(1f, 1f, 1f, a);
+        c.drawTexture(source == 48 ? LOGO_SMALL : LOGO, 0, 0, 0f, 0f, source, source, source, source);
+        c.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
+        c.getMatrices().pop();
     }
 
     /** Big pixel letters for the words BIKI CLIENT. */
     public static int word(DrawContext c, String text, int x, int y, int scale, int color) {
         for (char ch : text.toCharArray()) {
             String[] glyph = switch (ch) {
-                case 'B' -> B; case 'I' -> I; case 'K' -> K; case 'C' -> C; case 'L' -> L; case 'E' -> E; case 'N' -> N; case 'T' -> T;
+                case 'B' -> B; case 'I' -> I; case 'K' -> K; case 'C' -> C; case 'L' -> L; case 'E' -> E; case 'N' -> N; case 'T' -> T; case 'A' -> A; case 'U' -> U; case 'H' -> H; case 'R' -> R;
                 default -> null;
             };
             if (glyph != null) icon(c, glyph, x, y, scale, color);
@@ -63,7 +74,7 @@ public final class Ui {
     }
     public static int wordWidth(String text, int scale) {
         int w = 0;
-        for (char ch : text.toCharArray()) w += (ch == ' ' ? 4 : ch == 'I' ? 4 : 9) * scale;
+        for (char ch : text.toCharArray()) w += (ch == ' ' || ch == 'I' ? 4 : 9) * scale;
         return w - 2 * scale;
     }
 
@@ -74,6 +85,10 @@ public final class Ui {
     private static final String[] L = {"##     ", "##     ", "##     ", "##     ", "##     ", "##     ", "##     ", "##     ", "#######"};
     private static final String[] E = {"#######", "##     ", "##     ", "##     ", "###### ", "##     ", "##     ", "##     ", "#######"};
     private static final String[] N = {"##   ##", "###  ##", "###  ##", "#### ##", "## # ##", "## ####", "##  ###", "##  ###", "##   ##"};
+    private static final String[] A = {"  ###  ", " ## ## ", "##   ##", "##   ##", "#######", "##   ##", "##   ##", "##   ##", "##   ##"};
+    private static final String[] U = {"##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", "##   ##", " ##### "};
+    private static final String[] H = {"##   ##", "##   ##", "##   ##", "##   ##", "#######", "##   ##", "##   ##", "##   ##", "##   ##"};
+    private static final String[] R = {"###### ", "##   ##", "##   ##", "##   ##", "###### ", "####   ", "## ##  ", "##  ## ", "##   ##"};
     private static final String[] T = {"#######", "  ###  ", "  ###  ", "  ###  ", "  ###  ", "  ###  ", "  ###  ", "  ###  ", "  ###  "};
 
     public static final String[] SHOP = {"##        ", " #########", " #       #", "  #     # ", "  #######  ", "  #        ", "  #######  ", "           ", "   ##  ##  "};
@@ -97,7 +112,7 @@ public final class Ui {
     public static final String[] ZOOM = {"  ###    ", " #   #   ", "#  #  #  ", "# ### #  ", "#  #  #  ", " #   #   ", "  ### ## ", "       ##", "        #"};
     public static final String[] TAG = {"         ", "#########", "#       #", "# ##  # #", "# # # # #", "# ##  # #", "#       #", "#########", "         "};
     public static final String[] HUD = {"#########", "#       #", "# ###   #", "#       #", "#    ## #", "#########", "    #    ", "  #####  ", "         "};
-    public static final String[] CAR = {"         ", "  #####  ", " ## # ## ", " ## # ## ", "#########", "#########", "# ##### #", " ##   ## ", "         "};
+    public static final String[] TNT = {"      # #", "     #   ", "    #    ", "#########", "# # # # #", "#       #", "# # # # #", "#########", "         "};
     public static final String[] CLOSE = {"#     #", " #   # ", "  # #  ", "   #   ", "  # #  ", " #   # ", "#     #"};
     public static final String[] SEARCH = {" ###   ", "#   #  ", "#   #  ", "#   #  ", " ###   ", "    ## ", "     ##"};
 }

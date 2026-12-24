@@ -11,6 +11,10 @@
     "PlayerEntityRendererMixin",
     "SplashOverlayMixin",
     "GameRendererMixin",
+    "CameraMixin",
+    "EntityLookMixin",
+    "ParticleManagerMixin",
+    "EntityDispatcherMixin",
     "WorldRendererMixin",
     "InGameOverlayMixin"
   ],

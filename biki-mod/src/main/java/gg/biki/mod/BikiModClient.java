@@ -17,6 +17,7 @@ public final class BikiModClient implements ClientModInitializer {
     private static boolean performanceApplied = false;
     private static KeyBinding hubKey;
     private static KeyBinding zoomKey;
+    private static KeyBinding lookKey;
     private static double zoom = 1.0;
     private static long zoomTime;
 
@@ -26,7 +27,7 @@ public final class BikiModClient implements ClientModInitializer {
         long now = System.nanoTime();
         double step = Math.min(1.0, (now - zoomTime) / 1.0e9 * 14.0);
         zoomTime = now;
-        zoom += ((held ? 0.25 : 1.0) - zoom) * step;
+        zoom += ((held ? 1.0 / config.zoomLevel : 1.0) - zoom) * step;
         return zoom;
     }
 
@@ -62,10 +63,9 @@ public final class BikiModClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         config = BikiConfig.load();
         BikiCapFeature.register();
-        BikiCarDrop.register();
         BikiWidgets.register();
         ClientTickEvents.END_CLIENT_TICK.register(BikiWidgets::tick);
-        ClientTickEvents.END_CLIENT_TICK.register(BikiCarDrop::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(BikiTnt::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiEmote::tick);
         hudEnabled = config.hudEnabled; showLogo = config.showLogo; performanceEnabled = config.performanceEnabled;
         keystrokesEnabled = config.keystrokesEnabled; cpsEnabled = config.cpsEnabled; customCrosshairEnabled = config.customCrosshairEnabled;
@@ -73,6 +73,9 @@ public final class BikiModClient implements ClientModInitializer {
         BikiSmokeTest.register();
         hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.biki_mod"));
+        lookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.biki_mod"));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> { if (!Boolean.getBoolean("biki.smoke")) BikiFreeLook.set(mc, config.freeLook && mc.currentScreen == null && lookKey.isPressed()); });
+        BikiTheme.apply();
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> { BikiHud.render(drawContext); });
         ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {
             while (hubKey.wasPressed()) {

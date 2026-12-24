@@ -27,7 +27,7 @@ public abstract class SplashOverlayMixin {
         c.getMatrices().translate(0f, 0f, 200f);
         BikiBackdrop.draw(c, w, h, alpha);
         Ui.logo(c, w / 2, h / 2 - 34, 30, alpha);
-        Ui.word(c, "BIKI CLIENT", w / 2 - Ui.wordWidth("BIKI CLIENT", 2) / 2, h / 2 + 6, 2, Ui.alpha(Ui.TEXT, alpha));
+        Ui.word(c, "BIKI LAUNCHER", w / 2 - Ui.wordWidth("BIKI LAUNCHER", 2) / 2, h / 2 + 6, 2, Ui.alpha(Ui.TEXT, alpha));
         int bar = Math.min(220, w - 40), x = (w - bar) / 2, y = h / 2 + 38;
         Ui.round(c, x, y, bar, 6, 3, Ui.alpha(0xFF2A2140, alpha));
         Ui.round(c, x, y, Math.max(6, (int) (bar * Math.min(1f, progress))), 6, 3, Ui.alpha(Ui.ACCENT, alpha));

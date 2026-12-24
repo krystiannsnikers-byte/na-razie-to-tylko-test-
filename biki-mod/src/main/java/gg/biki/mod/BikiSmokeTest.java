@@ -66,11 +66,19 @@ final class BikiSmokeTest {
             then(30, () -> shot(mc, "08-emote-" + id));
             then(140, () -> {});
         }
-        then(20, () -> { mc.setScreen(null); mc.options.setPerspective(Perspective.FIRST_PERSON); });
-        then(20, () -> mc.setScreen(new net.minecraft.client.gui.screen.DeathScreen(net.minecraft.text.Text.literal("test"), false)));
-        then(24, BikiCarDrop::startDeath);
-        then(8, () -> shot(mc, "09-car-fall"));
-        then(18, () -> shot(mc, "10-car-death"));
+        then(20, () -> { mc.setScreen(null); mc.options.setPerspective(Perspective.FIRST_PERSON);
+            var pos = mc.player.getPos(); var ahead = mc.player.getRotationVector().multiply(5);
+            var server = mc.getServer(); server.execute(() -> server.getOverworld().spawnEntity(
+                    new net.minecraft.entity.TntEntity(server.getOverworld(), pos.x + ahead.x, pos.y, pos.z + ahead.z, null))); });
+        then(20, () -> shot(mc, "09-tnt"));
+        then(10, () -> { for (int i = 0; i < 12; i++) BikiClientFeatures.nextStyle(BikiClientFeatures.BREAK);
+            BikiModClient.config.theme = 2; BikiTheme.apply(); BikiModClient.config.crossShape = 2; BikiModClient.setCustomCrosshairEnabled(true);
+            BikiModClient.config.noParticles = true; BikiModClient.config.hideFarItems = true; BikiModClient.config.hudSize = 3; });
+        then(30, () -> { BikiFreeLook.set(mc, true); BikiFreeLook.turn(1000, 100); });
+        then(6, () -> shot(mc, "10-freelook"));
+        then(2, () -> { BikiFreeLook.set(mc, false); mc.setScreen(new BikiHubScreen()); });
+        then(6, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Niszczenie"); });
+        then(6, () -> shot(mc, "11-sounds"));
         then(10, mc::scheduleStop);
     }
 }

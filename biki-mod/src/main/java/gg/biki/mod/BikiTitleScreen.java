@@ -60,7 +60,7 @@ public final class BikiTitleScreen extends Screen {
         c.fill(side - slide, 0, side - slide + 1, height, 0xFF5B3596);
         Ui.logo(c, 30 - slide, top + 28, 17, 1f);
         Ui.word(c, "BIKI", 54 - slide, top + 19, 2, Ui.TEXT);
-        c.drawText(textRenderer, Text.literal("CLIENT"), 54 - slide, top + 40, 0xFFB99BFF, false);
+        c.drawText(textRenderer, Text.literal("LAUNCHER"), 54 - slide, top + 40, 0xFFB99BFF, false);
         for (Button b : buttons) {
             boolean hover = Ui.inside(mx, my, b.x(), b.y(), b.w(), b.h());
             int x = b.x() - slide + (hover ? 3 : 0);
@@ -78,7 +78,7 @@ public final class BikiTitleScreen extends Screen {
         c.drawText(textRenderer, Text.literal(time), -textRenderer.getWidth(time) / 2, 0, Ui.TEXT, false);
         c.getMatrices().pop();
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("Cześć, " + client.getSession().getUsername() + "!"), center, (int) (height * 0.22f) + 38, 0xFFD9C7FF);
-        String version = "BIKI MOD " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("biki_mod").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
+        String version = "BIKI Launcher · mod " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("biki_mod").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
         c.drawText(textRenderer, Text.literal(version), width - textRenderer.getWidth(version) - 6, height - 12, Ui.MUTED, false);
         super.render(c, mx, my, delta);
     }

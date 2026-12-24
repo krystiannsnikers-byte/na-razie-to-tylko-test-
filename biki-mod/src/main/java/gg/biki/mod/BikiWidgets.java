@@ -71,6 +71,7 @@ public final class BikiWidgets {
                     .map(k -> Text.translatable("biome." + k.getValue().getNamespace() + "." + k.getValue().getPath()).getString()).orElse("?");
             rows.add(new Row(Ui.GLOBE, biome, ""));
         }
+        if (cfg.tntTimer && BikiTnt.nearest() >= 0) rows.add(new Row(Ui.TNT, "TNT " + BikiTnt.seconds(BikiTnt.nearest()), "!"));
         if (cfg.comboShown && combo > 1) rows.add(new Row(Ui.SWORD, "Combo", "x" + combo));
         List<ItemStack> items = new ArrayList<>();
         List<Integer> counts = new ArrayList<>();
@@ -91,7 +92,7 @@ public final class BikiWidgets {
         int height = (header ? 20 : 3) + rows.size() * 14 + (items.isEmpty() ? 0 : 20) + 3;
         BikiHud.panel(c, x, y, width, height);
         if (header) {
-            Ui.round(c, x + 2, y + 2, width - 4, 16, 5, 0xE07446D6);
+            Ui.round(c, x + 2, y + 2, width - 4, 16, 5, BikiTheme.accent(224));
             if (cfg.fpsShown) c.drawTextWithShadow(mc.textRenderer, Text.literal(mc.getCurrentFps() + " FPS"), x + 8, y + 6, 0xFFFFFFFF);
             if (cfg.pingShown) {
                 String ms = (ping < 0 ? "--" : ping) + " ms";
@@ -101,9 +102,9 @@ public final class BikiWidgets {
         }
         int line = y + (header ? 21 : 4);
         for (Row row : rows) {
-            Ui.icon(c, row.icon(), x + 8, line + 2, 1, 0xFFB99BFF);
+            Ui.icon(c, row.icon(), x + 8, line + 2, 1, BikiTheme.light());
             c.drawTextWithShadow(mc.textRenderer, Text.literal(row.value()), x + 22, line + 3, Ui.TEXT);
-            if (!row.extra().isEmpty()) c.drawTextWithShadow(mc.textRenderer, Text.literal(row.extra()), x + width - 8 - mc.textRenderer.getWidth(row.extra()), line + 3, 0xFFB99BFF);
+            if (!row.extra().isEmpty()) c.drawTextWithShadow(mc.textRenderer, Text.literal(row.extra()), x + width - 8 - mc.textRenderer.getWidth(row.extra()), line + 3, BikiTheme.light());
             line += 14;
         }
         int ix = x + 6;
