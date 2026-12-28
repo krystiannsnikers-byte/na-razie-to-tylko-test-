@@ -78,3 +78,4 @@ jobs:
           files: jars/*.jar
           overwrite_files: true
           fail_on_unmatched_files: true
+          make_latest: "false"   # "latest" must stay the launcher: updates and the website download read it
