@@ -84,23 +84,34 @@ public final class BikiWidgets {
         boolean header = cfg.fpsShown || cfg.pingShown;
         if (!header && rows.isEmpty() && items.isEmpty()) return;
 
-        int width = 118;
+        int width = 126;
         for (Row row : rows) width = Math.max(width, mc.textRenderer.getWidth(row.value() + row.extra()) + 36);
         int itemsWidth = 8;
         for (int count : counts) itemsWidth += 24 + mc.textRenderer.getWidth(String.valueOf(count));
         width = Math.max(width, itemsWidth);
-        int height = (header ? 20 : 3) + rows.size() * 14 + (items.isEmpty() ? 0 : 20) + 3;
+        int height = (header ? 24 : 3) + rows.size() * 14 + (items.isEmpty() ? 0 : 20) + 3;
         BikiHud.panel(c, x, y, width, height);
         if (header) {
-            Ui.round(c, x + 2, y + 2, width - 4, 16, 5, BikiTheme.accent(224));
-            if (cfg.fpsShown) c.drawTextWithShadow(mc.textRenderer, Text.literal(mc.getCurrentFps() + " FPS"), x + 8, y + 6, 0xFFFFFFFF);
+            Ui.round(c, x + 3, y + 3, width - 6, 19, 4, BikiTheme.accent(70));
+            if (cfg.fpsShown) {
+                int fps = mc.getCurrentFps();
+                String number = String.valueOf(fps);
+                c.getMatrices().push();
+                c.getMatrices().translate(x + 8, y + 6, 0);
+                c.getMatrices().scale(1.6f, 1.6f, 1);
+                c.drawTextWithShadow(mc.textRenderer, Text.literal(number), 0, 0, fps >= 60 ? 0xFF7CFFA8 : fps >= 30 ? 0xFFFFD877 : 0xFFFF6B7D);
+                c.getMatrices().pop();
+                c.drawTextWithShadow(mc.textRenderer, Text.literal("FPS"), x + 11 + Math.round(mc.textRenderer.getWidth(number) * 1.6f), y + 11, Ui.MUTED);
+            }
             if (cfg.pingShown) {
                 String ms = (ping < 0 ? "--" : ping) + " ms";
-                int color = ping < 0 ? 0xFFB9DEC5 : ping < 80 ? 0xFF8CFFC0 : ping < 160 ? 0xFFFFD877 : 0xFFFF8A9A;
-                c.drawTextWithShadow(mc.textRenderer, Text.literal(ms), x + width - 8 - mc.textRenderer.getWidth(ms), y + 6, color);
+                int color = ping < 0 ? 0xFFB9DEC5 : ping < 80 ? 0xFF7CFFA8 : ping < 160 ? 0xFFFFD877 : 0xFFFF6B7D;
+                int bars = ping < 0 ? 0 : ping < 80 ? 4 : ping < 160 ? 3 : ping < 300 ? 2 : 1;
+                for (int i = 0; i < 4; i++) c.fill(x + width - 22 + i * 4, y + 16 - i * 2, x + width - 19 + i * 4, y + 18, i < bars ? color : 0x50FFFFFF);
+                c.drawTextWithShadow(mc.textRenderer, Text.literal(ms), x + width - 26 - mc.textRenderer.getWidth(ms), y + 11, color);
             }
         }
-        int line = y + (header ? 21 : 4);
+        int line = y + (header ? 25 : 4);
         for (Row row : rows) {
             Ui.icon(c, row.icon(), x + 8, line + 2, 1, BikiTheme.light());
             c.drawTextWithShadow(mc.textRenderer, Text.literal(row.value()), x + 22, line + 3, Ui.TEXT);

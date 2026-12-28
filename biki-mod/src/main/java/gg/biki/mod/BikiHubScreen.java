@@ -16,9 +16,9 @@ import java.util.function.Supplier;
 public final class BikiHubScreen extends Screen {
     private record Row(Supplier<String> label, BooleanSupplier on, Runnable click) {}
     /** on == null means the tile has no switch: its bottom button runs the action. */
-    private record Module(String tab, String name, String[] icon, BooleanSupplier on, Runnable click, String button, List<Row> options) {}
+    private record Module(String tab, String name, String[] icon, BooleanSupplier on, Runnable click, String button, List<Row> options, net.minecraft.item.ItemStack item) {}
     private record Hit(int x, int y, int w, int h, Runnable run) {}
-    private static final String[] TABS = {"Wszystko", "HUD", "PvP", "Wygląd", "Dźwięki", "Inne"};
+    private static final String[] TABS = {"Wszystko", "HUD", "PvP", "Gra", "Wygląd", "Dźwięki", "Inne"};
     private static final int GAP = 6, CARD_H = 76, HEADER = 50;
     private static final int GREEN = 0xFF2E9E5B, GREEN_HOVER = 0xFF37B96C, RED = 0xFF8E2F45, RED_HOVER = 0xFFAA3953;
     private static int tab;
@@ -40,10 +40,19 @@ public final class BikiHubScreen extends Screen {
         BikiClientFeatures.save();
     }
     private void module(String tabName, String name, String[] icon, BooleanSupplier get, Consumer<Boolean> set, Row... options) {
-        modules.add(new Module(tabName, name, icon, get, () -> flip(get, set), null, List.of(options)));
+        modules.add(new Module(tabName, name, icon, get, () -> flip(get, set), null, List.of(options), null));
     }
     private void button(String tabName, String name, String[] icon, String label, Runnable run, Row... options) {
-        modules.add(new Module(tabName, name, icon, null, run, label, List.of(options)));
+        modules.add(new Module(tabName, name, icon, null, run, label, List.of(options), null));
+    }
+    /** The picture of a tile: the game's own item for the small HUDs, pixel art for the rest. */
+    private void picture(DrawContext c, Module m, int cx, int y, int color) {
+        if (m.item() == null) { Ui.icon(c, m.icon(), cx - 9, y, 2, color); return; }
+        c.getMatrices().push();
+        c.getMatrices().translate(cx - 10, y - 1, 0);
+        c.getMatrices().scale(1.25f, 1.25f, 1);
+        c.drawItem(m.item(), 0, 0);
+        c.getMatrices().pop();
     }
     private static Row action(Supplier<String> name, Runnable run) { return new Row(name, null, run); }
     private static Row[] sound(int kind) {
@@ -71,6 +80,10 @@ public final class BikiHubScreen extends Screen {
         BikiConfig cfg = BikiModClient.config;
         Row move = action(() -> "Przesuń elementy HUD", () -> client.setScreen(new BikiHudEditorScreen()));
         modules.clear();
+        button("HUD", "Zestaw PvP", Ui.SWORD, "WŁĄCZ", BikiHuds::presetPvp);
+        button("HUD", "Zestaw Survival", Ui.BLOCK, "WŁĄCZ", BikiHuds::presetSurvival);
+        button("HUD", "Wszystkie małe", Ui.HUD, "WŁĄCZ", BikiHuds::presetAll);
+        button("HUD", "Schowaj małe", Ui.CLOSE, "WYŁĄCZ", () -> BikiHuds.preset());
         module("HUD", "Cały HUD", Ui.HUD, () -> BikiModClient.hudEnabled, BikiModClient::setHudEnabled, move);
         module("HUD", "Licznik FPS", Ui.FPS, () -> cfg.fpsShown, v -> cfg.fpsShown = v, move);
         module("HUD", "Ping", Ui.PING, () -> cfg.pingShown, v -> cfg.pingShown = v, move);
@@ -98,6 +111,7 @@ public final class BikiHubScreen extends Screen {
         module("PvP", "Kamera 360", Ui.GLOBE, () -> cfg.freeLook, v -> cfg.freeLook = v,
                 action(() -> "Przytrzymaj lewy ALT", () -> {}));
         button("Wygląd", "Styl HUD", Ui.SLIDERS, "ZMIEŃ KOLOR", BikiTheme::nextColor,
+                action(() -> "Ramka: " + BikiTheme.styleName(), BikiTheme::nextStyle),
                 action(() -> "Kolor: " + BikiTheme.colorName(), BikiTheme::nextColor),
                 action(() -> "Tło: " + BikiTheme.background() + "%", BikiTheme::nextBackground),
                 action(() -> "Rozmiar: " + BikiTheme.size() + "%", BikiTheme::nextSize), move);
@@ -118,6 +132,9 @@ public final class BikiHubScreen extends Screen {
                 action(() -> "Profil: ładnie", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.QUALITY)));
         module("Inne", "Bez cząsteczek", Ui.FPS, () -> cfg.noParticles, v -> cfg.noParticles = v);
         module("Inne", "Ukryj dalekie", Ui.ZOOM, () -> cfg.hideFarItems, v -> cfg.hideFarItems = v);
+        for (BikiHuds.Chip chip : BikiHuds.all()) {
+            modules.add(new Module(chip.group, chip.name, Ui.HUD, chip::on, () -> BikiHuds.set(chip, !chip.on()), null, List.of(), chip.icon));
+        }
         button("Inne", "Spotify", Ui.NOTE, "PLAY / PAUZA", BikiClientFeatures::spotifyPlayPause,
                 action(() -> "Następny utwór", BikiClientFeatures::spotifyNext),
                 action(() -> "Poprzedni utwór", BikiClientFeatures::spotifyPrevious));
@@ -191,7 +208,7 @@ public final class BikiHubScreen extends Screen {
             if (y + CARD_H < top || y > bottom) continue;
             boolean on = m.on() != null && m.on().getAsBoolean();
             Ui.round(c, x, y, w, CARD_H, 6, mouseIn && Ui.inside(mx, my, x, y, w, CARD_H) ? Ui.CARD_HOVER : Ui.CARD);
-            Ui.icon(c, m.icon(), x + w / 2 - 9, y + 8, 2, m.on() == null || on ? Ui.TEXT : Ui.MUTED);
+            picture(c, m, x + w / 2, y + 8, m.on() == null || on ? Ui.TEXT : Ui.MUTED);
             center(c, textRenderer.trimToWidth(m.name(), w - 6), x + w / 2, y + 32, Ui.TEXT);
             if (!m.options().isEmpty()) {
                 boolean over = mouseIn && Ui.inside(mx, my, x + 4, y + 44, w - 8, 13);
@@ -217,7 +234,7 @@ public final class BikiHubScreen extends Screen {
     private void renderOptions(DrawContext c, int mx, int my) {
         int x = px + pw / 2 - 110, y = py + HEADER + 10;
         press(c, mx, my, px + 10, y, 50, 16, "< Wróć", Ui.CARD, Ui.CARD_HOVER, () -> open = null);
-        Ui.icon(c, open.icon(), px + pw / 2 - 9, y, 2, Ui.TEXT);
+        picture(c, open, px + pw / 2, y, Ui.TEXT);
         center(c, open.name(), px + pw / 2, y + 24, Ui.TEXT);
         y += 38;
         if (open.on() != null) {

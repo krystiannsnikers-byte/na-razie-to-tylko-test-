@@ -81,6 +81,12 @@ final class BikiSmokeTest {
         then(6, () -> shot(mc, "11-sounds"));
         then(2, () -> { mc.setScreen(null); BikiModClient.applyPerformancePreset(BikiPerformance.Preset.POTATO); });
         then(40, () -> shot(mc, "12-potato"));
+        then(2, () -> { BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW); BikiModClient.setHudEnabled(true); BikiHuds.presetAll(); mc.player.setPitch(20f); });
+        then(30, () -> shot(mc, "13-huds"));
+        then(2, () -> { BikiHuds.presetPvp(); mc.setScreen(new BikiHudEditorScreen()); });
+        then(20, () -> shot(mc, "14-editor"));
+        then(2, () -> mc.setScreen(new BikiHubScreen()));
+        then(10, () -> shot(mc, "15-menu"));
         then(10, mc::scheduleStop);
     }
 }

@@ -33,9 +33,11 @@ public final class BikiHud {
   final int ping=latency;
   BikiConfig cfg=BikiModClient.config;if(BikiModClient.keystrokesEnabled)scaled(ctx,keysX,keysY+80,()->drawKeys(ctx,mc,now));
   scaled(ctx,infoX,infoY,()->BikiWidgets.card(ctx,mc,infoX,infoY,ping));if(cfg.armorShown)drawArmor(ctx,mc,w,h);if(cfg.effectsShown)drawEffects(ctx,mc,w,h);
+  BikiHuds.render(ctx,mc,mc.currentScreen instanceof BikiHudEditorScreen);
   if(BikiModClient.customCrosshairEnabled)BikiCrosshair.draw(ctx,crossX+6,crossY+6);
  }
- static void panel(DrawContext c,int x,int y,int w,int h){Ui.round(c,x,y,w,h,6,BikiTheme.panel());}
+ static void panel(DrawContext c,int x,int y,int w,int h){BikiTheme.panel(c,x,y,w,h);}
+ static int leftCps(){return left.size();}static int rightCps(){return right.size();}
  /** Draws at the chosen HUD size, keeping the point (x, y) where it is. */
  private static void scaled(DrawContext c,int x,int y,Runnable draw){float s=BikiTheme.scale();c.getMatrices().push();c.getMatrices().translate(x,y,0);c.getMatrices().scale(s,s,1);c.getMatrices().translate(-x,-y,0);draw.run();c.getMatrices().pop();}
  private static void drawKeys(DrawContext c,MinecraftClient m,long now){
