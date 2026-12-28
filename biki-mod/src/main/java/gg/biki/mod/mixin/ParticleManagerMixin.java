@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ParticleManagerMixin {
     @Inject(method = "addParticle(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true)
     private void biki$noParticles(Particle particle, CallbackInfo ci) {
-        if (BikiModClient.config != null && BikiModClient.config.noParticles) ci.cancel();
+        if (BikiModClient.config != null && (BikiModClient.config.noParticles || BikiModClient.config.potato())) ci.cancel();
     }
 }

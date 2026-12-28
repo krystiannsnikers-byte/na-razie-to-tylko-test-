@@ -79,6 +79,8 @@ final class BikiSmokeTest {
         then(2, () -> { BikiFreeLook.set(mc, false); mc.setScreen(new BikiHubScreen()); });
         then(6, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Niszczenie"); });
         then(6, () -> shot(mc, "11-sounds"));
+        then(2, () -> { mc.setScreen(null); BikiModClient.applyPerformancePreset(BikiPerformance.Preset.POTATO); });
+        then(40, () -> shot(mc, "12-potato"));
         then(10, mc::scheduleStop);
     }
 }

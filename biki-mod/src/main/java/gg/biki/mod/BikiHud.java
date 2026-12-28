@@ -44,7 +44,7 @@ public final class BikiHud {
   key(c,m,BikiModClient.cpsEnabled?"LMB "+left.size():"LMB",o.attackKey.isPressed(),x+4,y+48,47);key(c,m,BikiModClient.cpsEnabled?"RMB "+right.size():"RMB",o.useKey.isPressed(),x+53,y+48,47);
   boolean jump=o.jumpKey.isPressed();Ui.round(c,x+4,y+71,96,9,4,jump?Ui.ACCENT:BikiTheme.panel());c.fill(x+36,y+75,x+68,y+76,jump?0xFFFFFFFF:0x80FFFFFF);
  }
- private static void key(DrawContext c,MinecraftClient m,String s,boolean on,int x,int y,int width){Ui.round(c,x,y,width,21,6,on?Ui.ACCENT:BikiTheme.panel());if(!on)c.fill(x+5,y+19,x+width-5,y+20,BikiTheme.accent(144));c.drawText(m.textRenderer,Text.literal(s),x+(width-m.textRenderer.getWidth(s))/2,y+7,0xFFF4F1FA,false);}
+ private static void key(DrawContext c,MinecraftClient m,String s,boolean on,int x,int y,int width){Ui.round(c,x,y,width,21,6,on?Ui.ACCENT:BikiTheme.panel());if(!on)c.fill(x+5,y+19,x+width-5,y+20,BikiTheme.accent(144));c.drawText(m.textRenderer,Text.literal(s),x+(width-m.textRenderer.getWidth(s))/2,y+7,0xFFCFEBD8,false);}
  private static void drawArmor(DrawContext c,MinecraftClient m,int w,int h){
   java.util.List<ItemStack> worn=new java.util.ArrayList<>();for(ItemStack stack:m.player.getArmorItems())if(!stack.isEmpty())worn.add(0,stack);
   if(worn.isEmpty())return;
@@ -56,6 +56,6 @@ public final class BikiHud {
   int y=8;for(var effect:m.player.getStatusEffects()){if(y>h-130)break;int seconds=Math.max(0,effect.getDuration()/20);
    String time=(seconds/60)+":"+String.format(java.util.Locale.ROOT,"%02d",seconds%60);String name=Text.translatable(effect.getTranslationKey()).getString();
    int width=m.textRenderer.getWidth(name)+m.textRenderer.getWidth(time)+24;panel(c,w-width-6,y,width,17);
-   c.drawTextWithShadow(m.textRenderer,Text.literal(name),w-width+2,y+5,0xFFF4F1FA);c.drawTextWithShadow(m.textRenderer,Text.literal(time),w-14-m.textRenderer.getWidth(time),y+5,seconds<10?0xFFFF5C72:BikiTheme.light());y+=20;}
+   c.drawTextWithShadow(m.textRenderer,Text.literal(name),w-width+2,y+5,0xFFCFEBD8);c.drawTextWithShadow(m.textRenderer,Text.literal(time),w-14-m.textRenderer.getWidth(time),y+5,seconds<10?0xFFFF5C72:BikiTheme.light());y+=20;}
  }
 }

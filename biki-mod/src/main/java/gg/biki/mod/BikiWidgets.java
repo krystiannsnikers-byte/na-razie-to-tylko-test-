@@ -96,7 +96,7 @@ public final class BikiWidgets {
             if (cfg.fpsShown) c.drawTextWithShadow(mc.textRenderer, Text.literal(mc.getCurrentFps() + " FPS"), x + 8, y + 6, 0xFFFFFFFF);
             if (cfg.pingShown) {
                 String ms = (ping < 0 ? "--" : ping) + " ms";
-                int color = ping < 0 ? 0xFFDDD6EE : ping < 80 ? 0xFF8CFFC0 : ping < 160 ? 0xFFFFD877 : 0xFFFF8A9A;
+                int color = ping < 0 ? 0xFFB9DEC5 : ping < 80 ? 0xFF8CFFC0 : ping < 160 ? 0xFFFFD877 : 0xFFFF8A9A;
                 c.drawTextWithShadow(mc.textRenderer, Text.literal(ms), x + width - 8 - mc.textRenderer.getWidth(ms), y + 6, color);
             }
         }

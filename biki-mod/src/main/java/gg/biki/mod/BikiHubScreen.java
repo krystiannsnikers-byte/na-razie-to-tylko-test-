@@ -29,7 +29,7 @@ public final class BikiHubScreen extends Screen {
     private int scroll, maxScroll, px, py, pw, ph;
     private float intro;
 
-    public BikiHubScreen() { super(Text.literal("BIKI")); }
+    public BikiHubScreen() { super(Text.literal("Ziple Client")); }
 
     /** Smoke test only: shows the options of one tile. */
     void debugOpen(String name) { open = modules.stream().filter(m -> m.name().equals(name)).findFirst().orElse(null); }
@@ -110,6 +110,8 @@ public final class BikiHubScreen extends Screen {
         module("Dźwięki", "Niszczenie", Ui.TNT, () -> BikiClientFeatures.breakSounds, v -> BikiClientFeatures.breakSounds = v, sound(BikiClientFeatures.BREAK));
         module("Dźwięki", "Klawiatura", Ui.KEYS, () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v, sound(BikiClientFeatures.KEY));
         module("Dźwięki", "Klik w menu", Ui.CLICK, () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v);
+        module("Inne", "Słaby PC", Ui.FPS, () -> cfg.potato(), v -> BikiModClient.applyPerformancePreset(v ? BikiPerformance.Preset.POTATO : BikiPerformance.Preset.LOW),
+                action(() -> "4 chunki, bez cząsteczek i ozdób", () -> {}));
         module("Inne", "FPS Boost", Ui.FPS, () -> BikiModClient.performanceEnabled, BikiModClient::setPerformanceEnabled,
                 action(() -> "Profil: MAX FPS (najszybciej)", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.MAX)),
                 action(() -> "Profil: dużo FPS", () -> BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW)),
@@ -142,10 +144,10 @@ public final class BikiHubScreen extends Screen {
         hits.clear();
         int slide = (int) ((1f - intro) * 10);
         c.fill(0, 0, width, height, 0x70000000);
-        Ui.round(c, px - 1, py - 1 + slide, pw + 2, ph + 2, 9, 0xFF2C2540);
+        Ui.round(c, px - 1, py - 1 + slide, pw + 2, ph + 2, 9, 0xFF273E2F);
         Ui.round(c, px, py + slide, pw, ph, 8, Ui.BG);
         Ui.logo(c, px + 17, py + 17 + slide, 9, 1f);
-        c.drawText(textRenderer, Text.literal("BIKI Launcher"), px + 31, py + 9 + slide, Ui.TEXT, false);
+        c.drawText(textRenderer, Text.literal("Ziple Client"), px + 31, py + 9 + slide, Ui.TEXT, false);
         c.drawText(textRenderer, Text.literal(client.getCurrentFps() + " FPS"), px + 31, py + 19 + slide, Ui.MUTED, false);
 
         int closeX = px + pw - 28;
@@ -199,7 +201,7 @@ public final class BikiHubScreen extends Screen {
                 if (mouseIn) hits.add(new Hit(x + 4, y + 44, w - 8, 13, () -> open = m));
             }
             String label = m.on() == null ? m.button() : on ? "WŁĄCZONE" : "WYŁĄCZONE";
-            int color = m.on() == null ? 0xFF5A3FA8 : on ? GREEN : RED;
+            int color = m.on() == null ? 0xFF40905B : on ? GREEN : RED;
             int hover = m.on() == null ? Ui.ACCENT : on ? GREEN_HOVER : RED_HOVER;
             Ui.round(c, x + 4, y + CARD_H - 17, w - 8, 13, 4, mouseIn && Ui.inside(mx, my, x + 4, y + CARD_H - 17, w - 8, 13) ? hover : color);
             center(c, textRenderer.trimToWidth(label, w - 10), x + w / 2, y + CARD_H - 14, Ui.TEXT);
@@ -223,7 +225,7 @@ public final class BikiHubScreen extends Screen {
             press(c, mx, my, x, y, 220, 16, on ? "WŁĄCZONE" : "WYŁĄCZONE", on ? GREEN : RED, on ? GREEN_HOVER : RED_HOVER, open.click());
             y += 19;
         } else {
-            press(c, mx, my, x, y, 220, 16, open.button(), 0xFF5A3FA8, Ui.ACCENT, open.click());
+            press(c, mx, my, x, y, 220, 16, open.button(), 0xFF40905B, Ui.ACCENT, open.click());
             y += 19;
         }
         for (Row row : open.options()) {

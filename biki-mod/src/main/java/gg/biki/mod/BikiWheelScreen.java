@@ -7,7 +7,7 @@ import net.minecraft.text.Text;
 
 /** Round emote menu opened with V: eight places, your skin previews each emote. */
 public final class BikiWheelScreen extends Screen {
-    public BikiWheelScreen() { super(Text.literal("BIKI emotki")); }
+    public BikiWheelScreen() { super(Text.literal("Ziple emotki")); }
 
     private int outer() { return Math.max(80, Math.min(120, height / 2 - 22)); }
     private int inner() { return outer() * 46 / 100; }
@@ -18,7 +18,7 @@ public final class BikiWheelScreen extends Screen {
         int cx = width / 2, cy = height / 2, out = outer(), in = inner(), hover = slot(mx, my);
         BikiRing.draw(c, cx, cy, in, out, hover);
         int core = in - 8;
-        Ui.round(c, cx - core, cy - core, core * 2, core * 2, core, 0xEC18191D);
+        Ui.round(c, cx - core, cy - core, core * 2, core * 2, core, 0xEC181D1A);
         Ui.logo(c, cx, cy - core / 2 + 2, Math.max(8, core / 4), 1f);
         String id = hover >= 0 ? BikiModClient.config.wheel()[hover] : "";
         String label = BikiCatalog.EMOTES.containsKey(id) && BikiCatalog.owned(id) ? BikiCatalog.EMOTES.get(id).name() : hover >= 0 ? "Dodaj emotkę" : "Emotki";

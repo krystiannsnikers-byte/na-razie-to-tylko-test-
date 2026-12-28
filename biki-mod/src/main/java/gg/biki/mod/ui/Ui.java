@@ -7,8 +7,8 @@ import net.minecraft.util.Identifier;
 /** Small drawing kit: rounded boxes, switches, pixel icons and a pixel font that works before fonts load. */
 public final class Ui {
     public static final int BG = 0xF2121316, CARD = 0xFF1B1D22, CARD_HOVER = 0xFF25282F, LINE = 0xFF30343D,
-            ACCENT_2 = 0xFFFF6FAE, TEXT = 0xFFF4F1FA, MUTED = 0xFF8E8A99;
-    public static int ACCENT = 0xFF9B6BFF;
+            ACCENT_2 = 0xFF58F18B, TEXT = 0xFFCFEBD8, MUTED = 0xFF7C8A81;
+    public static int ACCENT = 0xFF2FD36F;
     private static final Identifier LOGO = Identifier.of("biki_mod", "textures/gui/logo.png"), LOGO_SMALL = Identifier.of("biki_mod", "textures/gui/logo_small.png");
     private Ui() {}
 
@@ -46,7 +46,7 @@ public final class Ui {
         }
     }
 
-    /** The BIKI Launcher mark, centred on (cx, cy). */
+    /** The Ziple Client mark, centred on (cx, cy). */
     public static void logo(DrawContext c, int cx, int cy, int radius, float a) {
         int size = radius * 2 + 4, source = size <= 40 ? 48 : 256;
         c.getMatrices().push();
@@ -64,7 +64,7 @@ public final class Ui {
     public static int word(DrawContext c, String text, int x, int y, int scale, int color) {
         for (char ch : text.toCharArray()) {
             String[] glyph = switch (ch) {
-                case 'B' -> B; case 'I' -> I; case 'K' -> K; case 'C' -> C; case 'L' -> L; case 'E' -> E; case 'N' -> N; case 'T' -> T; case 'A' -> A; case 'U' -> U; case 'H' -> H; case 'R' -> R;
+                case 'B' -> B; case 'I' -> I; case 'K' -> K; case 'C' -> C; case 'L' -> L; case 'E' -> E; case 'N' -> N; case 'T' -> T; case 'A' -> A; case 'U' -> U; case 'H' -> H; case 'R' -> R; case 'Z' -> Z; case 'P' -> P;
                 default -> null;
             };
             if (glyph != null) icon(c, glyph, x, y, scale, color);
@@ -78,6 +78,8 @@ public final class Ui {
         return w - 2 * scale;
     }
 
+    private static final String[] Z = {"#######", "     ##", "    ## ", "    ## ", "   ##  ", "  ##   ", "  ##   ", " ##    ", "#######"};
+    private static final String[] P = {"###### ", "##   ##", "##   ##", "##   ##", "###### ", "##     ", "##     ", "##     ", "##     "};
     private static final String[] B = {"#####  ", "##  ## ", "##  ## ", "##  ## ", "#####  ", "##  ## ", "##  ## ", "##  ## ", "#####  "};
     private static final String[] I = {"##", "##", "##", "##", "##", "##", "##", "##", "##"};
     private static final String[] K = {"##  ## ", "##  ## ", "## ##  ", "####   ", "###    ", "####   ", "## ##  ", "##  ## ", "##  ## "};

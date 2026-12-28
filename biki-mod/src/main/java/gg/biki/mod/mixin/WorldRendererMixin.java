@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class WorldRendererMixin {
     @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
     private void biki$noRain(CallbackInfo ci) {
-        if (BikiModClient.config != null && BikiModClient.config.noRain) ci.cancel();
+        if (BikiModClient.config != null && (BikiModClient.config.noRain || BikiModClient.config.potato())) ci.cancel();
     }
 }

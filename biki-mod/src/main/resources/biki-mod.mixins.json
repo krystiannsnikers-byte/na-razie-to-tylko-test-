@@ -15,6 +15,7 @@
     "EntityLookMixin",
     "ParticleManagerMixin",
     "EntityDispatcherMixin",
+    "BlockEntityDispatcherMixin",
     "WorldRendererMixin",
     "InGameOverlayMixin"
   ],

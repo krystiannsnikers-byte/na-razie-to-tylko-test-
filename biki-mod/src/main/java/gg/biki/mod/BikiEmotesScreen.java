@@ -68,7 +68,7 @@ public final class BikiEmotesScreen extends Screen {
             int slot = slotOf(id);
             if (slot >= 0 && owned) {
                 Ui.round(c, x + 5, y + 5, 11, 11, 5, 0xFFFFFFFF);
-                c.drawText(textRenderer, Text.literal(String.valueOf(slot + 1)), x + 8, y + 7, 0xFF17131F, false);
+                c.drawText(textRenderer, Text.literal(String.valueOf(slot + 1)), x + 8, y + 7, 0xFF141E17, false);
             }
             if (!owned) c.drawText(textRenderer, Text.literal("SKLEP"), x + 5, y + 6, Ui.ACCENT_2, false);
         }

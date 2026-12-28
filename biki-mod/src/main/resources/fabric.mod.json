@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "biki_mod",
   "version": "${version}",
-  "name": "BIKI Launcher",
-  "description": "BIKI: menu, HUD, emotes, animated capes and cosmetics.",
+  "name": "Ziple Client",
+  "description": "Ziple: menu, HUD, emotes, animated capes and cosmetics.",
   "authors": [
-    "BIKI"
+    "Ziple"
   ],
   "license": "All-Rights-Reserved",
   "icon": "assets/biki_mod/icon.png",

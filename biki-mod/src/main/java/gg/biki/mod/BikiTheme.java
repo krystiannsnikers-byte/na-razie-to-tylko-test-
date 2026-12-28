@@ -4,8 +4,8 @@ import gg.biki.mod.ui.Ui;
 
 /** Look chosen by the player: accent colour, HUD background and HUD size. */
 public final class BikiTheme {
-    private static final int[] COLORS = {0xFF9B6BFF, 0xFF4F9DFF, 0xFF2FD38A, 0xFFFF4F64, 0xFFFF6FC4, 0xFFFF9F43, 0xFF35D6E8, 0xFFB8BCC8};
-    private static final String[] NAMES = {"fioletowy", "niebieski", "zielony", "czerwony", "różowy", "pomarańczowy", "turkusowy", "szary"};
+    private static final int[] COLORS = {0xFF2FD36F, 0xFF4F9DFF, 0xFF9B6BFF, 0xFFFF4F64, 0xFFFF6FC4, 0xFFFF9F43, 0xFF35D6E8, 0xFFB8BCC8};
+    private static final String[] NAMES = {"zielony", "niebieski", "fioletowy", "czerwony", "różowy", "pomarańczowy", "turkusowy", "szary"};
     private static final int[] BACKGROUNDS = {0, 35, 75, 95};
     private static final int[] SIZES = {75, 90, 100, 115, 130};
     private BikiTheme() {}
@@ -17,7 +17,7 @@ public final class BikiTheme {
     public static int background() { return BACKGROUNDS[wrap(BikiModClient.config.hudBackground, BACKGROUNDS.length)]; }
     public static void nextBackground() { BikiModClient.config.hudBackground = wrap(BikiModClient.config.hudBackground + 1, BACKGROUNDS.length); BikiModClient.config.save(); }
     /** Colour of HUD panels, with the chosen see-through amount. */
-    public static int panel() { return (background() * 255 / 100 << 24) | 0x110E1C; }
+    public static int panel() { return (background() * 255 / 100 << 24) | 0x0C1A12; }
     public static int size() { return SIZES[wrap(BikiModClient.config.hudSize, SIZES.length)]; }
     public static float scale() { return size() / 100f; }
     public static void nextSize() { BikiModClient.config.hudSize = wrap(BikiModClient.config.hudSize + 1, SIZES.length); BikiModClient.config.save(); }
