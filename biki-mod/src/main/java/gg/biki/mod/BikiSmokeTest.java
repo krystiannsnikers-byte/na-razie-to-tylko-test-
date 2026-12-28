@@ -72,7 +72,7 @@ final class BikiSmokeTest {
                     new net.minecraft.entity.TntEntity(server.getOverworld(), pos.x + ahead.x, pos.y, pos.z + ahead.z, null))); });
         then(20, () -> shot(mc, "09-tnt"));
         then(10, () -> { for (int i = 0; i < 12; i++) BikiClientFeatures.nextStyle(BikiClientFeatures.BREAK);
-            BikiModClient.config.theme = 2; BikiTheme.apply(); BikiModClient.config.crossShape = 2; BikiModClient.setCustomCrosshairEnabled(true);
+            BikiModClient.config.theme = 0; BikiTheme.apply(); BikiModClient.config.crossShape = 2; BikiModClient.setCustomCrosshairEnabled(true);
             BikiModClient.config.noParticles = true; BikiModClient.config.hideFarItems = true; BikiModClient.config.hudSize = 3; });
         then(30, () -> { BikiFreeLook.set(mc, true); BikiFreeLook.turn(1000, 100); });
         then(6, () -> shot(mc, "10-freelook"));

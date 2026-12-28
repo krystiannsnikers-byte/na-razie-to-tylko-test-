@@ -18,14 +18,14 @@ public final class BikiBackdrop {
         if (a == 0) return;
         for (int y = 0; y < h; y += 3) {
             float f = y / (float) h;
-            int color = f < 0.6f ? mix(0x0A0816, 0x2A1650, f / 0.6f) : mix(0x2A1650, 0x6B2F75, (f - 0.6f) / 0.4f);
+            int color = f < 0.6f ? mix(0x09150D, 0x1A4C2B, f / 0.6f) : mix(0x1A4C2B, 0x2F6541, (f - 0.6f) / 0.4f);
             c.fill(0, y, w, y + 3, a | color);
         }
         double time = System.currentTimeMillis() / 1000.0;
         for (int i = 0; i < 90; i++) { // twinkling stars drifting sideways
             int sx = (int) ((i * 97.31 + time * (2 + i % 4)) % (w + 4)), sy = (i * 61) % Math.max(1, h * 2 / 3);
             int glow = (int) (alpha * (90 + 130 * Math.abs(Math.sin(time * 0.8 + i))));
-            c.fill(sx, sy, sx + 1 + (i % 13 == 0 ? 1 : 0), sy + 1 + (i % 13 == 0 ? 1 : 0), (Math.min(255, glow) << 24) | 0xE9DBFF);
+            c.fill(sx, sy, sx + 1 + (i % 13 == 0 ? 1 : 0), sy + 1 + (i % 13 == 0 ? 1 : 0), (Math.min(255, glow) << 24) | 0xB2F9C9);
         }
         // Two rows of blocky hills sliding at different speeds.
         for (int layer = 0; layer < 2; layer++) {
@@ -36,8 +36,8 @@ public final class BikiBackdrop {
                 double wave = Math.sin(i * (layer == 0 ? 0.21 : 0.33)) + 0.5 * Math.sin(i * 0.71 + layer * 2);
                 int top = h - (int) (h * (layer == 0 ? 0.24 : 0.13) + wave * h * 0.05);
                 top -= top % (block / 2);
-                c.fill(x, top, x + block, h, a | (layer == 0 ? 0x1D1036 : 0x0F0A1E));
-                c.fill(x, top, x + block, top + 2, a | (layer == 0 ? 0x5B3596 : 0x352159));
+                c.fill(x, top, x + block, h, a | (layer == 0 ? 0x13331E : 0x0B1C11));
+                c.fill(x, top, x + block, top + 2, a | (layer == 0 ? 0x36804F : 0x255535));
             }
         }
     }
