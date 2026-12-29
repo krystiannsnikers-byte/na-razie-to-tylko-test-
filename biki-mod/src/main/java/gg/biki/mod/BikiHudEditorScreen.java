@@ -33,7 +33,7 @@ public final class BikiHudEditorScreen extends Screen {
         c.drawCenteredTextWithShadow(textRenderer, Text.literal("Przeciągaj ramki. Zapisuje się samo."), width / 2, height / 2 - 24, 0xFFFFFFFF);
         if (!BikiModClient.hudEnabled) c.drawCenteredTextWithShadow(textRenderer, Text.literal("Włącz najpierw „Cały HUD”"), width / 2, height / 2 - 12, 0xFFFFD877);
         float s = BikiTheme.scale();
-        frame(c, mx, my, BikiHud.infoX(), BikiHud.infoY(), Math.round(120 * s), Math.round(60 * s));
+        frame(c, mx, my, BikiHud.infoX(), BikiHud.infoY(), Math.round(BikiWidgets.cardW * s), Math.round(BikiWidgets.cardH * s));
         if (BikiModClient.keystrokesEnabled) frame(c, mx, my, BikiHud.keysX(), BikiHud.keysY() + 80 - Math.round(80 * s), Math.round(104 * s), Math.round(80 * s));
         for (BikiHuds.Chip h : BikiHuds.all()) if (h.on() && h.bw > 0) frame(c, mx, my, h.bx, h.by, h.bw, h.bh);
         if (BikiModClient.customCrosshairEnabled) frame(c, mx, my, BikiHud.crossX(), BikiHud.crossY(), 13, 13);
@@ -51,7 +51,7 @@ public final class BikiHudEditorScreen extends Screen {
             if (h.on() && h.bw > 0 && Ui.inside(x, y, h.bx, h.by, h.bw, h.bh)) { chip = h; ox = (int) x - h.bx; oy = (int) y - h.by; return true; }
         }
         if (BikiModClient.customCrosshairEnabled && Ui.inside(x, y, BikiHud.crossX(), BikiHud.crossY(), 13, 13)) return grab("cross", x, y, BikiHud.crossX(), BikiHud.crossY());
-        if (Ui.inside(x, y, BikiHud.infoX(), BikiHud.infoY(), Math.round(120 * s), Math.round(60 * s))) return grab("info", x, y, BikiHud.infoX(), BikiHud.infoY());
+        if (Ui.inside(x, y, BikiHud.infoX(), BikiHud.infoY(), Math.round(BikiWidgets.cardW * s), Math.round(BikiWidgets.cardH * s))) return grab("info", x, y, BikiHud.infoX(), BikiHud.infoY());
         if (Ui.inside(x, y, BikiHud.keysX(), BikiHud.keysY() + 80 - Math.round(80 * s), Math.round(104 * s), Math.round(80 * s))) return grab("keys", x, y, BikiHud.keysX(), BikiHud.keysY());
         return super.mouseClicked(x, y, button);
     }

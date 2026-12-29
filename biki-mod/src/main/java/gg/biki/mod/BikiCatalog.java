@@ -16,7 +16,10 @@ public final class BikiCatalog {
         EMOTES.put("bk-robot", new Emote("Robot", 6000, 0xFF6FB6FF));
     }
     public static boolean owned(String id) {
-        return id.equals("bow") || (BikiModClient.players != null && BikiModClient.players.owns(id));
+        if (id.equals("bow")) return true;
+        String[] account = BikiModClient.config == null ? null : BikiModClient.config.owned;
+        if (account != null) for (String a : account) if (id.equals(a)) return true;
+        return BikiModClient.players != null && BikiModClient.players.owns(id);
     }
     private BikiCatalog() {}
 }

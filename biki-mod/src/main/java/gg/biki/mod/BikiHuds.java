@@ -115,7 +115,6 @@ public final class BikiHuds {
         add("weather", "Pogoda", "Gra", "Pogoda", Items.WATER_BUCKET, mc -> mc.world.isThundering() ? "burza" : mc.world.isRaining() ? "deszcz" : "ładna");
         add("light", "Światło", "Gra", "Światło", Items.LANTERN, mc -> String.valueOf(mc.world.getLightLevel(net.minecraft.world.LightType.BLOCK, mc.player.getBlockPos())));
         add("facing", "Kierunek", "Gra", "Patrzysz na", Items.COMPASS, mc -> switch (mc.player.getHorizontalFacing()) { case NORTH -> "północ"; case SOUTH -> "południe"; case WEST -> "zachód"; default -> "wschód"; });
-        add("angle", "Kąt kamery", "Gra", "Kąt", Items.ARROW, mc -> Math.round(net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw())) + "° / " + Math.round(mc.player.getPitch()) + "°");
         add("height", "Wysokość", "Gra", "Y", Items.LADDER, mc -> String.valueOf(mc.player.getBlockPos().getY()));
         add("chunk", "Chunk", "Gra", "Chunk", Items.GRASS_BLOCK, mc -> { BlockPos p = mc.player.getBlockPos(); return (p.getX() >> 4) + " " + (p.getZ() >> 4); });
         add("nether", "Kordy Netheru", "Gra", "Portal", Items.NETHERRACK, mc -> {
@@ -129,9 +128,7 @@ public final class BikiHuds {
         add("online", "Gracze online", "Gra", "Online", Items.PAINTING, mc -> mc.getNetworkHandler() == null ? null : String.valueOf(mc.getNetworkHandler().getPlayerList().size()));
         add("server", "Adres serwera", "Gra", "Serwer", Items.BEACON, mc -> mc.getCurrentServerEntry() == null ? "singleplayer" : mc.getCurrentServerEntry().address);
         add("memory", "Pamięć RAM", "Gra", "RAM", Items.REPEATER, mc -> { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1048576 + "/" + r.maxMemory() / 1048576 + " MB"; });
-        add("frame", "Czas klatki", "Gra", "Klatka", Items.COMPARATOR, mc -> one(1000.0 / Math.max(1, mc.getCurrentFps())) + " ms");
         add("minfps", "Najniższe FPS", "Gra", "Min FPS", Items.GUNPOWDER, mc -> minFps == 999 ? null : String.valueOf(minFps));
-        add("date", "Data", "Gra", "Data", Items.PAPER, mc -> LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
     }
 
     public static List<Chip> all() { load(); return new ArrayList<>(CHIPS.values()); }

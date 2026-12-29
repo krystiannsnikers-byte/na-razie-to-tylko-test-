@@ -35,7 +35,17 @@ public final class PlayerCache {
         var player = MinecraftClient.getInstance().player;
         return player != null && player.getUuid().equals(u) ? new Badge(player.getGameProfile().getName(), "user") : null;
     }
-    public List<Item> items(UUID u) { return equipped.getOrDefault(u, List.of()); }
+    public List<Item> items(UUID u) {
+        List<Item> known = equipped.get(u);
+        if (known != null) return known;
+        // The server only knows your account nick. On other nicks you still see what the launcher says you wear.
+        var player = MinecraftClient.getInstance().player;
+        var config = BikiModClient.config;
+        if (player == null || config == null || config.worn == null || !player.getUuid().equals(u)) return List.of();
+        List<Item> mine = new ArrayList<>();
+        for (BikiConfig.Worn w : config.worn) if (w != null && w.id != null && w.category != null) mine.add(new Item(w.id, w.category, ""));
+        return mine;
+    }
     public Item first(UUID u, String category) { for (Item i : items(u)) if (i.category().equals(category)) return i; return null; }
     public boolean owns(String id) { return owned.contains(id); }
 

@@ -52,6 +52,8 @@ public final class BikiWidgets {
     private record Row(String[] icon, String value, String extra) {}
 
     /** One card: FPS and ping on top, a line for every other enabled reading, item counts at the bottom. */
+    /** Size of the card as last drawn, for the HUD editor frame. */
+    static int cardW = 126, cardH = 60;
     static void card(DrawContext c, MinecraftClient mc, int x, int y, int ping) {
         BikiConfig cfg = BikiModClient.config;
         List<Row> rows = new ArrayList<>();
@@ -90,6 +92,7 @@ public final class BikiWidgets {
         for (int count : counts) itemsWidth += 24 + mc.textRenderer.getWidth(String.valueOf(count));
         width = Math.max(width, itemsWidth);
         int height = (header ? 24 : 3) + rows.size() * 14 + (items.isEmpty() ? 0 : 20) + 3;
+        cardW = width; cardH = height;
         BikiHud.panel(c, x, y, width, height);
         if (header) {
             Ui.round(c, x + 3, y + 3, width - 6, 19, 4, BikiTheme.accent(70));

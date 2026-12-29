@@ -73,6 +73,7 @@ public final class BikiModClient implements ClientModInitializer {
         keystrokesEnabled = config.keystrokesEnabled; cpsEnabled = config.cpsEnabled; customCrosshairEnabled = config.customCrosshairEnabled;
         if (config.connected()) { api = new BikiApi(config); players = new PlayerCache(api); }
         BikiSmokeTest.register();
+        BikiMenus.register();
         hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.biki_mod"));
         lookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.biki_mod"));

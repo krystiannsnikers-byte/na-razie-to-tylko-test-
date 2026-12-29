@@ -133,7 +133,20 @@ function potatoMode(setting: unknown, hw: Awaited<ReturnType<typeof scanHardware
 
 // Quick connect:""")
 
-# ---- settings
+# ---- bought cosmetics work on every nick: the mod gets the list from your account at each start
+edit(g, "      nickname: account.name\n    }, null, 2));", "      nickname: account.name,\n      ...await accountCosmetics(),\n    }, null, 2));")
+edit(g, "// Quick connect:", """// Never delays the start for more than a few seconds; signed out or offline means an empty list.
+async function accountCosmetics() {
+  try {
+    const inv = await Promise.race([api.inventory(), new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 5000))]);
+    const items = inv.items as { id: string; category: string; equipped: boolean }[];
+    return { owned: items.map((i) => i.id), worn: items.filter((i) => i.equipped).map((i) => ({ id: i.id, category: i.category })) };
+  } catch { return { owned: [] as string[], worn: [] as unknown[] }; }
+}
+
+// Quick connect:""")
+edit('electron/api.ts', "const r = await call('GET', '/api/store', undefined, false);", "const r = await call('GET', '/api/store', undefined, !!loadToken()).catch(() => call('GET', '/api/store', undefined, false));")
+
 edit('src/settings.tsx', "compatGpu: boolean; minimizeOnLaunch: boolean;", "compatGpu: boolean; minimizeOnLaunch: boolean; weakPc?: boolean;")
 sp = 'src/pages/Settings.tsx'
 edit(sp, "        <Toggle label={t('set.autoOpt')}", """        <Toggle label="Tryb słabego PC (4 chunki, okno 854×480, bez shaderów i ozdób)" checked={s.weakPc ?? (!!hw && (hw.ramMb <= 6200 || hw.cores <= 2 || hw.legacyGpu))} onChange={(weakPc) => update({ weakPc })} />

@@ -81,12 +81,19 @@ final class BikiSmokeTest {
         then(6, () -> shot(mc, "11-sounds"));
         then(2, () -> { mc.setScreen(null); BikiModClient.applyPerformancePreset(BikiPerformance.Preset.POTATO); });
         then(40, () -> shot(mc, "12-potato"));
-        then(2, () -> { BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW); BikiModClient.setHudEnabled(true); BikiHuds.presetAll(); mc.player.setPitch(20f); });
-        then(30, () -> shot(mc, "13-huds"));
-        then(2, () -> { BikiHuds.presetPvp(); mc.setScreen(new BikiHudEditorScreen()); });
-        then(20, () -> shot(mc, "14-editor"));
-        then(2, () -> mc.setScreen(new BikiHubScreen()));
-        then(10, () -> shot(mc, "15-menu"));
+        // then(n, step) runs the step and only afterwards waits n ticks, so the pause goes on the setup step.
+        then(30, () -> { BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW); BikiModClient.setHudEnabled(true); BikiHuds.presetAll(); mc.player.setPitch(20f); });
+        then(5, () -> shot(mc, "13-huds"));
+        then(30, () -> { BikiHuds.presetPvp(); mc.setScreen(new BikiHudEditorScreen()); });
+        then(5, () -> shot(mc, "14-editor"));
+        then(20, () -> mc.setScreen(new BikiHubScreen()));
+        then(5, () -> shot(mc, "15-menu"));
+        then(40, () -> mc.setScreen(new net.minecraft.client.gui.screen.world.SelectWorldScreen(new BikiTitleScreen())));
+        then(5, () -> shot(mc, "16-worlds"));
+        then(40, () -> mc.setScreen(new net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen(new BikiTitleScreen())));
+        then(5, () -> shot(mc, "17-servers"));
+        then(40, () -> mc.setScreen(new net.minecraft.client.gui.screen.GameMenuScreen(true)));
+        then(5, () -> shot(mc, "18-pause"));
         then(10, mc::scheduleStop);
     }
 }

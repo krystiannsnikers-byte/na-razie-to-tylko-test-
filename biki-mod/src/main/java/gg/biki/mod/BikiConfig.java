@@ -25,6 +25,10 @@ public final class BikiConfig {
     public String performancePreset = "LOW";
     /** Emotes on the eight places of the wheel; empty text means a free place. */
     public String[] slots;
+    /** Written by the launcher from your account at every start, so bought things work on any no-premium nick. */
+    public String[] owned;
+    public java.util.List<Worn> worn;
+    public static final class Worn { public String id, category; }
 
     public String[] wheel() {
         if (slots == null || slots.length != 8) {
@@ -45,7 +49,7 @@ public final class BikiConfig {
             Path session = FabricLoader.getInstance().getConfigDir().resolve("biki-mod.json");
             if (Files.exists(session)) {
                 BikiConfig auth = gson.fromJson(Files.readString(session), BikiConfig.class);
-                if (auth != null) { c.apiUrl = auth.apiUrl; c.token = auth.token; c.uuid = auth.uuid; }
+                if (auth != null) { c.apiUrl = auth.apiUrl; c.token = auth.token; c.uuid = auth.uuid; c.owned = auth.owned; c.worn = auth.worn; }
             }
             return c;
         } catch (Exception e) { return new BikiConfig(); }
