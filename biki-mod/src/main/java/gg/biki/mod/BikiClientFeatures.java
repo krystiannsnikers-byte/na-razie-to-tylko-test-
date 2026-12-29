@@ -5,6 +5,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.block.Block;
 import net.minecraft.item.BlockItem;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.fabricmc.loader.api.FabricLoader;
 import java.io.*;
@@ -82,7 +83,7 @@ public final class BikiClientFeatures {
     public static String styleName(int kind) { load(); return STYLES[styles[kind]]; }
     public static void preview(int kind) { play(MinecraftClient.getInstance(), kind); }
     private static net.minecraft.sound.SoundEvent sound(int style) {
-        if (style >= 12) return net.minecraft.sound.SoundEvent.of(net.minecraft.util.Identifier.of("biki_mod", OWN[style - 12]));
+        if (style >= 12) return net.minecraft.sound.SoundEvent.of(Identifier.of("biki_mod", OWN[style - 12]));
         return switch (style) {
             case 1 -> SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
             case 2 -> SoundEvents.BLOCK_NOTE_BLOCK_PLING.value();
