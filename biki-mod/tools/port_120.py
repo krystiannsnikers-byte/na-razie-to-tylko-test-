@@ -68,4 +68,8 @@ public abstract class AbstractClientPlayerMixin {
     for name in ["BikiHubScreen.java", "BikiWheelScreen.java", "BikiEmotesScreen.java", "BikiTitleScreen.java", "BikiHudEditorScreen.java"]:
         rep(name, "public void renderBackground(DrawContext c, int mx, int my, float delta) {}", "public void renderBackground(DrawContext c) {}")
     rep("BikiHubScreen.java", "mouseScrolled(double mx, double my, double horizontal, double vertical)", "mouseScrolled(double mx, double my, double vertical)")
+# Before 1.20.3 the world and server lists are not widgets and are moved another way.
+if version in ("1.20.1", "1.20.2"):
+    rep("BikiMenus.java", "entries.setX(side);\n        entries.setWidth(screen.width - side);",
+        "entries.updateSize(screen.width - side, screen.height, screen instanceof SelectWorldScreen ? 48 : 32, screen.height - 64);\n        entries.setLeftPos(side);")
 print("OK port", version)

@@ -14,7 +14,7 @@ import gg.biki.mod.ui.Ui;
 /** Lightweight PvP HUD: compact glass panels, CPS/keystrokes, coordinates and combat status. */
 public final class BikiHud {
  private static final ArrayDeque<Long> left=new ArrayDeque<>(),right=new ArrayDeque<>();
- private static boolean wasLeft,wasRight,loaded;
+ private static boolean loaded;
  private static int infoX=8,infoY=8,keysX=8,keysY=-1,crossX=-1,crossY=-1;
  private static final Path CONFIG=FabricLoader.getInstance().getConfigDir().resolve("biki-hud.properties");
  private BikiHud(){}
@@ -25,7 +25,14 @@ public final class BikiHud {
  public static int infoX(){load();return infoX;}public static int infoY(){load();return infoY;}public static int keysX(){load();return keysX;}public static int keysY(){load();return keysY;}public static int crossX(){load();return crossX;}public static int crossY(){load();return crossY;}
  public static void move(String id,int x,int y,int w,int h){ensurePositions(w,h);switch(id){case "info"->{infoX=Math.max(0,Math.min(x,w-128));infoY=Math.max(0,Math.min(y,h-90));}case "keys"->{keysX=Math.max(0,Math.min(x,w-104));keysY=Math.max(0,Math.min(y,h-72));}case "cross"->{crossX=Math.max(0,Math.min(x,w-13));crossY=Math.max(0,Math.min(y,h-13));}}}
  public static void reset(int w,int h){infoX=8;infoY=8;keysX=8;keysY=Math.max(8,h-82);crossX=w/2-6;crossY=h/2-6;save();}
- public static void tick(MinecraftClient mc){if(mc.player==null){wasLeft=false;wasRight=false;left.clear();right.clear();return;}long now=System.currentTimeMillis();boolean l=mc.options.attackKey.isPressed(),r=mc.options.useKey.isPressed();if(l&&!wasLeft)left.addLast(now);if(r&&!wasRight)right.addLast(now);wasLeft=l;wasRight=r;while(!left.isEmpty()&&now-left.peekFirst()>1000)left.removeFirst();while(!right.isEmpty()&&now-right.peekFirst()>1000)right.removeFirst();}
+ public static void tick(MinecraftClient mc){if(mc.player==null){left.clear();right.clear();return;}prune(System.currentTimeMillis());}
+ private static void prune(long now){while(!left.isEmpty()&&now-left.peekFirst()>1000)left.removeFirst();while(!right.isEmpty()&&now-right.peekFirst()>1000)right.removeFirst();}
+ /** Every mouse press reaches this, however fast you click. */
+ public static void mouse(MinecraftClient mc,int button){
+  if(mc.player==null||mc.currentScreen!=null)return;long now=System.currentTimeMillis();prune(now);
+  if(mc.options.attackKey.matchesMouse(button)){left.addLast(now);BikiClientFeatures.hit();}
+  if(mc.options.useKey.matchesMouse(button))right.addLast(now);
+ }
  public static void render(DrawContext ctx){
   MinecraftClient mc=MinecraftClient.getInstance();if(mc.player==null||mc.options.hudHidden||!BikiModClient.hudEnabled)return;
   int w=mc.getWindow().getScaledWidth(),h=mc.getWindow().getScaledHeight();ensurePositions(w,h);

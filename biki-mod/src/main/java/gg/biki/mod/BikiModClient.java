@@ -65,6 +65,8 @@ public final class BikiModClient implements ClientModInitializer {
         BikiCapFeature.register();
         BikiWidgets.register();
         BikiHuds.register();
+        BikiClientFeatures.register();
+        BikiOutline.register();
         ClientTickEvents.END_CLIENT_TICK.register(BikiHuds::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiWidgets::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiTnt::tick);
@@ -84,7 +86,7 @@ public final class BikiModClient implements ClientModInitializer {
             while (hubKey.wasPressed()) {
                 if (mc.player != null && mc.world != null && mc.getNetworkHandler() != null) mc.setScreen(new BikiHubScreen());
             }
-            if (mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) mc.setScreen(new BikiTitleScreen());
+            if (BikiMenus.isForeignTitle(mc)) mc.setScreen(new BikiTitleScreen());
             BikiHud.tick(mc);
             BikiClientFeatures.tick(mc);
             if (performanceEnabled && !performanceApplied && mc.world != null) {

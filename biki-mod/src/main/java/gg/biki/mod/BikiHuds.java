@@ -221,6 +221,8 @@ public final class BikiHuds {
             ctx.getMatrices().translate(x, cy, 0);
             ctx.getMatrices().scale(scale, scale, 1);
             BikiHud.panel(ctx, 0, 0, w, 16);
+            Ui.round(ctx, 3, 2, 14, 12, 3, BikiTheme.accent(90));
+            ctx.fill(19, 14, w - 4, 15, BikiTheme.accent(130));
             ctx.getMatrices().push();
             ctx.getMatrices().translate(5, 2, 0);
             ctx.getMatrices().scale(0.75f, 0.75f, 1);

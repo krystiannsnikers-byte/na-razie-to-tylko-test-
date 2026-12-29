@@ -1,0 +1,62 @@
+{
+ "uwu": {
+  "sounds": [
+   "biki_mod:uwu"
+  ]
+ },
+ "owo": {
+  "sounds": [
+   "biki_mod:owo"
+  ]
+ },
+ "miau": {
+  "sounds": [
+   "biki_mod:miau"
+  ]
+ },
+ "bonk": {
+  "sounds": [
+   "biki_mod:bonk"
+  ]
+ },
+ "boing": {
+  "sounds": [
+   "biki_mod:boing"
+  ]
+ },
+ "moneta": {
+  "sounds": [
+   "biki_mod:moneta"
+  ]
+ },
+ "babelek": {
+  "sounds": [
+   "biki_mod:babelek"
+  ]
+ },
+ "laser": {
+  "sounds": [
+   "biki_mod:laser"
+  ]
+ },
+ "piesc": {
+  "sounds": [
+   "biki_mod:piesc"
+  ]
+ },
+ "thock": {
+  "sounds": [
+   "biki_mod:thock"
+  ]
+ },
+ "piszczek": {
+  "sounds": [
+   "biki_mod:piszczek"
+  ]
+ },
+ "krytyk": {
+  "sounds": [
+   "biki_mod:krytyk"
+  ]
+ }
+}

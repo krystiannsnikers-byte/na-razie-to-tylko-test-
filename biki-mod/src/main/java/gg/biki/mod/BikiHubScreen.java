@@ -107,6 +107,7 @@ public final class BikiHubScreen extends Screen {
         module("PvP", "Auto sprint", Ui.RUN, () -> cfg.autoSprint, v -> cfg.autoSprint = v);
         module("PvP", "Zoom (C)", Ui.ZOOM, () -> cfg.zoomEnabled, v -> cfg.zoomEnabled = v,
                 action(() -> "Przybliżenie: x" + cfg.zoomLevel, () -> { cfg.zoomLevel = cfg.zoomLevel >= 8 ? 2 : cfg.zoomLevel + 1; cfg.save(); }));
+        module("PvP", "Obramówka bloku", Ui.BLOCK, () -> cfg.blockOverlay, v -> cfg.blockOverlay = v);
         module("PvP", "TNT timer", Ui.TNT, () -> cfg.tntTimer, v -> cfg.tntTimer = v);
         module("PvP", "Kamera 360", Ui.GLOBE, () -> cfg.freeLook, v -> cfg.freeLook = v,
                 action(() -> "Przytrzymaj lewy ALT", () -> {}));

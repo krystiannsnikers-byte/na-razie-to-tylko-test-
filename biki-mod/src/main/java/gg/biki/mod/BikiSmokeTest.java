@@ -36,6 +36,25 @@ final class BikiSmokeTest {
         });
     }
 
+    /** Puts a bed or a block just ahead of the player and aims at it. */
+    private static void look(MinecraftClient mc, net.minecraft.block.Block block) {
+        var server = mc.getServer();
+        var feet = mc.player.getBlockPos();
+        server.execute(() -> {
+            var world = server.getOverworld();
+            var front = feet.south(2);
+            world.setBlockState(front.south(), net.minecraft.block.Blocks.AIR.getDefaultState(), 18);
+            var state = block.getDefaultState();
+            if (block instanceof net.minecraft.block.BedBlock) {
+                var bed = state.with(net.minecraft.block.HorizontalFacingBlock.FACING, net.minecraft.util.math.Direction.SOUTH);
+                world.setBlockState(front, bed.with(net.minecraft.block.BedBlock.PART, net.minecraft.block.enums.BedPart.FOOT), 18);
+                world.setBlockState(front.south(), bed.with(net.minecraft.block.BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD), 18);
+            } else world.setBlockState(front, state, 18);
+            var player = server.getPlayerManager().getPlayer(mc.player.getUuid());
+            if (player != null) player.teleport(world, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0f, 36f);
+        });
+    }
+
     private static void plan(MinecraftClient mc) {
         wait = 160;
         then(20, () -> {
@@ -94,6 +113,11 @@ final class BikiSmokeTest {
         then(5, () -> shot(mc, "17-servers"));
         then(40, () -> mc.setScreen(new net.minecraft.client.gui.screen.GameMenuScreen(true)));
         then(5, () -> shot(mc, "18-pause"));
+        then(20, () -> { mc.setScreen(null); BikiModClient.setHudEnabled(true); BikiHuds.preset(); look(mc, net.minecraft.block.Blocks.RED_BED); });
+        then(5, () -> shot(mc, "19-bed"));
+        then(20, () -> look(mc, net.minecraft.block.Blocks.STONE));
+        then(5, () -> shot(mc, "20-block"));
+        then(10, () -> { for (int i = 0; i < 24; i++) { BikiClientFeatures.nextStyle(BikiClientFeatures.HIT); } });
         then(10, mc::scheduleStop);
     }
 }

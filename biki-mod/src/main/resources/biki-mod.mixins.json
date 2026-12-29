@@ -17,6 +17,8 @@
     "EntityDispatcherMixin",
     "BlockEntityDispatcherMixin",
     "WorldRendererMixin",
+    "MouseMixin",
+    "ClickableHeight",
     "InGameOverlayMixin"
   ],
   "injectors": {

@@ -25,7 +25,10 @@ public final class BikiClientFeatures {
     private static final int[] styles = {0, 0, 0, 0};
     private static final int[] pitches = {2, 2, 2, 2};
     private static final float[] PITCH = {0.5f, 0.75f, 1.0f, 1.25f, 1.6f, 2.0f};
-    private static final String[] STYLES = {"klik", "hat", "pling", "dzwonek", "bas", "exp", "kowadło", "szkło", "drewno", "kryształ", "pop", "strzał"};
+    private static final String[] STYLES = {"klik", "hat", "pling", "dzwonek", "bas", "exp", "kowadło", "szkło", "drewno", "kryształ", "pop", "strzał",
+            "uwu", "owo", "miau", "bonk", "boing", "moneta", "bąbelek", "laser", "pięść", "thock", "piszczek", "krytyk"};
+    /** Our own sound files, in the order of the names after the twelve vanilla ones. */
+    private static final String[] OWN = {"uwu", "owo", "miau", "bonk", "boing", "moneta", "babelek", "laser", "piesc", "thock", "piszczek", "krytyk"};
     private static net.minecraft.util.math.BlockPos mining;
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("biki-sounds.properties");
     private static boolean loaded;
@@ -40,7 +43,7 @@ public final class BikiClientFeatures {
             for (int i = 0; i < 4; i++) {
                 try {
                     volumes[i] = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty(IDS[i] + "Volume", p.getProperty("volume", "0.2")))));
-                    styles[i] = Math.max(0, Math.min(11, Integer.parseInt(p.getProperty(IDS[i] + "Style", p.getProperty("style", "0")))));
+                    styles[i] = Math.max(0, Math.min(STYLES.length - 1, Integer.parseInt(p.getProperty(IDS[i] + "Style", p.getProperty("style", "0")))));
                     pitches[i] = Math.max(0, Math.min(5, Integer.parseInt(p.getProperty(IDS[i] + "Pitch", "2"))));
                 } catch (NumberFormatException ignored) {}
             }
@@ -79,6 +82,7 @@ public final class BikiClientFeatures {
     public static String styleName(int kind) { load(); return STYLES[styles[kind]]; }
     public static void preview(int kind) { play(MinecraftClient.getInstance(), kind); }
     private static net.minecraft.sound.SoundEvent sound(int style) {
+        if (style >= 12) return net.minecraft.sound.SoundEvent.of(net.minecraft.util.Identifier.of("biki_mod", OWN[style - 12]));
         return switch (style) {
             case 1 -> SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
             case 2 -> SoundEvents.BLOCK_NOTE_BLOCK_PLING.value();
@@ -96,7 +100,7 @@ public final class BikiClientFeatures {
     }
     private static void play(MinecraftClient mc, int kind) {
         if (mc.player == null || volumes[kind] <= 0f) return;
-        mc.player.playSound(sound(styles[kind]), volumes[kind], PITCH[pitches[kind]]);
+        mc.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(sound(styles[kind]), PITCH[pitches[kind]], volumes[kind]));
     }
 
     public static void tick(MinecraftClient mc) {
@@ -111,10 +115,6 @@ public final class BikiClientFeatures {
         boolean nl=mc.options.attackKey.isPressed(), nu=mc.options.useKey.isPressed();
         if (keyboardSounds && (nw&&!w || na&&!a || ns&&!s || nd&&!d || nj&&!jump || nr&&!sprint))
             play(mc, KEY);
-        if (hitSounds && nl && !attack) play(mc, HIT);
-        if (placeSounds && nu && !use
-                && mc.crosshairTarget instanceof BlockHitResult
-                && mc.player.getMainHandStack().getItem() instanceof BlockItem) play(mc, PLACE);
         // A block counts as broken when the one being mined turns into air.
         if (mining != null && mc.world.getBlockState(mining).isAir()) { if (breakSounds) play(mc, BREAK); mining = null; }
         if (nl && mc.crosshairTarget instanceof BlockHitResult target && !mc.world.getBlockState(target.getBlockPos()).isAir()) mining = target.getBlockPos();
@@ -129,6 +129,20 @@ public final class BikiClientFeatures {
             appliedHitboxes = hitboxes;
             hitboxesApplied = true;
         }
+    }
+
+    /** Called for every left click made while playing. */
+    static void hit() { load(); if (hitSounds) play(MinecraftClient.getInstance(), HIT); }
+
+    static void register() {
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (world.isClient() && player == mc.player && player.getStackInHand(hand).getItem() instanceof BlockItem) {
+                load();
+                if (placeSounds) play(mc, PLACE);
+            }
+            return net.minecraft.util.ActionResult.PASS;
+        });
     }
 
     public static void click(MinecraftClient mc) {
