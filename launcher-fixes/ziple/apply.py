@@ -177,6 +177,53 @@ edit(st, """{owned.has(open.id) ? <span className="price owned">{t('store.owned'
                 {open.category === 'animations' ? <span className="hint">W grze naciśnij V i wybierz z koła.</span>
                   : open.category !== 'bundles' && <button className="btn primary" disabled={wearing} onClick={() => wear(open)}>{wearing ? <span className="spinner" /> : worn.has(open.id) ? t('ward.unequip') : t('ward.equip')}</button>}</>""")
 
+# ---- start-up: small square splash with a loading bar
+import base64
+Path('electron/splash.ts').write_text((HERE / 'splash.ts').read_text(encoding='utf-8').replace('__LOGO__', base64.b64encode((HERE / 'splash-logo.png').read_bytes()).decode()), encoding='utf-8')
+
+# ---- faster game start: ask for cosmetics while files are prepared, fall back to the last answer
+edit(g, "    const hardwarePromise = scanHardware();\n", "    const hardwarePromise = scanHardware();\n    const cosmeticsPromise = accountCosmetics();\n")
+edit(g, "      ...await accountCosmetics(),\n", "      ...await cosmeticsPromise,\n")
+regex(g, r"async function accountCosmetics\(\) \{.*?\n\}\n", """async function accountCosmetics() {
+  const none = { owned: [] as string[], worn: [] as unknown[] };
+  const last = getStore('cosmeticsCache') as typeof none | null;
+  const fresh = api.inventory().then((inv) => {
+    const items = inv.items as { id: string; category: string; equipped: boolean }[];
+    const value = { owned: items.map((i) => i.id), worn: items.filter((i) => i.equipped).map((i) => ({ id: i.id, category: i.category })) as unknown[] };
+    setStore('cosmeticsCache', value);
+    return value;
+  }, (e: any) => (String(e?.message).includes('unauthorized') ? none : last ?? none));
+  // With a remembered answer the start waits 1.2 s at most; the very first time up to 4 s.
+  return Promise.race([fresh, new Promise<typeof none>((done) => setTimeout(() => done(last ?? none), last ? 1200 : 4000))]);
+}
+""")
+
+# the Fabric profile is asked for at most once a day
+v = 'electron/versions.ts'
+edit(v, "  if (!SAFE.test(mc)) throw new Error('bad-version');\n  const list: any[] = await getJson(`${META[loader]}/${mc}`);", """  if (!SAFE.test(mc)) throw new Error('bad-version');
+  const versions = path.join(root, 'versions');
+  const ready = fs.existsSync(versions) ? fs.readdirSync(versions).filter((id) => id.startsWith('fabric-loader-') && id.endsWith('-' + mc))
+    .map((id) => ({ id, file: path.join(versions, id, id + '.json') })).filter((x) => fs.existsSync(x.file))
+    .map((x) => ({ id: x.id, time: fs.statSync(x.file).mtimeMs })).sort((a, b) => b.time - a.time)[0] : undefined;
+  if (ready && Date.now() - ready.time < 86400_000) return ready.id;
+  const list: any[] = await getJson(`${META[loader]}/${mc}`);""")
+
+# Fabric API already there: no network round trip. The mod file is downloaded only when it changed.
+edit(m, "if (profile.loader === 'fabric') await installMod(", "const hasApi = fs.readdirSync(dir).some((f) => /^fabric-api-.*\\.jar$/i.test(f) && satisfiesMc(readMeta(path.join(dir, f))?.mc, profile.mcVersion));\n    if (profile.loader === 'fabric' && !hasApi) await installMod(")
+edit(m, "  const jarResponse = await fetch(asset.browser_download_url,", """  const cacheDir = path.join(app.getPath('userData'), 'mod-cache');
+  const cacheFile = path.join(cacheDir, path.basename(String(asset.name)));
+  if (fs.existsSync(cacheFile) && fs.statSync(cacheFile).size === Number(asset.size)) {
+    return { version: String(release.tag_name).replace(/^biki-mod-v/, ''), filename: String(asset.name), bytes: fs.readFileSync(cacheFile) };
+  }
+  const jarResponse = await fetch(asset.browser_download_url,""")
+edit(m, "throw new Error('invalid-biki-jar');\n", "throw new Error('invalid-biki-jar');\n  try { fs.mkdirSync(cacheDir, { recursive: true }); fs.writeFileSync(cacheFile, bytes); } catch { /* cache is optional */ }\n")
+
+# G1 tuned for short pauses on weak PCs
+edit('electron/perf.ts', "jvmArgs: tier === 'low' ? base : full", "jvmArgs: tier === 'low' ? [...base.filter((a) => !a.startsWith('-XX:MaxGCPauseMillis')), '-XX:MaxGCPauseMillis=50', '-XX:+UnlockExperimentalVMOptions', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20'] : full")
+
+# the shop no longer empties itself every time the account refreshes
+edit(st, "setError(null); setProducts(null);", "setError(null);")
+
 # ---- name, colours, logo
 pkg = json.loads(Path('package.json').read_text(encoding='utf-8-sig'))
 # productName and appId stay: they decide where accounts and profiles are stored and how updates install.
