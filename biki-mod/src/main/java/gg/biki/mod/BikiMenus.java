@@ -44,7 +44,7 @@ public final class BikiMenus {
         return s instanceof TitleScreen || (mc.world == null && s.getClass().getSimpleName().matches("(?i).*(titlescreen|mainmenu).*"));
     }
 
-    private static int side(Screen screen) { return Math.max(118, Math.min(170, screen.width / 4)); }
+    private static int side(Screen screen) { return Math.max(134, Math.min(170, screen.width / 4)); }
 
     static void register() {
         Identifier last = Identifier.of("biki_mod", "last");

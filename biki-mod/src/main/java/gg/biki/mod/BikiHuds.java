@@ -40,6 +40,10 @@ public final class BikiHuds {
         private boolean on;
         private int x = -1, y = -1;
         private String value;
+        /** How full the thing is (0..1), drawn as a bar; null when the value has no limit. */
+        private Function<MinecraftClient, Float> meter;
+        private boolean calm; // progress such as XP: never shown as a warning
+        private float level = -1;
         /** Where it was drawn last, for the editor. */
         int bx, by, bw, bh;
         private Chip(String id, String name, String group, String label, Item icon, Function<MinecraftClient, String> reader) {
@@ -64,6 +68,9 @@ public final class BikiHuds {
     private static void counter(String id, String name, String group, Item item) {
         add(id, name, group, name, item, mc -> String.valueOf(mc.player.getInventory().count(item)));
     }
+    private static void meter(String id, Function<MinecraftClient, Float> reader) { CHIPS.get(id).meter = reader; }
+    private static void progress(String id, Function<MinecraftClient, Float> reader) { meter(id, reader); CHIPS.get(id).calm = true; }
+    private static float wear(ItemStack s) { return s.isEmpty() || s.getMaxDamage() <= 0 ? -1f : (s.getMaxDamage() - s.getDamage()) / (float) s.getMaxDamage(); }
     private static String one(double v) { return String.format(Locale.ROOT, "%.1f", v); }
     private static String durability(ItemStack stack) {
         if (stack.isEmpty() || stack.getMaxDamage() <= 0) return null;
@@ -129,6 +136,19 @@ public final class BikiHuds {
         add("server", "Adres serwera", "Gra", "Serwer", Items.BEACON, mc -> mc.getCurrentServerEntry() == null ? "singleplayer" : mc.getCurrentServerEntry().address);
         add("memory", "Pamięć RAM", "Gra", "RAM", Items.REPEATER, mc -> { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1048576 + "/" + r.maxMemory() / 1048576 + " MB"; });
         add("minfps", "Najniższe FPS", "Gra", "Min FPS", Items.GUNPOWDER, mc -> minFps == 999 ? null : String.valueOf(minFps));
+        // ---- bars: green when fine, yellow when low, red when it needs attention
+        meter("health", mc -> mc.player.getHealth() / Math.max(1f, mc.player.getMaxHealth()));
+        meter("target", mc -> { var t = target(mc); return t == null ? -1f : t.getHealth() / Math.max(1f, t.getMaxHealth()); });
+        meter("hunger", mc -> mc.player.getHungerManager().getFoodLevel() / 20f);
+        meter("held", mc -> wear(mc.player.getMainHandStack()));
+        meter("shield", mc -> wear(mc.player.getOffHandStack()));
+        meter("elytra", mc -> { for (ItemStack s : mc.player.getArmorItems()) if (s.isOf(Items.ELYTRA)) return wear(s); return -1f; });
+        meter("air", mc -> mc.player.getAir() / (float) Math.max(1, mc.player.getMaxAir()));
+        meter("minfps", mc -> Math.min(1f, minFps / 60f));
+        meter("memory", mc -> { Runtime r = Runtime.getRuntime(); return 1f - (r.totalMemory() - r.freeMemory()) / (float) r.maxMemory(); });
+        progress("power", mc -> mc.player.getAttackCooldownProgress(0f));
+        progress("xp", mc -> mc.player.experienceProgress);
+        progress("armorpts", mc -> mc.player.getArmor() / 20f);
     }
 
     public static List<Chip> all() { load(); return new ArrayList<>(CHIPS.values()); }
@@ -193,7 +213,10 @@ public final class BikiHuds {
             if (minFpsAge > 800) { minFpsAge = 200; minFps = mc.getCurrentFps(); }
         }
         if (++ticks % 4 != 0) return;
-        for (Chip c : CHIPS.values()) if (c.on) c.value = c.reader.apply(mc);
+        for (Chip c : CHIPS.values()) if (c.on) {
+            c.value = c.reader.apply(mc);
+            c.level = c.meter == null || c.value == null ? -1 : Math.min(1f, c.meter.apply(mc));
+        }
     }
 
     static void render(DrawContext ctx, MinecraftClient mc, boolean editing) {
@@ -209,10 +232,14 @@ public final class BikiHuds {
             int labelW = mc.textRenderer.getWidth(c.label), w = 27 + labelW + mc.textRenderer.getWidth(value);
             int sw = Math.round(w * scale), x = c.x, cy = c.y;
             if (x < 0) {
-                if (y + step > screenH - 48) { column -= widest + 3; y = 34; widest = 0; }
-                // Columns that reach the info card start underneath it.
-                if (column - sw < BikiHud.infoX() + BikiWidgets.cardW * scale + 3) y = Math.max(y, BikiHud.infoY() + Math.round(BikiWidgets.cardH * scale) + 3);
-                x = column - sw; cy = y; y += step; widest = Math.max(widest, sw);
+                // Next free spot: under the info card if the column reaches it, otherwise a new column further left.
+                for (int tries = 0; tries < 12 && x < 0; tries++) {
+                    int top = column - sw < BikiHud.infoX() + BikiWidgets.cardW * scale + 3 ? Math.max(y, BikiHud.infoY() + Math.round(BikiWidgets.cardH * scale) + 3) : y;
+                    if (top + step <= screenH - 48) { x = column - sw; cy = top; y = top + step; widest = Math.max(widest, sw); }
+                    else { column -= Math.max(widest, sw) + 3; y = 34; widest = 0; }
+                }
+                // The screen is full: rather skip a HUD than draw it on top of another one.
+                if (x < 0) { c.bw = 0; continue; }
             }
             x = Math.max(0, Math.min(x, screenW - sw));
             cy = Math.max(0, Math.min(cy, screenH - step));
@@ -222,14 +249,19 @@ public final class BikiHuds {
             ctx.getMatrices().scale(scale, scale, 1);
             BikiHud.panel(ctx, 0, 0, w, 16);
             Ui.round(ctx, 3, 2, 14, 12, 3, BikiTheme.accent(90));
-            ctx.fill(19, 14, w - 4, 15, BikiTheme.accent(130));
+            boolean low = !c.calm && c.level >= 0 && c.level <= 0.25f;
+            int state = c.calm || c.level > 0.5f ? BikiTheme.accent(255) : low ? 0xFFFF5C5C : 0xFFFFD166;
+            if (c.level >= 0) {
+                ctx.fill(19, 13, w - 4, 15, 0x55000000);
+                ctx.fill(19, 13, 19 + Math.round((w - 23) * c.level), 15, state);
+            } else ctx.fill(19, 14, w - 4, 15, BikiTheme.accent(130));
             ctx.getMatrices().push();
             ctx.getMatrices().translate(5, 2, 0);
             ctx.getMatrices().scale(0.75f, 0.75f, 1);
             ctx.drawItem(c.icon, 0, 0);
             ctx.getMatrices().pop();
             ctx.drawTextWithShadow(mc.textRenderer, Text.literal(c.label), 20, 4, BikiTheme.light());
-            ctx.drawTextWithShadow(mc.textRenderer, Text.literal(value), 23 + labelW, 4, Ui.TEXT);
+            ctx.drawTextWithShadow(mc.textRenderer, Text.literal(value), 23 + labelW, 4, low || value.equals("0") && c.name.equals(c.label) ? 0xFFFF7B7B : Ui.TEXT);
             ctx.getMatrices().pop();
         }
     }
