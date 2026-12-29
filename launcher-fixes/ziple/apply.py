@@ -23,6 +23,7 @@ def regex(file, pattern, new):
 shutil.copy(HERE / 'instances.ts', 'electron/instances.ts')
 shutil.copy(HERE / 'potato.ts', 'electron/potato.ts')
 shutil.copy(HERE / 'Mods.tsx', 'src/pages/Mods.tsx')
+shutil.copy(HERE / 'Home.tsx', 'src/pages/Home.tsx')
 
 # ---- mods.ts: data packs, categories, named profiles, local .mrpack
 m = 'electron/mods.ts'
@@ -151,6 +152,30 @@ edit('src/settings.tsx', "compatGpu: boolean; minimizeOnLaunch: boolean;", "comp
 sp = 'src/pages/Settings.tsx'
 edit(sp, "        <Toggle label={t('set.autoOpt')}", """        <Toggle label="Tryb słabego PC (4 chunki, okno 854×480, bez shaderów i ozdób)" checked={s.weakPc ?? (!!hw && (hw.ramMb <= 6200 || hw.cores <= 2 || hw.legacyGpu))} onChange={(weakPc) => update({ weakPc })} />
         <Toggle label={t('set.autoOpt')}""")
+
+# ---- shop: owned things can be put on right there
+st = 'src/pages/Store.tsx'
+edit(st, "  const [open, setOpen] = useState<Product | null>(null);\n", """  const [open, setOpen] = useState<Product | null>(null);
+  const [worn, setWorn] = useState<Set<string>>(new Set());
+  const [wearing, setWearing] = useState(false);
+  const wear = async (p: Product) => {
+    const on = !worn.has(p.id);
+    setWearing(true); setMsg(null);
+    const r = await window.biki.biki.equip(p.id, on);
+    if (r.data) {
+      const i = await window.biki.biki.inventory();
+      if (i.data?.items) setWorn(new Set(i.data.items.filter((x) => x.equipped).map((x) => x.id)));
+      setMsg({ ok: true, text: on ? 'Założone. W grze zobaczysz to po następnym uruchomieniu.' : 'Zdjęte.' });
+    } else setMsg({ ok: false, text: t(errKey(r.error)) });
+    setWearing(false);
+  };
+""")
+edit(st, "if (i.data?.items) setOwned(new Set([...catalogueOwned, ...i.data.items.map((x) => x.id)]));",
+     "if (i.data?.items) { setOwned(new Set([...catalogueOwned, ...i.data.items.map((x) => x.id)])); setWorn(new Set(i.data.items.filter((x) => x.equipped).map((x) => x.id))); }")
+edit(st, """{owned.has(open.id) ? <span className="price owned">{t('store.owned')}</span>""",
+     """{owned.has(open.id) ? <><span className="price owned">{t('store.owned')}</span>
+                {open.category === 'animations' ? <span className="hint">W grze naciśnij V i wybierz z koła.</span>
+                  : open.category !== 'bundles' && <button className="btn primary" disabled={wearing} onClick={() => wear(open)}>{wearing ? <span className="spinner" /> : worn.has(open.id) ? t('ward.unequip') : t('ward.equip')}</button>}</>""")
 
 # ---- name, colours, logo
 pkg = json.loads(Path('package.json').read_text(encoding='utf-8-sig'))

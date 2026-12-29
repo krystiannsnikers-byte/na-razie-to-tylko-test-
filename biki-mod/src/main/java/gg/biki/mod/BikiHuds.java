@@ -210,6 +210,8 @@ public final class BikiHuds {
             int sw = Math.round(w * scale), x = c.x, cy = c.y;
             if (x < 0) {
                 if (y + step > screenH - 48) { column -= widest + 3; y = 34; widest = 0; }
+                // Columns that reach the info card start underneath it.
+                if (column - sw < BikiHud.infoX() + BikiWidgets.cardW * scale + 3) y = Math.max(y, BikiHud.infoY() + Math.round(BikiWidgets.cardH * scale) + 3);
                 x = column - sw; cy = y; y += step; widest = Math.max(widest, sw);
             }
             x = Math.max(0, Math.min(x, screenW - sw));
