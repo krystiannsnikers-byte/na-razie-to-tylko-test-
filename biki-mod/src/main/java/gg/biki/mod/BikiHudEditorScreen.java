@@ -35,6 +35,9 @@ public final class BikiHudEditorScreen extends Screen {
         float s = BikiTheme.scale();
         frame(c, mx, my, BikiHud.infoX(), BikiHud.infoY(), Math.round(BikiWidgets.cardW * s), Math.round(BikiWidgets.cardH * s));
         if (BikiModClient.keystrokesEnabled) frame(c, mx, my, BikiHud.keysX(), BikiHud.keysY() + 80 - Math.round(80 * s), Math.round(104 * s), Math.round(80 * s));
+        int[] e = BikiPanels.effects, q = BikiPanels.eq;
+        if (e[2] > 0) frame(c, mx, my, e[0], e[1], e[2], e[3]);
+        if (q[2] > 0) frame(c, mx, my, q[0], q[1], q[2], q[3]);
         for (BikiHuds.Chip h : BikiHuds.all()) if (h.on() && h.bw > 0) frame(c, mx, my, h.bx, h.by, h.bw, h.bh);
         if (BikiModClient.customCrosshairEnabled) frame(c, mx, my, BikiHud.crossX(), BikiHud.crossY(), 13, 13);
         buttonAt(c, mx, my, buttonsX(), "Ułóż od nowa");
@@ -50,6 +53,9 @@ public final class BikiHudEditorScreen extends Screen {
         for (BikiHuds.Chip h : BikiHuds.all()) {
             if (h.on() && h.bw > 0 && Ui.inside(x, y, h.bx, h.by, h.bw, h.bh)) { chip = h; ox = (int) x - h.bx; oy = (int) y - h.by; return true; }
         }
+        int[] e = BikiPanels.effects, q = BikiPanels.eq;
+        if (e[2] > 0 && Ui.inside(x, y, e[0], e[1], e[2], e[3])) return grab("effects", x, y, e[0], e[1]);
+        if (q[2] > 0 && Ui.inside(x, y, q[0], q[1], q[2], q[3])) return grab("eq", x, y, q[0], q[1]);
         if (BikiModClient.customCrosshairEnabled && Ui.inside(x, y, BikiHud.crossX(), BikiHud.crossY(), 13, 13)) return grab("cross", x, y, BikiHud.crossX(), BikiHud.crossY());
         if (Ui.inside(x, y, BikiHud.infoX(), BikiHud.infoY(), Math.round(BikiWidgets.cardW * s), Math.round(BikiWidgets.cardH * s))) return grab("info", x, y, BikiHud.infoX(), BikiHud.infoY());
         if (Ui.inside(x, y, BikiHud.keysX(), BikiHud.keysY() + 80 - Math.round(80 * s), Math.round(104 * s), Math.round(80 * s))) return grab("keys", x, y, BikiHud.keysX(), BikiHud.keysY());

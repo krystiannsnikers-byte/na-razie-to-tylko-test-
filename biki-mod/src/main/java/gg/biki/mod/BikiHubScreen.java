@@ -82,22 +82,20 @@ public final class BikiHubScreen extends Screen {
         modules.clear();
         button("HUD", "Zestaw PvP", Ui.SWORD, "WŁĄCZ", BikiHuds::presetPvp);
         button("HUD", "Zestaw Survival", Ui.BLOCK, "WŁĄCZ", BikiHuds::presetSurvival);
-        button("HUD", "Wszystkie małe", Ui.HUD, "WŁĄCZ", BikiHuds::presetAll);
         button("HUD", "Schowaj małe", Ui.CLOSE, "WYŁĄCZ", () -> BikiHuds.preset());
         module("HUD", "Cały HUD", Ui.HUD, () -> BikiModClient.hudEnabled, BikiModClient::setHudEnabled, move);
         module("HUD", "Licznik FPS", Ui.FPS, () -> cfg.fpsShown, v -> cfg.fpsShown = v, move);
         module("HUD", "Ping", Ui.PING, () -> cfg.pingShown, v -> cfg.pingShown = v, move);
         module("HUD", "Kordy", Ui.PIN, () -> cfg.coordsShown, v -> cfg.coordsShown = v, move);
         module("HUD", "Zegar", Ui.GEAR, () -> cfg.clockShown, v -> cfg.clockShown = v);
-        module("HUD", "Czas gry", Ui.GEAR, () -> cfg.sessionShown, v -> cfg.sessionShown = v);
         module("HUD", "Prędkość", Ui.RUN, () -> cfg.speedShown, v -> cfg.speedShown = v);
         module("HUD", "Biom", Ui.GLOBE, () -> cfg.biomeShown, v -> cfg.biomeShown = v);
         module("PvP", "Combo", Ui.SWORD, () -> cfg.comboShown, v -> cfg.comboShown = v);
-        module("PvP", "Itemy", Ui.POTION, () -> cfg.countsShown, v -> cfg.countsShown = v);
         module("PvP", "Niski ogień", Ui.FPS, () -> cfg.lowFire, v -> cfg.lowFire = v);
         module("Inne", "Bez deszczu", Ui.CROSS, () -> cfg.noRain, v -> cfg.noRain = v);
-        module("PvP", "Zbroja", Ui.ARMOR, () -> cfg.armorShown, v -> cfg.armorShown = v);
-        module("PvP", "Efekty", Ui.POTION, () -> cfg.effectsShown, v -> cfg.effectsShown = v);
+        module("HUD", "EQ gracza", Ui.ARMOR, () -> cfg.armorShown, v -> cfg.armorShown = v,
+                action(() -> "Plecak: " + (cfg.eqBag ? "pokazany" : "ukryty"), () -> { cfg.eqBag = !cfg.eqBag; cfg.save(); }), move);
+        module("HUD", "Efekty mikstur", Ui.POTION, () -> cfg.effectsShown, v -> cfg.effectsShown = v, move);
         module("PvP", "Keystrokes", Ui.KEYS, () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, move);
         module("PvP", "Licznik CPS", Ui.CLICK, () -> BikiModClient.cpsEnabled, BikiModClient::setCpsEnabled);
         module("PvP", "Celownik", Ui.CROSS, () -> BikiModClient.customCrosshairEnabled, BikiModClient::setCustomCrosshairEnabled,

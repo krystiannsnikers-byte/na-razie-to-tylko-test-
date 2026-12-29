@@ -103,6 +103,17 @@ final class BikiSmokeTest {
         // then(n, step) runs the step and only afterwards waits n ticks, so the pause goes on the setup step.
         then(30, () -> { BikiModClient.applyPerformancePreset(BikiPerformance.Preset.LOW); BikiModClient.setHudEnabled(true); BikiHuds.presetAll(); mc.player.setPitch(20f); });
         then(5, () -> shot(mc, "13-huds"));
+        then(10, () -> { BikiHuds.presetPvp(); var server = mc.getServer(); var id = mc.player.getUuid(); server.execute(() -> {
+            var p = server.getPlayerManager().getPlayer(id);
+            p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SPEED, 1800, 1));
+            p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.STRENGTH, 160, 0));
+            p.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_HELMET));
+            p.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_CHESTPLATE));
+            p.getInventory().setStack(9, new net.minecraft.item.ItemStack(net.minecraft.item.Items.GOLDEN_APPLE, 12));
+            p.getInventory().setStack(20, new net.minecraft.item.ItemStack(net.minecraft.item.Items.ENDER_PEARL, 16));
+        }); });
+        then(30, () -> {});
+        then(5, () -> shot(mc, "13b-effects-eq"));
         then(30, () -> { BikiHuds.presetPvp(); mc.setScreen(new BikiHudEditorScreen()); });
         then(5, () -> shot(mc, "14-editor"));
         then(20, () -> mc.setScreen(new BikiHubScreen()));

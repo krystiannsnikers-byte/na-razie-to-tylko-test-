@@ -15,16 +15,16 @@ import gg.biki.mod.ui.Ui;
 public final class BikiHud {
  private static final ArrayDeque<Long> left=new ArrayDeque<>(),right=new ArrayDeque<>();
  private static boolean loaded;
- private static int infoX=8,infoY=8,keysX=8,keysY=-1,crossX=-1,crossY=-1;
+ private static int infoX=8,infoY=8,keysX=8,keysY=-1,crossX=-1,crossY=-1,effX=-1,effY=-1,eqX=-1,eqY=-1;
  private static final Path CONFIG=FabricLoader.getInstance().getConfigDir().resolve("biki-hud.properties");
  private BikiHud(){}
- public static void load(){if(loaded)return;loaded=true;Properties p=new Properties();try(InputStream in=Files.newInputStream(CONFIG)){p.load(in);infoX=n(p,"infoX",8);infoY=n(p,"infoY",8);keysX=n(p,"keysX",8);keysY=n(p,"keysY",-1);crossX=n(p,"crossX",-1);crossY=n(p,"crossY",-1);}catch(IOException ignored){}}
+ public static void load(){if(loaded)return;loaded=true;Properties p=new Properties();try(InputStream in=Files.newInputStream(CONFIG)){p.load(in);infoX=n(p,"infoX",8);infoY=n(p,"infoY",8);keysX=n(p,"keysX",8);keysY=n(p,"keysY",-1);crossX=n(p,"crossX",-1);crossY=n(p,"crossY",-1);effX=n(p,"effX",-1);effY=n(p,"effY",-1);eqX=n(p,"eqX",-1);eqY=n(p,"eqY",-1);}catch(IOException ignored){}}
  private static int n(Properties p,String k,int d){try{return Integer.parseInt(p.getProperty(k,""+d));}catch(Exception e){return d;}}
  public static void ensurePositions(int w,int h){load();if(keysY<0)keysY=Math.max(8,h-82);if(crossX<0)crossX=w/2-6;if(crossY<0)crossY=h/2-6;}
- public static void save(){load();Properties p=new Properties();p.setProperty("infoX",""+infoX);p.setProperty("infoY",""+infoY);p.setProperty("keysX",""+keysX);p.setProperty("keysY",""+keysY);p.setProperty("crossX",""+crossX);p.setProperty("crossY",""+crossY);try{Files.createDirectories(CONFIG.getParent());try(OutputStream o=Files.newOutputStream(CONFIG)){p.store(o,"BIKI HUD layout");}}catch(IOException ignored){}}
- public static int infoX(){load();return infoX;}public static int infoY(){load();return infoY;}public static int keysX(){load();return keysX;}public static int keysY(){load();return keysY;}public static int crossX(){load();return crossX;}public static int crossY(){load();return crossY;}
- public static void move(String id,int x,int y,int w,int h){ensurePositions(w,h);switch(id){case "info"->{infoX=Math.max(0,Math.min(x,w-128));infoY=Math.max(0,Math.min(y,h-90));}case "keys"->{keysX=Math.max(0,Math.min(x,w-104));keysY=Math.max(0,Math.min(y,h-72));}case "cross"->{crossX=Math.max(0,Math.min(x,w-13));crossY=Math.max(0,Math.min(y,h-13));}}}
- public static void reset(int w,int h){infoX=8;infoY=8;keysX=8;keysY=Math.max(8,h-82);crossX=w/2-6;crossY=h/2-6;save();}
+ public static void save(){load();Properties p=new Properties();p.setProperty("infoX",""+infoX);p.setProperty("infoY",""+infoY);p.setProperty("keysX",""+keysX);p.setProperty("keysY",""+keysY);p.setProperty("crossX",""+crossX);p.setProperty("crossY",""+crossY);p.setProperty("effX",""+effX);p.setProperty("effY",""+effY);p.setProperty("eqX",""+eqX);p.setProperty("eqY",""+eqY);try{Files.createDirectories(CONFIG.getParent());try(OutputStream o=Files.newOutputStream(CONFIG)){p.store(o,"BIKI HUD layout");}}catch(IOException ignored){}}
+ public static int infoX(){load();return infoX;}public static int infoY(){load();return infoY;}public static int keysX(){load();return keysX;}public static int keysY(){load();return keysY;}public static int crossX(){load();return crossX;}public static int crossY(){load();return crossY;}static int effX(){load();return effX;}static int effY(){load();return effY;}static int eqX(){load();return eqX;}static int eqY(){load();return eqY;}
+ public static void move(String id,int x,int y,int w,int h){ensurePositions(w,h);switch(id){case "info"->{infoX=Math.max(0,Math.min(x,w-128));infoY=Math.max(0,Math.min(y,h-90));}case "keys"->{keysX=Math.max(0,Math.min(x,w-104));keysY=Math.max(0,Math.min(y,h-72));}case "effects"->{effX=Math.max(0,Math.min(x,w-20));effY=Math.max(0,Math.min(y,h-20));}case "eq"->{eqX=Math.max(0,Math.min(x,w-20));eqY=Math.max(0,Math.min(y,h-20));}case "cross"->{crossX=Math.max(0,Math.min(x,w-13));crossY=Math.max(0,Math.min(y,h-13));}}}
+ public static void reset(int w,int h){infoX=8;infoY=8;keysX=8;keysY=Math.max(8,h-82);crossX=w/2-6;crossY=h/2-6;effX=effY=eqX=eqY=-1;save();}
  public static void tick(MinecraftClient mc){if(mc.player==null){left.clear();right.clear();return;}prune(System.currentTimeMillis());}
  private static void prune(long now){while(!left.isEmpty()&&now-left.peekFirst()>1000)left.removeFirst();while(!right.isEmpty()&&now-right.peekFirst()>1000)right.removeFirst();}
  /** Every mouse press reaches this, however fast you click. */
@@ -39,7 +39,10 @@ public final class BikiHud {
   long now=System.currentTimeMillis();int latency=-1;if(mc.getNetworkHandler()!=null){var e=mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());if(e!=null)latency=e.getLatency();}
   final int ping=latency;
   BikiConfig cfg=BikiModClient.config;if(BikiModClient.keystrokesEnabled)scaled(ctx,keysX,keysY+80,()->drawKeys(ctx,mc,now));
-  scaled(ctx,infoX,infoY,()->BikiWidgets.card(ctx,mc,infoX,infoY,ping));if(cfg.armorShown)drawArmor(ctx,mc,w,h);if(cfg.effectsShown)drawEffects(ctx,mc,w,h);
+  scaled(ctx,infoX,infoY,()->BikiWidgets.card(ctx,mc,infoX,infoY,ping));
+  boolean editing=mc.currentScreen instanceof BikiHudEditorScreen;
+  if(cfg.armorShown)BikiPanels.eq(ctx,mc);else BikiPanels.eq[2]=0;
+  if(cfg.effectsShown)BikiPanels.effects(ctx,mc,editing);else BikiPanels.effects[2]=0;
   BikiHuds.render(ctx,mc,mc.currentScreen instanceof BikiHudEditorScreen);
   if(BikiModClient.customCrosshairEnabled)BikiCrosshair.draw(ctx,crossX+6,crossY+6);
  }
@@ -54,17 +57,5 @@ public final class BikiHud {
   boolean jump=o.jumpKey.isPressed();Ui.round(c,x+4,y+71,96,9,4,jump?Ui.ACCENT:BikiTheme.panel());c.fill(x+36,y+75,x+68,y+76,jump?0xFFFFFFFF:0x80FFFFFF);
  }
  private static void key(DrawContext c,MinecraftClient m,String s,boolean on,int x,int y,int width){Ui.round(c,x,y,width,21,6,on?Ui.ACCENT:BikiTheme.panel());if(!on)c.fill(x+5,y+19,x+width-5,y+20,BikiTheme.accent(144));c.drawText(m.textRenderer,Text.literal(s),x+(width-m.textRenderer.getWidth(s))/2,y+7,0xFFCFEBD8,false);}
- private static void drawArmor(DrawContext c,MinecraftClient m,int w,int h){
-  java.util.List<ItemStack> worn=new java.util.ArrayList<>();for(ItemStack stack:m.player.getArmorItems())if(!stack.isEmpty())worn.add(0,stack);
-  if(worn.isEmpty())return;
-  int x=w-62,y=h-16-worn.size()*19;panel(c,x,y,56,worn.size()*19+6);
-  for(ItemStack stack:worn){c.drawItem(stack,x+5,y+4);int max=stack.getMaxDamage(),left2=max<=0?100:Math.max(0,(max-stack.getDamage())*100/max);
-   int color=left2>60?0xFF53D68A:left2>25?0xFFFFC857:0xFFFF5C72;c.drawTextWithShadow(m.textRenderer,Text.literal(left2+"%"),x+25,y+8,color);y+=19;}
- }
- private static void drawEffects(DrawContext c,MinecraftClient m,int w,int h){
-  int y=8;for(var effect:m.player.getStatusEffects()){if(y>h-130)break;int seconds=Math.max(0,effect.getDuration()/20);
-   String time=(seconds/60)+":"+String.format(java.util.Locale.ROOT,"%02d",seconds%60);String name=Text.translatable(effect.getTranslationKey()).getString();
-   int width=m.textRenderer.getWidth(name)+m.textRenderer.getWidth(time)+24;panel(c,w-width-6,y,width,17);
-   c.drawTextWithShadow(m.textRenderer,Text.literal(name),w-width+2,y+5,0xFFCFEBD8);c.drawTextWithShadow(m.textRenderer,Text.literal(time),w-14-m.textRenderer.getWidth(time),y+5,seconds<10?0xFFFF5C72:BikiTheme.light());y+=20;}
- }
+
 }

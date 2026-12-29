@@ -18,6 +18,8 @@ public final class BikiConfig {
     public boolean autoSprint = false, zoomEnabled = true;
     public boolean potato() { return performanceEnabled && "POTATO".equals(performancePreset); }
     public int hudStyle = 0;
+    /** The 27 backpack slots under your equipment. */
+    public boolean eqBag = true;
     public boolean blockOverlay = true;
     public boolean tntTimer = true, freeLook = true, noParticles = false, hideFarItems = false;
     public int theme = 0, hudBackground = 2, hudSize = 2, crossShape = 0, crossColor = 0, crossSize = 2, zoomLevel = 4;
