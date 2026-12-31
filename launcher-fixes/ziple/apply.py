@@ -210,6 +210,22 @@ edit(v, "  if (!SAFE.test(mc)) throw new Error('bad-version');\n  const list: an
 
 # Fabric API already there: no network round trip. The mod file is downloaded only when it changed.
 edit(m, "if (profile.loader === 'fabric') await installMod(", "const hasApi = fs.readdirSync(dir).some((f) => /^fabric-api-.*\\.jar$/i.test(f) && satisfiesMc(readMeta(path.join(dir, f))?.mc, profile.mcVersion));\n    if (profile.loader === 'fabric' && !hasApi) await installMod(")
+edit(m, "perfFiles?: string[] };", "perfFiles?: string[]; viaAdded?: boolean };")
+edit(m, "perfFiles: Array.isArray(j.perfFiles) ? j.perfFiles : [] };", "perfFiles: Array.isArray(j.perfFiles) ? j.perfFiles : [], viaAdded: j.viaAdded === true };")
+# other server versions: ViaFabricPlus (ViaFabric where it does not exist), added once; a user who removes or disables it keeps that choice
+edit(m, "  const bikiConfigPath = path.join(path.dirname(dir), 'config', 'biki-mod.json');", """  if (profile.loader === 'fabric' && !idxAtStart.viaAdded) {
+    try {
+      onStep('mods');
+      if (!fs.readdirSync(dir).some((f) => /^via(fabric|fabricplus)[-_+. 0-9]/i.test(f))) {
+        await installMod(profile.id, profile.mcVersion, 'fabric', 'viafabricplus').catch((e) => {
+          if (e?.message !== 'no-compatible-version') throw e;
+          return installMod(profile.id, profile.mcVersion, 'fabric', 'viafabric');
+        });
+      }
+      const via = readIndex(dir); via.viaAdded = true; writeIndex(dir, via);
+    } catch (e: any) { log('mods', `viafabricplus: ${e?.message}`); }
+  }
+  const bikiConfigPath = path.join(path.dirname(dir), 'config', 'biki-mod.json');""")
 edit(m, "  const jarResponse = await fetch(asset.browser_download_url,", """  const cacheDir = path.join(app.getPath('userData'), 'mod-cache');
   const cacheFile = path.join(cacheDir, path.basename(String(asset.name)));
   if (fs.existsSync(cacheFile) && fs.statSync(cacheFile).size === Number(asset.size)) {

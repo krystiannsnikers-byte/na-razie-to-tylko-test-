@@ -90,6 +90,8 @@ public final class BikiMenus {
             else if (w instanceof TextFieldWidget) w.setX(side + (screen.width - side - w.getWidth()) / 2);
         }
         ours.sort((a, b) -> Integer.compare(SIDE.indexOf(key(a)), SIDE.indexOf(key(b))));
+        // Buttons added by other mods (the ViaFabricPlus version picker) go under ours instead of hiding behind the panel.
+        for (ClickableWidget w : Screens.getButtons(screen)) if (w instanceof ButtonWidget && !SIDE.contains(key(w))) ours.add(w);
         for (ClickableWidget w : ours) {
             boolean big = placed++ < 2;
             w.setX(10);
@@ -101,6 +103,18 @@ public final class BikiMenus {
         for (var child : screen.children()) if (child instanceof EntryListWidget<?> entries) moveList(screen, entries, side);
     }
 
+    private static String[] icon(String key) {
+        return switch (key) {
+            case "selectWorld.select", "selectServer.select" -> Ui.RUN;
+            case "selectWorld.create", "selectServer.add" -> Ui.BLOCK;
+            case "selectWorld.edit", "selectServer.edit" -> Ui.SLIDERS;
+            case "selectWorld.delete", "selectServer.delete" -> Ui.CLOSE;
+            case "selectServer.refresh" -> Ui.PING;
+            case "gui.back", "gui.cancel" -> Ui.EXIT;
+            default -> Ui.GLOBE;
+        };
+    }
+
     private static void moveList(Screen screen, EntryListWidget<?> entries, int side) {
         entries.setX(side);
         entries.setWidth(screen.width - side);
@@ -110,8 +124,18 @@ public final class BikiMenus {
         boolean list = screen instanceof SelectWorldScreen || screen instanceof MultiplayerScreen;
         if (list) {
             int side = side(screen);
-            c.fill(0, 0, side, screen.height, 0xE60D1B12);
-            c.fill(side, 0, side + 1, screen.height, 0xFF36804F);
+            c.fillGradient(0, 0, side, screen.height, 0xF2143222, 0xF2060D09);
+            c.fill(side, 0, side + 1, screen.height, Ui.ACCENT);
+            c.fill(side + 1, 0, side + 4, screen.height, BikiTheme.accent(40));
+            String title = screen instanceof SelectWorldScreen ? "JEDEN GRACZ" : "WIELU GRACZY";
+            int tw = mc.textRenderer.getWidth(title) + 44, tx = screen.width / 2 - tw / 2;
+            int ty = screen instanceof SelectWorldScreen ? 3 : 15; // on top of the vanilla title
+            Ui.round(c, tx, ty, tw, 17, 8, BikiTheme.accent(200));
+            Ui.round(c, tx + 1, ty + 1, tw - 2, 15, 7, 0xFF0F2418);
+            c.drawText(mc.textRenderer, Text.literal(title), screen.width / 2 - mc.textRenderer.getWidth(title) / 2, ty + 5, 0xFFFFFFFF, false);
+            Ui.round(c, 8, screen.height - 34, side - 16, 27, 6, 0x50000000);
+            c.drawText(mc.textRenderer, Text.literal(mc.textRenderer.trimToWidth(mc.getSession().getUsername(), side - 30)), 15, screen.height - 29, 0xFFFFFFFF, false);
+            c.drawText(mc.textRenderer, Text.literal("Minecraft " + net.minecraft.SharedConstants.getGameVersion().getName()), 15, screen.height - 18, Ui.MUTED, false);
         }
         for (ClickableWidget w : Screens.getButtons(screen)) {
             if (!(w instanceof ButtonWidget) || !w.visible) continue;
@@ -125,6 +149,8 @@ public final class BikiMenus {
             int color = !w.active ? 0xFF6C7A71 : main ? 0xFF06220F : 0xFFFFFFFF;
             String label = mc.textRenderer.trimToWidth(w.getMessage().getString(), bw - 6);
             c.drawText(mc.textRenderer, Text.literal(label), x + (bw - mc.textRenderer.getWidth(label)) / 2, y + (bh - 8) / 2, color, false);
+            String[] icon = list ? icon(key) : null;
+            if (icon != null && (bw - mc.textRenderer.getWidth(label)) / 2 >= 15) Ui.icon(c, icon, x + 5, y + (bh - 9) / 2, 1, color);
         }
         Ui.logo(c, 16, 15, 9, 1f);
         Ui.word(c, "ZIPLE", 29, 8, 2, Ui.TEXT);

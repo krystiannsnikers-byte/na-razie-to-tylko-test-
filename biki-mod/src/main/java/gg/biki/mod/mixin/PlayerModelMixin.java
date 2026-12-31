@@ -100,6 +100,27 @@ public abstract class PlayerModelMixin {
                     pose(m.leftLeg, s, -0.2f, 0f, -open);
                 }
             }
+            case "bk-takel" -> {
+                // Hand with the L on the forehead, hopping from leg to leg with side kicks.
+                float beat = (float) Math.sin(t * 9f);
+                float hop = Math.abs(beat) * 1.6f * s;
+                pose(m.rightArm, s, -2.35f, -0.65f, 0f);
+                pose(m.leftArm, s, -0.3f, 0f, -0.9f - 0.3f * beat);
+                pose(m.rightLeg, s, 0f, 0f, 0.95f * Math.max(0f, beat));
+                pose(m.leftLeg, s, 0f, 0f, -0.95f * Math.max(0f, -beat));
+                m.body.roll = 0.1f * beat * s; m.head.roll = -0.12f * beat * s;
+                m.head.pivotY -= hop; m.body.pivotY -= hop; m.rightArm.pivotY -= hop; m.leftArm.pivotY -= hop;
+                m.rightLeg.pivotY -= hop; m.leftLeg.pivotY -= hop;
+            }
+            case "bk-floss" -> {
+                float swing = (float) Math.sin(t * 8f);
+                float front = (float) Math.signum(Math.sin(t * 4f)) * 0.45f;
+                pose(m.rightArm, s, front, 0f, 0.15f + 0.85f * swing);
+                pose(m.leftArm, s, -front, 0f, -0.15f + 0.85f * swing);
+                pose(m.rightLeg, s, 0f, 0f, -0.16f * swing);
+                pose(m.leftLeg, s, 0f, 0f, -0.16f * swing);
+                m.body.roll = -0.14f * swing * s; m.head.roll = 0.08f * swing * s;
+            }
             default -> { return; }
         }
         biki$posed = true;

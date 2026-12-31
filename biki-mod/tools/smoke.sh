@@ -14,6 +14,12 @@ sleep 20
 if [ ! -f run/world/level.dat ]; then echo "Nie udało się utworzyć świata testowego"; tail -60 server.log; exit 1; fi
 rm -rf run/saves/smoke && cp -r run/world run/saves/smoke
 
+# ViaFabricPlus next to the mod (1.21.1), to be sure they get along.
+if grep -q '^minecraft_version=1.21.1$' gradle.properties; then
+  url=$(curl -fsS -A 'ziple-ci' 'https://api.modrinth.com/v2/project/viafabricplus/version?game_versions=%5B%221.21.1%22%5D&loaders=%5B%22fabric%22%5D' | python3 -c 'import json,sys; v=json.load(sys.stdin); v.sort(key=lambda x:(x["version_type"]!="release")); print([f for f in v[0]["files"] if f["primary"]][0]["url"])')
+  mkdir -p run/mods && curl -fsSL -o run/mods/viafabricplus.jar "$url" && echo "ViaFabricPlus: $url"
+fi
+
 timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient -Psmoke --no-daemon > client.log 2>&1
 code=$?
 grep -E 'Mixin apply failed|InjectionError|Critical injection|could not find any targets|Exception caught|Reported exception' client.log | head -20

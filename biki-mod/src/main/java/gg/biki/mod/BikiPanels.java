@@ -60,6 +60,7 @@ public final class BikiPanels {
         for (Line l : lines) {
             int color = l.ending() ? 0xFFFF5C72 : Ui.ACCENT;
             BikiTheme.panel(c, 0, top, w, ROW - 2);
+            c.draw(); // the sprite is drawn at once, so the box behind it has to be on screen already
             if (l.effect() != null) c.drawSprite(3, top + 2, 0, 18, 18, mc.getStatusEffectSpriteManager().getSprite(l.effect().getEffectType()));
             else Ui.icon(c, Ui.POTION, 4, top + 4, 2, BikiTheme.light());
             c.drawTextWithShadow(mc.textRenderer, Text.literal(l.name()), 25, top + 4, Ui.TEXT);
@@ -72,7 +73,7 @@ public final class BikiPanels {
     }
 
     static void eq(DrawContext c, MinecraftClient mc) {
-        boolean bag = BikiModClient.config.eqBag;
+        boolean bag = BikiModClient.config.eqBackpack;
         var inventory = mc.player.getInventory();
         int w = bag ? 170 : 122, h = bag ? 83 : 26;
         float s = BikiTheme.scale() * 0.8f;

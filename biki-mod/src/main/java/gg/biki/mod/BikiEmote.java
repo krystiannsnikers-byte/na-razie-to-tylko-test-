@@ -63,7 +63,7 @@ public final class BikiEmote {
         play(mc.player.getUuid(), id);
         if (previous == null) previous = mc.options.getPerspective();
         mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
-        if (BikiModClient.online()) {
+        if (BikiModClient.online() && (!BikiCatalog.free(id) || id.equals("bow"))) { // the server does not know the new free ones
             JsonObject body = new JsonObject();
             body.addProperty("uuid", mc.player.getUuid().toString().replace("-", ""));
             body.addProperty("emote", id);

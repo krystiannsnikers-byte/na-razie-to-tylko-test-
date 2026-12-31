@@ -94,7 +94,7 @@ public final class BikiHubScreen extends Screen {
         module("PvP", "Niski ogień", Ui.FPS, () -> cfg.lowFire, v -> cfg.lowFire = v);
         module("Inne", "Bez deszczu", Ui.CROSS, () -> cfg.noRain, v -> cfg.noRain = v);
         module("HUD", "EQ gracza", Ui.ARMOR, () -> cfg.armorShown, v -> cfg.armorShown = v,
-                action(() -> "Plecak: " + (cfg.eqBag ? "pokazany" : "ukryty"), () -> { cfg.eqBag = !cfg.eqBag; cfg.save(); }), move);
+                action(() -> "Plecak: " + (cfg.eqBackpack ? "pokazany" : "ukryty"), () -> { cfg.eqBackpack = !cfg.eqBackpack; cfg.save(); }), move);
         module("HUD", "Efekty mikstur", Ui.POTION, () -> cfg.effectsShown, v -> cfg.effectsShown = v, move);
         module("PvP", "Keystrokes", Ui.KEYS, () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, move);
         module("PvP", "Licznik CPS", Ui.CLICK, () -> BikiModClient.cpsEnabled, BikiModClient::setCpsEnabled);
@@ -116,6 +116,7 @@ public final class BikiHubScreen extends Screen {
                 action(() -> "Rozmiar: " + BikiTheme.size() + "%", BikiTheme::nextSize), move);
         module("PvP", "Hitboxy", Ui.BLOCK, () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v);
         module("Wygląd", "Logo w nicku", Ui.TAG, () -> BikiModClient.showLogo, BikiModClient::setShowLogo);
+        button("Wygląd", "Maska", Ui.TAG, "ZMIEŃ", BikiMasks::next, action(() -> "Maska: " + BikiMasks.name(), BikiMasks::next));
         button("Wygląd", "Emotki", Ui.EMOTE, "OTWÓRZ", () -> client.setScreen(new BikiEmotesScreen()));
         button("Wygląd", "Koło (V)", Ui.GLOBE, "OTWÓRZ", () -> client.setScreen(new BikiWheelScreen()));
         module("Dźwięki", "Bicie", Ui.SWORD, () -> BikiClientFeatures.hitSounds, v -> BikiClientFeatures.hitSounds = v, sound(BikiClientFeatures.HIT));

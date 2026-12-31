@@ -25,7 +25,7 @@ public final class BikiEmotesScreen extends Screen {
         search.setPlaceholder(Text.literal("Szukaj emotek"));
         addDrawableChild(search);
         gridX = px + 166;
-        columns = 3;
+        columns = 4;
         cardW = (pw - 176 - 12) / columns;
         cardH = Math.min(96, (ph - 46 - 6) / 2);
     }

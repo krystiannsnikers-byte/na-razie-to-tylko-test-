@@ -14,9 +14,15 @@ public final class BikiCatalog {
         EMOTES.put("bk-breakdance", new Emote("Breakdance", 6400, 0xFFFFB45E));
         EMOTES.put("biki-walk", new Emote("Funky Groove", 6000, 0xFF5BE0C0));
         EMOTES.put("bk-robot", new Emote("Robot", 6000, 0xFF6FB6FF));
+        EMOTES.put("bk-takel", new Emote("Elka", 6000, 0xFF7DF45A));
+        EMOTES.put("bk-floss", new Emote("Floss", 6000, 0xFFFFD166));
+    }
+    /** Built into the mod for everyone. */
+    public static boolean free(String id) {
+        return id.equals("bow") || id.equals("bk-takel") || id.equals("bk-floss");
     }
     public static boolean owned(String id) {
-        if (id.equals("bow")) return true;
+        if (free(id)) return true;
         String[] account = BikiModClient.config == null ? null : BikiModClient.config.owned;
         if (account != null) for (String a : account) if (id.equals(a)) return true;
         return BikiModClient.players != null && BikiModClient.players.owns(id);

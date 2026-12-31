@@ -114,6 +114,18 @@ final class BikiSmokeTest {
         }); });
         then(30, () -> {});
         then(5, () -> shot(mc, "13b-effects-eq"));
+        then(100, () -> { BikiHud.batched = false; BikiHud.spent = 0; BikiHud.frames = 0; });
+        then(5, () -> { System.out.println("HUD_MS unbatched " + (BikiHud.spent / 1e6 / Math.max(1, BikiHud.frames)) + " frames " + BikiHud.frames);
+            BikiHud.batched = true; BikiHud.spent = 0; BikiHud.frames = 0; });
+        then(100, () -> {});
+        then(5, () -> System.out.println("HUD_MS batched " + (BikiHud.spent / 1e6 / Math.max(1, BikiHud.frames)) + " frames " + BikiHud.frames));
+        then(5, () -> { BikiModClient.config.mask = "ninja"; mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT); BikiEmote.start(mc, "bk-takel"); });
+        then(25, () -> {});
+        then(5, () -> shot(mc, "13c-takel-mask"));
+        then(5, () -> { BikiEmote.start(mc, "bk-floss"); BikiModClient.config.mask = "devil"; });
+        then(25, () -> {});
+        then(5, () -> shot(mc, "13d-floss-mask"));
+        then(5, () -> { BikiModClient.config.mask = ""; mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
         then(30, () -> { BikiHuds.presetPvp(); mc.setScreen(new BikiHudEditorScreen()); });
         then(5, () -> shot(mc, "14-editor"));
         then(20, () -> mc.setScreen(new BikiHubScreen()));

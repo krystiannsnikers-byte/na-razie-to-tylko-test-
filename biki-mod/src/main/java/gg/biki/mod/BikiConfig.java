@@ -19,7 +19,7 @@ public final class BikiConfig {
     public boolean potato() { return performanceEnabled && "POTATO".equals(performancePreset); }
     public int hudStyle = 0;
     /** The 27 backpack slots under your equipment. */
-    public boolean eqBag = true;
+    public boolean eqBackpack = false;
     public boolean blockOverlay = true;
     public boolean tntTimer = true, freeLook = true, noParticles = false, hideFarItems = false;
     public int theme = 0, hudBackground = 2, hudSize = 2, crossShape = 0, crossColor = 0, crossSize = 2, zoomLevel = 4;
@@ -37,8 +37,18 @@ public final class BikiConfig {
         if (slots == null || slots.length != 8) {
             slots = new String[]{"bow", "bk-moonwalk", "biki-dance", "bk-breakdance", "biki-walk", "bk-robot", "", ""};
         }
+        if (!newEmotes) { // the free dances take the empty places once
+            newEmotes = true;
+            for (String id : new String[]{"bk-takel", "bk-floss"}) {
+                if (java.util.Arrays.asList(slots).contains(id)) continue;
+                for (int i = 0; i < slots.length; i++) if (slots[i].isEmpty()) { slots[i] = id; break; }
+            }
+        }
         return slots;
     }
+    public boolean newEmotes = false;
+    /** Chosen mask (see BikiMasks), empty for none. */
+    public String mask = "";
 
     public boolean connected() { return apiUrl != null && !apiUrl.isBlank(); }
 

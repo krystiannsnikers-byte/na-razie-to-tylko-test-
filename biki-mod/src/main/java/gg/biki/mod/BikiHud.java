@@ -33,7 +33,15 @@ public final class BikiHud {
   if(mc.options.attackKey.matchesMouse(button)){left.addLast(now);BikiClientFeatures.hit();}
   if(mc.options.useKey.matchesMouse(button))right.addLast(now);
  }
+ /** Smoke test: switches batching off to compare, and adds up the time the HUD takes. */
+ static boolean batched=true;static long spent;static int frames;
+ @SuppressWarnings("deprecation")
  public static void render(DrawContext ctx){
+  long start=System.nanoTime();
+  if(batched)ctx.draw(()->renderAll(ctx));else renderAll(ctx);
+  spent+=System.nanoTime()-start;frames++;
+ }
+ private static void renderAll(DrawContext ctx){
   MinecraftClient mc=MinecraftClient.getInstance();if(mc.player==null||mc.options.hudHidden||!BikiModClient.hudEnabled)return;
   int w=mc.getWindow().getScaledWidth(),h=mc.getWindow().getScaledHeight();ensurePositions(w,h);
   long now=System.currentTimeMillis();int latency=-1;if(mc.getNetworkHandler()!=null){var e=mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());if(e!=null)latency=e.getLatency();}
