@@ -52,7 +52,7 @@ public final class BikiHud {
   if(cfg.armorShown)BikiPanels.eq(ctx,mc);else BikiPanels.eq[2]=0;
   if(cfg.effectsShown)BikiPanels.effects(ctx,mc,editing);else BikiPanels.effects[2]=0;
   BikiHuds.render(ctx,mc,mc.currentScreen instanceof BikiHudEditorScreen);
-  if(BikiModClient.customCrosshairEnabled)BikiCrosshair.draw(ctx,crossX+6,crossY+6);
+  if(BikiModClient.customCrosshairEnabled&&mc.options.getPerspective().isFirstPerson())BikiCrosshair.draw(ctx,crossX+6,crossY+6);
  }
  static void panel(DrawContext c,int x,int y,int w,int h){BikiTheme.panel(c,x,y,w,h);}
  static int leftCps(){return left.size();}static int rightCps(){return right.size();}

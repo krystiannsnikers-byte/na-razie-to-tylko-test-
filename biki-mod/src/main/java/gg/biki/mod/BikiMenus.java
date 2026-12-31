@@ -121,6 +121,14 @@ public final class BikiMenus {
     }
 
     private static void paint(MinecraftClient mc, Screen screen, DrawContext c) {
+        // The vanilla texts are drawn slightly above zero; our layer has to be higher, or they show through.
+        c.getMatrices().push();
+        c.getMatrices().translate(0f, 0f, 10f);
+        cover(mc, screen, c);
+        c.getMatrices().pop();
+    }
+
+    private static void cover(MinecraftClient mc, Screen screen, DrawContext c) {
         boolean list = screen instanceof SelectWorldScreen || screen instanceof MultiplayerScreen;
         if (list) {
             int side = side(screen);

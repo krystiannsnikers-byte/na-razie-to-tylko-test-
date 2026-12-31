@@ -8,11 +8,11 @@ public final class BikiCatalog {
     public record Emote(String name, long duration, int color) {}
     public static final Map<String, Emote> EMOTES = new LinkedHashMap<>();
     static {
-        EMOTES.put("bow", new Emote("Ukłon z czapką", 2600, 0xFFC77DFF));
+        EMOTES.put("bow", new Emote("Ukłon", 2600, 0xFFC77DFF));
         EMOTES.put("bk-moonwalk", new Emote("Moonwalk", 7000, 0xFF8FA8FF));
         EMOTES.put("biki-dance", new Emote("Pochył MJ", 5000, 0xFFFF6FAE));
         EMOTES.put("bk-breakdance", new Emote("Breakdance", 6400, 0xFFFFB45E));
-        EMOTES.put("biki-walk", new Emote("Funky Groove", 6000, 0xFF5BE0C0));
+        EMOTES.put("biki-walk", new Emote("Groove", 6000, 0xFF5BE0C0));
         EMOTES.put("bk-robot", new Emote("Robot", 6000, 0xFF6FB6FF));
         EMOTES.put("bk-takel", new Emote("Elka", 6000, 0xFF7DF45A));
         EMOTES.put("bk-floss", new Emote("Floss", 6000, 0xFFFFD166));
