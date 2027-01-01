@@ -30,7 +30,7 @@ public final class BikiHudEditorScreen extends Screen {
 
     @Override public void render(DrawContext c, int mx, int my, float delta) {
         BikiHud.ensurePositions(width, height);
-        c.drawCenteredTextWithShadow(textRenderer, Text.literal("Przeciągaj ramki. Kółko myszy zmienia rozmiar."), width / 2, height / 2 - 24, 0xFFFFFFFF);
+        c.drawCenteredTextWithShadow(textRenderer, Text.literal("Przeciągaj. Kółko = rozmiar."), width / 2, height / 2 - 24, 0xFFFFFFFF);
         if (!BikiModClient.hudEnabled) c.drawCenteredTextWithShadow(textRenderer, Text.literal("Włącz najpierw „Cały HUD”"), width / 2, height / 2 - 12, 0xFFFFD877);
         int[] i = info(), k = keys(), e = BikiPanels.effects, q = BikiPanels.eq, v = BikiPanels.inv;
         frame(c, mx, my, i[0], i[1], i[2], i[3]);

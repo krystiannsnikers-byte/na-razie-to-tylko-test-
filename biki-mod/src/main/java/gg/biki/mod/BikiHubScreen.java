@@ -84,7 +84,7 @@ public final class BikiHubScreen extends Screen {
         return action(() -> {
             if (binding == key) return "Naciśnij klawisz (Esc anuluje)";
             boolean taken = java.util.Arrays.stream(client.options.allKeys)
-                    .anyMatch(o -> o != key && !key.isUnbound() && o.getBoundKeyTranslationKey().equals(key.getBoundKeyTranslationKey()));
+                    .anyMatch(o -> o != key && !key.isUnbound() && !o.getTranslationKey().equals("key.saveToolbarActivator") && o.getBoundKeyTranslationKey().equals(key.getBoundKeyTranslationKey()));
             return "Klawisz: " + keyName(key) + (taken ? " (zajęty!)" : "");
         }, () -> { binding = key; setFocused(null); search.setFocused(false); });
     }

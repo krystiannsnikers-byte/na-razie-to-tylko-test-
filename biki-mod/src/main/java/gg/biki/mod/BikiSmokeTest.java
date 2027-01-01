@@ -95,7 +95,11 @@ final class BikiSmokeTest {
             BikiModClient.config.noParticles = true; BikiModClient.config.hideFarItems = true; BikiModClient.config.hudSize = 3; });
         then(30, () -> { BikiFreeLook.set(mc, true); BikiFreeLook.turn(1000, 100); });
         then(6, () -> shot(mc, "10-freelook"));
-        then(2, () -> { BikiFreeLook.set(mc, false); mc.setScreen(new BikiHubScreen()); });
+        // With the 360 camera on, holding "left" must not move the player sideways.
+        then(5, () -> mc.options.leftKey.setPressed(true));
+        then(5, () -> { System.out.println("WALK_360 sideways " + mc.player.input.movementSideways); BikiFreeLook.set(mc, false); });
+        then(2, () -> { System.out.println("WALK_NORMAL sideways " + mc.player.input.movementSideways); mc.options.leftKey.setPressed(false); });
+        then(2, () -> mc.setScreen(new BikiHubScreen()));
         then(6, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Niszczenie"); });
         then(6, () -> shot(mc, "11-sounds"));
         then(2, () -> { mc.setScreen(null); BikiModClient.applyPerformancePreset(BikiPerformance.Preset.POTATO); });

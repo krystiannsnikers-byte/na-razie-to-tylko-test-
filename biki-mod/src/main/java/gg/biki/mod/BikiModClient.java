@@ -24,7 +24,7 @@ public final class BikiModClient implements ClientModInitializer {
 
     /** Field of view multiplier: eases towards a quarter while the zoom key is held. */
     public static double zoomFactor() {
-        boolean held = zoomKey != null && config != null && config.zoomEnabled && zoomKey.isPressed();
+        boolean held = zoomKey != null && config != null && config.zoomEnabled && held(zoomKey);
         long now = System.nanoTime();
         double step = Math.min(1.0, (now - zoomTime) / 1.0e9 * 14.0);
         zoomTime = now;
@@ -32,6 +32,19 @@ public final class BikiModClient implements ClientModInitializer {
         return zoom;
     }
 
+    /**
+     * Whether the key of a binding is physically down. The game gives a key to only one binding, and C is also
+     * the creative "save toolbar" key, so asking the binding itself could miss the press.
+     */
+    private static boolean held(KeyBinding binding) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (binding == null || binding.isUnbound() || mc.currentScreen != null) return false;
+        InputUtil.Key key = InputUtil.fromTranslationKey(binding.getBoundKeyTranslationKey());
+        long window = mc.getWindow().getHandle();
+        if (key.getCategory() == InputUtil.Type.KEYSYM) return InputUtil.isKeyPressed(window, key.getCode());
+        if (key.getCategory() == InputUtil.Type.MOUSE) return GLFW.glfwGetMouseButton(window, key.getCode()) == GLFW.GLFW_PRESS;
+        return binding.isPressed();
+    }
     static KeyBinding zoomKey() { return zoomKey; }
     static KeyBinding lookKey() { return lookKey; }
 
@@ -85,7 +98,7 @@ public final class BikiModClient implements ClientModInitializer {
         hubKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.categories.biki_mod"));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.biki_mod"));
         lookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.biki_mod"));
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> { if (!Boolean.getBoolean("biki.smoke")) BikiFreeLook.set(mc, config.freeLook && mc.currentScreen == null && lookKey.isPressed()); });
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> { if (!Boolean.getBoolean("biki.smoke")) BikiFreeLook.set(mc, config.freeLook && held(lookKey)); });
         pointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.waypoint", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.biki_mod"));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> { while (pointKey.wasPressed()) if (config.waypoints) BikiExtras.addPoint(); });
         BikiTheme.apply();
