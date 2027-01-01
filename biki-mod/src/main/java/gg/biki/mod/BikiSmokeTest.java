@@ -149,6 +149,7 @@ final class BikiSmokeTest {
                 p.teleport(server.getOverworld(), p.getX(), p.getY(), p.getZ() - 2, 0f, 32f);
             }); BikiModClient.config.scoreboard = 1; });
         then(40, () -> {});
+        then(20, () -> mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
         then(5, () -> shot(mc, "15c-world"));
         then(5, () -> mc.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(mc.player)));
         then(5, () -> shot(mc, "15d-inventory"));
