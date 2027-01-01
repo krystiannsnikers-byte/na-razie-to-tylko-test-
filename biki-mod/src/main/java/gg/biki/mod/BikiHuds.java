@@ -149,7 +149,8 @@ public final class BikiHuds {
         for (Chip c : CHIPS.values()) {
             if (c.on && (c.value != null || editing)) wide = Math.max(wide, 34 + mc.textRenderer.getWidth(c.label) + mc.textRenderer.getWidth(c.value == null ? "—" : c.value));
         }
-        int column = screenW - 4, y = 34, step = Math.round(19 * scale);
+        // Next to the scoreboard rather than over it.
+        int column = screenW - 4 - (System.currentTimeMillis() - BikiHud.sidebarSeen < 500 ? 96 : 0), y = 34, step = Math.round(19 * scale);
         for (Chip c : CHIPS.values()) {
             if (!c.on) continue;
             String value = c.value == null && editing ? "—" : c.value;

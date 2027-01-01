@@ -133,6 +133,7 @@ final class BikiSmokeTest {
         then(5, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Waypointy"); });
         then(5, () -> shot(mc, "15b-menu-chosen"));
         then(5, () -> { BikiExtras.removeAll(); BikiExtras.addPoint(); BikiModClient.config.itemPhysics = true; BikiModClient.config.fullbright = true; BikiModClient.config.timeMode = 3; BikiExtras.nextHitColor();
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
             mc.setScreen(null); mc.player.setYaw(0f); mc.player.setPitch(30f);
             var server = mc.getServer(); var id = mc.player.getUuid(); server.execute(() -> {
                 var p = server.getPlayerManager().getPlayer(id);
@@ -145,7 +146,7 @@ final class BikiSmokeTest {
                 server.getCommandManager().executeWithPrefix(server.getCommandSource(), "scoreboard objectives add z dummy \"Ziple\"");
                 server.getCommandManager().executeWithPrefix(server.getCommandSource(), "scoreboard objectives setdisplay sidebar z");
                 server.getCommandManager().executeWithPrefix(server.getCommandSource(), "scoreboard players set ktos z 5");
-                p.teleport(server.getOverworld(), p.getX(), p.getY(), p.getZ() - 6, 0f, 25f);
+                p.teleport(server.getOverworld(), p.getX(), p.getY(), p.getZ() - 2, 0f, 32f);
             }); BikiModClient.config.scoreboard = 1; });
         then(40, () -> {});
         then(5, () -> shot(mc, "15c-world"));

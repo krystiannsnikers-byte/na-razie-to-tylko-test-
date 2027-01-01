@@ -34,6 +34,7 @@ public final class BikiHud {
   if(mc.options.useKey.matchesMouse(button))right.addLast(now);
  }
  /** Smoke test: switches batching off to compare, and adds up the time the HUD takes. */
+ public static long sidebarSeen;
  static boolean batched=true;static long spent;static int frames;
  @SuppressWarnings("deprecation")
  public static void render(DrawContext ctx){
