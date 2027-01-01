@@ -91,17 +91,17 @@ public final class BikiHuds {
         counter("gapples", "Złote jabłka", "PvP", Items.GOLDEN_APPLE);
         counter("pearls", "Perły", "PvP", Items.ENDER_PEARL);
         add("server", "Serwer", "Gra", "Serwer", Items.ENDER_EYE, mc -> mc.getCurrentServerEntry() == null ? "singleplayer" : mc.getCurrentServerEntry().address);
-        add("deathpos", "Miejsce śmierci", "Gra", "Zgon", Items.BONE, mc -> deathPos == null ? null : deathPos.getX() + " " + deathPos.getY() + " " + deathPos.getZ());
+        add("deathpos", "Zgon", "Gra", "Zgon", Items.BONE, mc -> deathPos == null ? null : deathPos.getX() + " " + deathPos.getY() + " " + deathPos.getZ());
         add("memory", "Pamięć RAM", "Gra", "RAM", Items.REPEATER, mc -> { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1048576 + " MB"; });
         // ---- more PvP
         add("hp", "Twoje serca", "PvP", "Serca", Items.APPLE, mc -> one((mc.player.getHealth() + mc.player.getAbsorptionAmount()) / 2));
         add("armorpct", "Zbroja %", "PvP", "Zbroja", Items.IRON_CHESTPLATE, mc -> { int low = lowestArmor(mc); return low < 0 ? null : low + "%"; });
-        add("tool", "Wytrzymałość broni", "PvP", "Broń", Items.NETHERITE_SWORD, mc -> { var s = mc.player.getMainHandStack(); return s.isDamageable() ? String.valueOf(s.getMaxDamage() - s.getDamage()) : null; });
+        add("tool", "Broń", "PvP", "Broń", Items.NETHERITE_SWORD, mc -> { var s = mc.player.getMainHandStack(); return s.isDamageable() ? String.valueOf(s.getMaxDamage() - s.getDamage()) : null; });
         add("bow", "Naciąg łuku", "PvP", "Łuk", Items.BOW, mc -> mc.player.isUsingItem() && mc.player.getActiveItem().isOf(Items.BOW) ? Math.min(100, mc.player.getItemUseTime() * 5) + "%" : null);
         add("power", "Siła ciosu", "PvP", "Cios", Items.DIAMOND_SWORD, mc -> Math.round(mc.player.getAttackCooldownProgress(0f) * 100) + "%");
-        add("pearlcd", "Odnowienie perły", "PvP", "Perła", Items.ENDER_PEARL, mc -> cooldown(mc, Items.ENDER_PEARL));
-        add("shieldcd", "Odnowienie tarczy", "PvP", "Tarcza", Items.SHIELD, mc -> cooldown(mc, Items.SHIELD));
-        add("lastdmg", "Ostatnie obrażenia", "PvP", "Dostałeś", Items.REDSTONE, mc -> lastDamage <= 0 ? null : one(lastDamage / 2) + " ❤");
+        add("pearlcd", "Perła", "PvP", "Perła", Items.ENDER_PEARL, mc -> cooldown(mc, Items.ENDER_PEARL));
+        add("shieldcd", "Tarcza", "PvP", "Tarcza", Items.SHIELD, mc -> cooldown(mc, Items.SHIELD));
+        add("lastdmg", "Obrażenia", "PvP", "Dostałeś", Items.REDSTONE, mc -> lastDamage <= 0 ? null : one(lastDamage / 2) + " ❤");
         add("bestcombo", "Rekord combo", "PvP", "Rekord", Items.BLAZE_ROD, mc -> "x" + BikiWidgets.best);
         counter("arrows", "Strzały", "PvP", Items.ARROW);
         // ---- more normal play

@@ -94,7 +94,7 @@ public final class BikiHubScreen extends Screen {
         });
         module("PvP", "Keystrokes", Items.TRIPWIRE_HOOK, "WSAD, spacja i mysz", () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, move);
         module("PvP", "Auto sprint", Items.FEATHER, "Stały sprint", () -> cfg.autoSprint, v -> cfg.autoSprint = v);
-        module("PvP", "Przełącz skradanie", Items.LEATHER_BOOTS, "Skradanie bez trzymania", () -> client.options.getSneakToggled().getValue(),
+        module("PvP", "Skradanie", Items.LEATHER_BOOTS, "Skradanie bez trzymania", () -> client.options.getSneakToggled().getValue(),
                 v -> { client.options.getSneakToggled().setValue(v); client.options.write(); });
         module("PvP", "Stan zbroi", Items.DIAMOND_CHESTPLATE, "Zbroja, miecz i ich zużycie", () -> cfg.armorShown, v -> cfg.armorShown = v,
                 action(() -> "Plecak: " + (cfg.eqBackpack ? "pokazany" : "ukryty"), () -> { cfg.eqBackpack = !cfg.eqBackpack; cfg.save(); }), move);
@@ -109,7 +109,7 @@ public final class BikiHubScreen extends Screen {
         module("PvP", "Kamera 360", Items.ENDER_EYE, "Trzymaj lewy ALT", () -> cfg.freeLook, v -> cfg.freeLook = v);
         module("PvP", "Combo", Items.BLAZE_POWDER, "Długość serii uderzeń", () -> cfg.comboShown, v -> cfg.comboShown = v);
         module("PvP", "TNT timer", Items.TNT, "Czas do wybuchu", () -> cfg.tntTimer, v -> cfg.tntTimer = v);
-        module("PvP", "Obramówka bloku", Items.RED_BED, "Ramka celowanego bloku", () -> cfg.blockOverlay, v -> cfg.blockOverlay = v);
+        module("PvP", "Ramka bloku", Items.RED_BED, "Ramka celowanego bloku", () -> cfg.blockOverlay, v -> cfg.blockOverlay = v);
         for (BikiHuds.Chip chip : BikiHuds.all()) {
             if (chip.id.startsWith("cps")) continue;
             modules.add(new Module(chip.group, chip.name, chip::on, () -> BikiHuds.set(chip, !chip.on()), null, List.of(move), chip.icon, "Licznik na ekranie"));
@@ -117,7 +117,7 @@ public final class BikiHubScreen extends Screen {
         // ---- normal game and FPS
         module("Gra", "Licznik FPS", Items.CLOCK, "Klatki na sekundę", () -> cfg.fpsShown, v -> cfg.fpsShown = v, move);
         module("Gra", "Ping", Items.LIGHTNING_ROD, "Opóźnienie serwera", () -> cfg.pingShown, v -> cfg.pingShown = v, move);
-        module("Gra", "Kordy i kierunek", Items.MAP, "XYZ oraz N S E W", () -> cfg.coordsShown, v -> cfg.coordsShown = v, move);
+        module("Gra", "Kordy", Items.MAP, "XYZ oraz N S E W", () -> cfg.coordsShown, v -> cfg.coordsShown = v, move);
         module("Gra", "Waypointy", Items.LODESTONE, "B zapisuje punkt", () -> cfg.waypoints, v -> cfg.waypoints = v,
                 action(() -> "Zapisz tutaj (" + BikiExtras.points().size() + ")", BikiExtras::addPoint),
                 action(() -> "Usuń najbliższy", BikiExtras::removeNearest),
@@ -140,9 +140,9 @@ public final class BikiHubScreen extends Screen {
         module("Inne", "Bez deszczu", Items.WATER_BUCKET, "Czyste niebo", () -> cfg.noRain, v -> cfg.noRain = v);
         // ---- looks
         module("Wygląd", "Logo w rogu", Items.EMERALD, "Także przy skrzynce", () -> cfg.cornerLogo, v -> cfg.cornerLogo = v);
-        module("Wygląd", "Leżące przedmioty", Items.APPLE, "Item physics", () -> cfg.itemPhysics, v -> cfg.itemPhysics = v);
+        module("Wygląd", "Leżące itemy", Items.APPLE, "Item physics", () -> cfg.itemPhysics, v -> cfg.itemPhysics = v);
         module("Wygląd", "Niski ogień", Items.CAMPFIRE, "Płomienie nie zasłaniają", () -> cfg.lowFire, v -> cfg.lowFire = v);
-        button("Wygląd", "Tablica wyników", Items.OAK_SIGN, "Ramka po prawej", "ZMIEŃ", () -> { cfg.scoreboard = (cfg.scoreboard + 1) % 3; cfg.save(); },
+        button("Wygląd", "Tablica", Items.OAK_SIGN, "Ramka po prawej", "ZMIEŃ", () -> { cfg.scoreboard = (cfg.scoreboard + 1) % 3; cfg.save(); },
                 action(() -> "Teraz: " + new String[]{"zwykła", "mała", "ukryta"}[Math.floorMod(cfg.scoreboard, 3)], () -> { cfg.scoreboard = (cfg.scoreboard + 1) % 3; cfg.save(); }));
         module("Wygląd", "Ukryj bossbar", Items.WITHER_SKELETON_SKULL, "Pasek bossa na górze", () -> cfg.hideBossbar, v -> cfg.hideBossbar = v);
         module("Wygląd", "Łączenie czatu", Items.WRITABLE_BOOK, "Powtórki jako (x3)", () -> cfg.chatStack, v -> cfg.chatStack = v);
@@ -173,7 +173,7 @@ public final class BikiHubScreen extends Screen {
         module("Dźwięki", "Niszczenie", Items.IRON_PICKAXE, "Dźwięk niszczenia", () -> BikiClientFeatures.breakSounds, v -> BikiClientFeatures.breakSounds = v, sound(BikiClientFeatures.BREAK));
         module("Dźwięki", "Klawiatura", Items.LEVER, "Klik klawiszy", () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v, sound(BikiClientFeatures.KEY));
         module("Dźwięki", "Klik w menu", Items.OAK_BUTTON, "Klik w menu", () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v);
-        button("Gra", "Szukaj piosenki", Items.MUSIC_DISC_PIGSTEP, "Szukaj w Spotify", "OTWÓRZ", () -> client.setScreen(new BikiSongScreen()));
+        button("Gra", "Piosenki", Items.MUSIC_DISC_PIGSTEP, "Szukaj w Spotify", "OTWÓRZ", () -> client.setScreen(new BikiSongScreen()));
         button("Dźwięki", "Spotify", Items.JUKEBOX, "Sterowanie muzyką", "PLAY / PAUZA", BikiClientFeatures::spotifyPlayPause,
                 action(() -> "Następny utwór", BikiClientFeatures::spotifyNext),
                 action(() -> "Poprzedni utwór", BikiClientFeatures::spotifyPrevious));
