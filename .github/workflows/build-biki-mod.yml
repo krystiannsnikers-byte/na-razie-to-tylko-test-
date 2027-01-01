@@ -9,7 +9,7 @@ on:
 permissions:
   contents: write
 env:
-  MOD_VERSION: "0.18.0"
+  MOD_VERSION: "0.18.1"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,7 +34,7 @@ jobs:
           if [[ "${{ matrix.mc }}" == 1.20.* ]]; then (cd "$RUNNER_TEMP/mod" && python3 tools/port_120.py "${{ matrix.mc }}"); fi
       - name: Build
         working-directory: ${{ runner.temp }}/mod
-        run: gradle clean build --no-daemon
+        run: gradle clean build --no-daemon -Pmod_version="$MOD_VERSION"
       - name: Start the game and take screenshots
         working-directory: ${{ runner.temp }}/mod
         run: |
