@@ -70,7 +70,8 @@ public abstract class AbstractClientPlayerMixin {
         "c.enableScissor(x, y, x + w, y + h);\n            InventoryScreen.drawEntity(c, x + w / 2, y + h - h / 12, (int) (h / 2.45f), -24f, 8f, mc.player);\n            c.disableScissor();")
     for name in ["BikiHubScreen.java", "BikiWheelScreen.java", "BikiEmotesScreen.java", "BikiTitleScreen.java", "BikiHudEditorScreen.java", "BikiSongScreen.java"]:
         rep(name, "public void renderBackground(DrawContext c, int mx, int my, float delta) {}", "public void renderBackground(DrawContext c) {}")
-    rep("BikiHubScreen.java", "mouseScrolled(double mx, double my, double horizontal, double vertical)", "mouseScrolled(double mx, double my, double vertical)")
+    for name in ["BikiHubScreen.java", "BikiHudEditorScreen.java"]:
+        rep(name, "mouseScrolled(double mx, double my, double horizontal, double vertical)", "mouseScrolled(double mx, double my, double vertical)")
 # Before 1.20.3 the world and server lists are not widgets and are moved another way.
 if version in ("1.20.1", "1.20.2"):
     rep("BikiMenus.java", "entries.setX(side);\n        entries.setWidth(screen.width - side);",

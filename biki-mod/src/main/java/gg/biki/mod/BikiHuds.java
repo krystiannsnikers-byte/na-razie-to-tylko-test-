@@ -175,7 +175,7 @@ public final class BikiHuds {
 
     static void render(DrawContext ctx, MinecraftClient mc, boolean editing) {
         load();
-        float scale = BikiTheme.scale();
+        float card = BikiHud.scale("info");
         int screenW = mc.getWindow().getScaledWidth(), screenH = mc.getWindow().getScaledHeight();
         // HUDs you have not dragged stack in columns from the right edge, all of one width.
         int wide = 84;
@@ -183,20 +183,23 @@ public final class BikiHuds {
             if (c.on && (c.value != null || editing)) wide = Math.max(wide, 34 + mc.textRenderer.getWidth(c.label) + mc.textRenderer.getWidth(c.value == null ? "—" : c.value));
         }
         // Next to the scoreboard rather than over it.
-        int column = screenW - 4 - (System.currentTimeMillis() - BikiHud.sidebarSeen < 500 ? 96 : 0), y = 34, step = Math.round(19 * scale);
+        int column = screenW - 4 - (System.currentTimeMillis() - BikiHud.sidebarSeen < 500 ? 96 : 0), y = 34;
         for (Chip c : CHIPS.values()) {
             if (!c.on) continue;
             if (c.id.startsWith("cps")) c.value = c.reader.apply(mc);
             String value = c.value == null && editing ? "—" : c.value;
             if (value == null) { c.bw = 0; continue; }
-            int w = wide, sw = Math.round(w * scale), x = c.x, cy = c.y;
+            float scale = BikiHud.scale(c.id);
+            int w = wide, sw = Math.round(w * scale), x = c.x, cy = c.y, step = Math.round(19 * scale);
             if (x < 0) {
                 // Next free spot: under the info card, above the equipment panel, otherwise a column further left.
                 for (int tries = 0; tries < 12 && x < 0; tries++) {
                     int left = column - sw;
-                    int top = left < BikiHud.infoX() + BikiWidgets.cardW * scale + 3 ? Math.max(y, BikiHud.infoY() + Math.round(BikiWidgets.cardH * scale) + 3) : y;
-                    int[] eq = BikiPanels.eq;
-                    int bottom = eq[2] > 0 && column > eq[0] && left < eq[0] + eq[2] && eq[1] > screenH / 3 ? Math.min(screenH - 48, eq[1] - 3) : screenH - 48;
+                    int top = left < BikiHud.infoX() + BikiWidgets.cardW * card + 3 ? Math.max(y, BikiHud.infoY() + Math.round(BikiWidgets.cardH * card) + 3) : y;
+                    int bottom = screenH - 48;
+                    for (int[] panel : new int[][]{BikiPanels.eq, BikiPanels.inv}) {
+                        if (panel[2] > 0 && column > panel[0] && left < panel[0] + panel[2] && panel[1] > screenH / 3) bottom = Math.min(bottom, panel[1] - 3);
+                    }
                     if (top + step <= bottom) { x = left; cy = top; y = top + step; }
                     else { column -= sw + 3; y = 34; }
                 }

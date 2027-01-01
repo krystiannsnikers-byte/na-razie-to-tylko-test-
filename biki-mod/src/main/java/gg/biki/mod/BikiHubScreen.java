@@ -4,6 +4,8 @@ import gg.biki.mod.ui.Ui;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import java.util.ArrayList;
@@ -33,6 +35,8 @@ public final class BikiHubScreen extends Screen {
     private TextFieldWidget search;
     private int scroll, maxScroll, px, py, pw, ph;
     private float intro;
+    /** The key being changed right now; the next key pressed becomes it. */
+    private KeyBinding binding;
 
     public BikiHubScreen() { super(Text.literal("Ziple Client")); }
 
@@ -71,6 +75,26 @@ public final class BikiHubScreen extends Screen {
         c.getMatrices().pop();
     }
     private static Row action(Supplier<String> name, Runnable run) { return new Row(name, null, run); }
+    private static Row sizeRow(String id) {
+        return action(() -> "Rozmiar: " + Math.round(BikiHud.size(id) * 100) + "%", () -> BikiHud.nextSize(id));
+    }
+    private static String keyName(KeyBinding key) { return key.getBoundKeyLocalizedText().getString(); }
+    /** The button that changes a key, with a warning when something else already uses it. */
+    private Row keyRow(KeyBinding key) {
+        return action(() -> {
+            if (binding == key) return "Naciśnij klawisz (Esc anuluje)";
+            boolean taken = java.util.Arrays.stream(client.options.allKeys)
+                    .anyMatch(o -> o != key && !key.isUnbound() && o.getBoundKeyTranslationKey().equals(key.getBoundKeyTranslationKey()));
+            return "Klawisz: " + keyName(key) + (taken ? " (zajęty!)" : "");
+        }, () -> { binding = key; setFocused(null); search.setFocused(false); });
+    }
+    private void bind(InputUtil.Key key) {
+        binding.setBoundKey(key);
+        KeyBinding.updateKeysByCode();
+        client.options.write();
+        binding = null;
+        clearAndInit(); // the tiles show the key's name
+    }
     private static Row[] sound(int kind) {
         return new Row[]{
                 action(() -> "Dźwięk: " + BikiClientFeatures.styleName(kind), () -> BikiClientFeatures.nextStyle(kind)),
@@ -94,20 +118,21 @@ public final class BikiHubScreen extends Screen {
 
         BikiClientFeatures.volumePercent(BikiClientFeatures.HIT); // makes sure saved settings are loaded
         BikiConfig cfg = BikiModClient.config;
-        Row move = action(() -> "Przesuń na ekranie", () -> client.setScreen(new BikiHudEditorScreen()));
+        Row move = action(() -> "Przesuń i zmień rozmiar", () -> client.setScreen(new BikiHudEditorScreen()));
         modules.clear();
         // ---- PvP
         module("PvP", "Licznik CPS", "Kliknięcia na sekundę", () -> BikiModClient.cpsEnabled, v -> {
             BikiModClient.setCpsEnabled(v);
             for (BikiHuds.Chip chip : BikiHuds.all()) if (chip.id.startsWith("cps")) BikiHuds.set(chip, v);
         });
-        module("PvP", "Keystrokes", "WSAD, spacja i mysz", () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, move);
+        module("PvP", "Keystrokes", "WSAD, spacja i mysz", () -> BikiModClient.keystrokesEnabled, BikiModClient::setKeystrokesEnabled, sizeRow("keys"), move);
         module("PvP", "Auto sprint", "Stały sprint", () -> cfg.autoSprint, v -> cfg.autoSprint = v);
         module("PvP", "Skradanie", "Skradanie bez trzymania", () -> client.options.getSneakToggled().getValue(),
                 v -> { client.options.getSneakToggled().setValue(v); client.options.write(); });
         module("PvP", "Stan zbroi", "Zbroja, miecz i ich zużycie", () -> cfg.armorShown, v -> cfg.armorShown = v,
-                action(() -> "Plecak: " + (cfg.eqBackpack ? "pokazany" : "ukryty"), () -> { cfg.eqBackpack = !cfg.eqBackpack; cfg.save(); }), move);
-        module("PvP", "Efekty mikstur", "Ikony efektów i czas", () -> cfg.effectsShown, v -> cfg.effectsShown = v, move);
+                sizeRow("eq"), move);
+        module("PvP", "Ekwipunek", "Cały plecak na ekranie", () -> cfg.invShown, v -> cfg.invShown = v, sizeRow("inv"), move);
+        module("PvP", "Efekty mikstur", "Ikony efektów i czas", () -> cfg.effectsShown, v -> cfg.effectsShown = v, sizeRow("effects"), move);
         module("PvP", "Hitboxy", "Ramki wokół postaci", () -> BikiClientFeatures.hitboxes, v -> BikiClientFeatures.hitboxes = v);
         button("PvP", "Kolor trafienia", "Błysk trafionego gracza", "ZMIEŃ", BikiExtras::nextHitColor,
                 action(() -> "Kolor: " + BikiExtras.hitColorName(), BikiExtras::nextHitColor));
@@ -115,18 +140,19 @@ public final class BikiHubScreen extends Screen {
                 action(() -> "Kształt: " + BikiCrosshair.shapeName(), BikiCrosshair::nextShape),
                 action(() -> "Kolor: " + BikiCrosshair.colorName(), BikiCrosshair::nextColor),
                 action(() -> "Rozmiar: " + cfg.crossSize, BikiCrosshair::nextSize), move);
-        module("PvP", "Kamera 360", "Trzymaj lewy ALT", () -> cfg.freeLook, v -> cfg.freeLook = v);
+        module("PvP", "Kamera 360", "Trzymaj " + keyName(BikiModClient.lookKey()) + ", idziesz tylko w przód", () -> cfg.freeLook, v -> cfg.freeLook = v,
+                keyRow(BikiModClient.lookKey()));
         module("PvP", "Combo", "Długość serii uderzeń", () -> cfg.comboShown, v -> cfg.comboShown = v);
         module("PvP", "TNT timer", "Czas do wybuchu", () -> cfg.tntTimer, v -> cfg.tntTimer = v);
         module("PvP", "Ramka bloku", "Ramka celowanego bloku", () -> cfg.blockOverlay, v -> cfg.blockOverlay = v);
         for (BikiHuds.Chip chip : BikiHuds.all()) {
             if (chip.id.startsWith("cps")) continue;
-            modules.add(new Module(chip.group, chip.name, chip::on, () -> BikiHuds.set(chip, !chip.on()), null, List.of(move), icon(chip.id), "Licznik na ekranie"));
+            modules.add(new Module(chip.group, chip.name, chip::on, () -> BikiHuds.set(chip, !chip.on()), null, List.of(sizeRow(chip.id), move), icon(chip.id), "Licznik na ekranie"));
         }
         // ---- normal game and FPS
-        module("Gra", "Licznik FPS", "Klatki na sekundę", () -> cfg.fpsShown, v -> cfg.fpsShown = v, move);
-        module("Gra", "Ping", "Opóźnienie serwera", () -> cfg.pingShown, v -> cfg.pingShown = v, move);
-        module("Gra", "Kordy", "XYZ oraz N S E W", () -> cfg.coordsShown, v -> cfg.coordsShown = v, move);
+        module("Gra", "Licznik FPS", "Klatki na sekundę", () -> cfg.fpsShown, v -> cfg.fpsShown = v, sizeRow("info"), move);
+        module("Gra", "Ping", "Opóźnienie serwera", () -> cfg.pingShown, v -> cfg.pingShown = v, sizeRow("info"), move);
+        module("Gra", "Kordy", "XYZ oraz N S E W", () -> cfg.coordsShown, v -> cfg.coordsShown = v, sizeRow("info"), move);
         module("Gra", "Waypointy", "B zapisuje punkt", () -> cfg.waypoints, v -> cfg.waypoints = v,
                 action(() -> "Zapisz tutaj (" + BikiExtras.points().size() + ")", BikiExtras::addPoint),
                 action(() -> "Usuń najbliższy", BikiExtras::removeNearest),
@@ -135,7 +161,8 @@ public final class BikiHubScreen extends Screen {
         button("Gra", "Pora dnia", "Tylko u Ciebie", "ZMIEŃ", BikiExtras::nextTime,
                 action(() -> "Pora: " + BikiExtras.timeName(), BikiExtras::nextTime));
         module("Gra", "Zegar", "Prawdziwa godzina", () -> cfg.clockShown, v -> cfg.clockShown = v);
-        module("Gra", "Zoom (C)", "Przybliżenie", () -> cfg.zoomEnabled, v -> cfg.zoomEnabled = v,
+        module("Gra", "Zoom", "Trzymaj " + keyName(BikiModClient.zoomKey()), () -> cfg.zoomEnabled, v -> cfg.zoomEnabled = v,
+                keyRow(BikiModClient.zoomKey()),
                 action(() -> "Przybliżenie: x" + cfg.zoomLevel, () -> { cfg.zoomLevel = cfg.zoomLevel >= 8 ? 2 : cfg.zoomLevel + 1; cfg.save(); }));
         module("Gra", "Prędkość", "Metry na sekundę", () -> cfg.speedShown, v -> cfg.speedShown = v);
         module("Gra", "Biom", "Gdzie jesteś", () -> cfg.biomeShown, v -> cfg.biomeShown = v);
@@ -241,7 +268,7 @@ public final class BikiHubScreen extends Screen {
             boolean over = Ui.inside(mx, my, tx, py + 29, w, 13);
             Ui.round(c, tx, py + 29, w, 13, 6, i == tab ? Ui.ACCENT : over ? 0xFF2A4234 : 0xFF1A2A20);
             small(c, TABS[i], tx + pad / 2, py + 33, i == tab ? 0xFF07140C : Ui.TEXT, w);
-            hits.add(new Hit(tx, py + 29, w, 13, () -> { tab = index; open = null; scroll = 0; search.setText(""); }));
+            hits.add(new Hit(tx, py + 29, w, 13, () -> { tab = index; open = null; binding = null; scroll = 0; search.setText(""); }));
             tx += w + gap;
         }
         if (open != null) options(c, mx, my); else grid(c, mx, my);
@@ -309,7 +336,7 @@ public final class BikiHubScreen extends Screen {
     private void options(DrawContext c, int mx, int my) {
         Module m = open;
         int x = px + pw / 2 - 100, y = py + HEADER + 2, bottom = py + ph - 6;
-        press(c, mx, my, px + 8, y, 46, 14, "< Wróć", 0xFF1C2E23, 0xFF2A4234, () -> open = null);
+        press(c, mx, my, px + 8, y, 46, 14, "< Wróć", 0xFF1C2E23, 0xFF2A4234, () -> { open = null; binding = null; });
         picture(c, m.icon(), px + pw / 2 - 15, y, 30, true);
         center(c, m.name(), px + pw / 2, y + 34, Ui.TEXT);
         smallCentre(c, m.about(), px + pw / 2, y + 45, Ui.MUTED, 240);
@@ -329,6 +356,10 @@ public final class BikiHubScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
+        if (binding != null) { // mouse side buttons can be bound too; left and right click cancel
+            if (button >= 2) bind(InputUtil.Type.MOUSE.createFromCode(button)); else binding = null;
+            return true;
+        }
         if (button == 1 && hover != null && !hover.options().isEmpty()) { open = hover; BikiClientFeatures.click(client); return true; }
         if (button == 0) {
             for (Hit hit : hits) {
@@ -342,6 +373,10 @@ public final class BikiHubScreen extends Screen {
         return super.mouseClicked(mx, my, button);
     }
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        if (binding != null) {
+            if (key == 256) binding = null; else bind(InputUtil.fromKeyCode(key, scan));
+            return true;
+        }
         if (key == 256 && open != null) { open = null; return true; }
         return super.keyPressed(key, scan, modifiers);
     }

@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** The two bigger panels: potion effects (only while you have any) and your equipment. */
+/** The bigger panels: potion effects (only while you have any), your equipment and your backpack. */
 public final class BikiPanels {
     /** Where each panel was drawn last (x, y, width, height), for the HUD editor and the small HUDs. */
-    static final int[] effects = new int[4], eq = new int[4];
+    static final int[] effects = new int[4], eq = new int[4], inv = new int[4];
     /** Longest time seen for each effect, so the bar knows where it started. */
     private static final Map<String, Integer> longest = new HashMap<>();
     private static final String[] LEVELS = {"", " II", " III", " IV", " V"};
@@ -42,12 +42,12 @@ public final class BikiPanels {
         if (lines.isEmpty() && !editing) { effects[2] = 0; return; }
         if (lines.isEmpty()) lines.add(new Line("Efekty mikstur", "0:30", 0.6f, false, null));
 
-        float s = BikiTheme.scale();
+        float s = BikiHud.scale("effects");
         int screenW = mc.getWindow().getScaledWidth(), screenH = mc.getWindow().getScaledHeight();
         int w = 110;
         for (Line l : lines) w = Math.max(w, 34 + mc.textRenderer.getWidth(l.name()) + 8 + mc.textRenderer.getWidth(l.time()));
         int x = BikiHud.effX(), y = BikiHud.effY();
-        if (x < 0) { x = BikiHud.infoX(); y = BikiHud.infoY() + Math.round(BikiWidgets.cardH * s) + 5; }
+        if (x < 0) { x = BikiHud.infoX(); y = BikiHud.infoY() + Math.round(BikiWidgets.cardH * BikiHud.scale("info")) + 5; }
         int fits = Math.max(1, (int) ((screenH - y - 4) / (ROW * s)));
         if (lines.size() > fits) lines = lines.subList(0, fits);
         int h = lines.size() * ROW - 2;
@@ -73,30 +73,47 @@ public final class BikiPanels {
     }
 
     static void eq(DrawContext c, MinecraftClient mc) {
-        boolean bag = BikiModClient.config.eqBackpack;
         var inventory = mc.player.getInventory();
-        int w = bag ? 170 : 122, h = bag ? 83 : 26;
-        float s = BikiTheme.scale() * 0.8f;
+        int w = 122, h = 26;
+        float s = BikiHud.scale("eq") * 0.8f;
         int screenW = mc.getWindow().getScaledWidth(), screenH = mc.getWindow().getScaledHeight();
         int sw = Math.round(w * s), sh = Math.round(h * s);
         int x = BikiHud.eqX(), y = BikiHud.eqY();
         if (x < 0) { x = screenW - sw - 4; y = screenH - sh - 4; }
-        x = Math.max(0, Math.min(x, screenW - sw));
-        y = Math.max(0, Math.min(y, screenH - sh));
-        eq[0] = x; eq[1] = y; eq[2] = sw; eq[3] = sh;
-        c.getMatrices().push();
-        c.getMatrices().translate(x, y, 0);
-        c.getMatrices().scale(s, s, 1);
-        BikiTheme.panel(c, 0, 0, w, h);
+        open(c, eq, x, y, w, h, s, screenW, screenH);
         int left = (w - 114) / 2;
         for (int i = 0; i < 4; i++) slot(c, mc, inventory.getArmorStack(3 - i), left + i * 18, 4);
         slot(c, mc, mc.player.getMainHandStack(), left + 78, 4);
         slot(c, mc, mc.player.getOffHandStack(), left + 96, 4);
-        if (bag) {
-            c.fill(6, 24, w - 6, 25, BikiTheme.accent(120));
-            for (int i = 0; i < 27; i++) slot(c, mc, inventory.main.get(9 + i), 4 + i % 9 * 18, 27 + i / 9 * 18);
-        }
         c.getMatrices().pop();
+    }
+
+    /** The three rows of your backpack, as in the inventory screen, with stack counts. */
+    static void inventory(DrawContext c, MinecraftClient mc) {
+        int w = 170, h = 62;
+        float s = BikiHud.scale("inv") * 0.8f;
+        int screenW = mc.getWindow().getScaledWidth(), screenH = mc.getWindow().getScaledHeight();
+        int x = BikiHud.invX(), y = BikiHud.invY();
+        if (x < 0) {
+            x = screenW - Math.round(w * s) - 4;
+            y = (BikiModClient.config.armorShown && eq[2] > 0 && BikiHud.eqX() < 0 ? eq[1] - 3 : screenH - 4) - Math.round(h * s);
+        }
+        open(c, inv, x, y, w, h, s, screenW, screenH);
+        var main = mc.player.getInventory().main;
+        for (int i = 0; i < 27; i++) slot(c, mc, main.get(9 + i), 4 + i % 9 * 18, 4 + i / 9 * 18);
+        c.getMatrices().pop();
+    }
+
+    /** Keeps the panel on the screen, remembers where it is and draws its box. The caller pops the matrix. */
+    private static void open(DrawContext c, int[] rect, int x, int y, int w, int h, float s, int screenW, int screenH) {
+        int sw = Math.round(w * s), sh = Math.round(h * s);
+        x = Math.max(0, Math.min(x, screenW - sw));
+        y = Math.max(0, Math.min(y, screenH - sh));
+        rect[0] = x; rect[1] = y; rect[2] = sw; rect[3] = sh;
+        c.getMatrices().push();
+        c.getMatrices().translate(x, y, 0);
+        c.getMatrices().scale(s, s, 1);
+        BikiTheme.panel(c, 0, 0, w, h);
     }
 
     private static void slot(DrawContext c, MinecraftClient mc, ItemStack stack, int x, int y) {

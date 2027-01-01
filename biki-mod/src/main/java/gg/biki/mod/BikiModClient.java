@@ -32,6 +32,9 @@ public final class BikiModClient implements ClientModInitializer {
         return zoom;
     }
 
+    static KeyBinding zoomKey() { return zoomKey; }
+    static KeyBinding lookKey() { return lookKey; }
+
     public static boolean online() { return config != null && config.connected() && api != null; }
     public static void setHudEnabled(boolean value) { hudEnabled = value; config.hudEnabled = value; config.save(); }
     public static void setShowLogo(boolean value) { showLogo = value; config.showLogo = value; config.save(); }

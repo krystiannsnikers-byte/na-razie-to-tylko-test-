@@ -128,6 +128,12 @@ final class BikiSmokeTest {
         then(5, () -> { BikiModClient.config.mask = ""; mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
         then(30, () -> { BikiHuds.presetPvp(); mc.setScreen(new BikiHudEditorScreen()); });
         then(5, () -> shot(mc, "14-editor"));
+        then(20, () -> { BikiHud.setSize("inv", 1.4f); BikiHud.setSize("eq", 1.4f); BikiHud.setSize("keys", 0.7f); });
+        then(5, () -> shot(mc, "14b-resized"));
+        then(5, () -> { BikiHud.setSize("inv", 1f); BikiHud.setSize("eq", 1f); BikiHud.setSize("keys", 1f); });
+        then(20, () -> mc.setScreen(new BikiHubScreen()));
+        then(5, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Zoom"); });
+        then(5, () -> shot(mc, "14c-zoom-key"));
         then(20, () -> mc.setScreen(new BikiHubScreen()));
         then(5, () -> shot(mc, "15-menu"));
         then(5, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Waypointy"); });

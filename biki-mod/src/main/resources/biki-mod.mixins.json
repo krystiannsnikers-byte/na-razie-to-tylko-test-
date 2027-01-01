@@ -27,7 +27,8 @@
     "BossBarMixin",
     "ChatHudAccessor",
     "ChatStackMixin",
-    "PlayerLabelMixin"
+    "PlayerLabelMixin",
+    "KeyboardInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1
