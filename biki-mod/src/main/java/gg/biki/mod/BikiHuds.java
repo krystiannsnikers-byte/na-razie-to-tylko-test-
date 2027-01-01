@@ -7,7 +7,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -67,40 +66,20 @@ public final class BikiHuds {
         add(id, name, group, name, item, mc -> String.valueOf(mc.player.getInventory().count(item)));
     }
     private static void meter(String id, Function<MinecraftClient, Float> reader) { CHIPS.get(id).meter = reader; }
-    private static void progress(String id, Function<MinecraftClient, Float> reader) { meter(id, reader); CHIPS.get(id).calm = true; }
     private static String one(double v) { return String.format(Locale.ROOT, "%.1f", v); }
-    private static LivingEntity target(MinecraftClient mc) {
-        return mc.crosshairTarget instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity living && !living.isInvisible() ? living : null;
-    }
-
     static {
         // ---- PvP
         add("cpsl", "CPS lewy", "PvP", "LPM", Items.IRON_SWORD, mc -> BikiHud.leftCps() + " CPS");
         add("cpsr", "CPS prawy", "PvP", "PPM", Items.BOW, mc -> BikiHud.rightCps() + " CPS");
-        add("power", "Siła ciosu", "PvP", "Cios", Items.DIAMOND_SWORD, mc -> Math.round(mc.player.getAttackCooldownProgress(0f) * 100) + "%");
         add("reach", "Zasięg ciosu", "PvP", "Zasięg", Items.STICK, mc -> reach < 0 ? null : one(reach) + " m");
-        add("target", "Cel", "PvP", "Cel", Items.PLAYER_HEAD, mc -> { var t = target(mc); return t == null ? null : t.getName().getString() + " " + one(t.getHealth() / 2) + " ❤"; });
         counter("totems", "Totemy", "PvP", Items.TOTEM_OF_UNDYING);
         counter("gapples", "Złote jabłka", "PvP", Items.GOLDEN_APPLE);
         counter("pearls", "Perły", "PvP", Items.ENDER_PEARL);
-        counter("arrows", "Strzały", "PvP", Items.ARROW);
-        counter("crystals", "Kryształy", "PvP", Items.END_CRYSTAL);
-        add("potions", "Mikstury rzucane", "PvP", "Mikstury", Items.SPLASH_POTION, mc -> String.valueOf(mc.player.getInventory().count(Items.SPLASH_POTION)));
-        // ---- normal play
-        add("blocks", "Bloki w ręce", "Gra", "Bloki", Items.BRICKS, mc -> { var s = mc.player.getMainHandStack(); return s.getItem() instanceof BlockItem ? String.valueOf(mc.player.getInventory().count(s.getItem())) : null; });
-        add("slots", "Wolne miejsca", "Gra", "Wolne", Items.CHEST, mc -> String.valueOf(mc.player.getInventory().main.stream().filter(ItemStack::isEmpty).count()));
-        add("saturation", "Nasycenie", "Gra", "Nasycenie", Items.BREAD, mc -> one(mc.player.getHungerManager().getSaturationLevel()));
-        add("light", "Światło", "Gra", "Światło", Items.LANTERN, mc -> String.valueOf(mc.world.getLightLevel(net.minecraft.world.LightType.BLOCK, mc.player.getBlockPos())));
-        add("facing", "Kierunek", "Gra", "Kierunek", Items.COMPASS, mc -> switch (mc.player.getHorizontalFacing()) { case NORTH -> "północ"; case SOUTH -> "południe"; case WEST -> "zachód"; default -> "wschód"; });
-        add("nether", "Kordy Netheru", "Gra", "Portal", Items.NETHERRACK, mc -> {
-            BlockPos p = mc.player.getBlockPos(); boolean nether = mc.world.getRegistryKey() == net.minecraft.world.World.NETHER;
-            return (nether ? "świat " : "nether ") + (nether ? p.getX() * 8 : Math.floorDiv(p.getX(), 8)) + " " + (nether ? p.getZ() * 8 : Math.floorDiv(p.getZ(), 8)); });
+        add("server", "Serwer", "Gra", "Serwer", Items.ENDER_EYE, mc -> mc.getCurrentServerEntry() == null ? "singleplayer" : mc.getCurrentServerEntry().address);
         add("deathpos", "Miejsce śmierci", "Gra", "Zgon", Items.BONE, mc -> deathPos == null ? null : deathPos.getX() + " " + deathPos.getY() + " " + deathPos.getZ());
         add("memory", "Pamięć RAM", "Gra", "RAM", Items.REPEATER, mc -> { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1048576 + " MB"; });
         // ---- bars: green when fine, yellow when low, red when it needs attention
-        meter("target", mc -> { var t = target(mc); return t == null ? -1f : t.getHealth() / Math.max(1f, t.getMaxHealth()); });
         meter("memory", mc -> { Runtime r = Runtime.getRuntime(); return 1f - (r.totalMemory() - r.freeMemory()) / (float) r.maxMemory(); });
-        progress("power", mc -> mc.player.getAttackCooldownProgress(0f));
     }
 
     public static List<Chip> all() { load(); return new ArrayList<>(CHIPS.values()); }
@@ -129,8 +108,7 @@ public final class BikiHuds {
         for (Chip c : all()) { c.on = List.of(ids).contains(c.id); c.value = null; c.x = -1; c.y = -1; }
         save();
     }
-    public static void presetPvp() { preset("cpsl", "cpsr", "reach", "target", "totems", "gapples", "pearls"); }
-    public static void presetSurvival() { preset("facing", "light", "slots", "nether", "deathpos"); }
+    public static void presetPvp() { preset("cpsl", "cpsr", "reach", "totems", "gapples", "pearls"); }
     public static void presetAll() { preset(CHIPS.keySet().toArray(String[]::new)); }
 
     static void register() {

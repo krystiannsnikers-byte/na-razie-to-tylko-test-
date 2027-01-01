@@ -130,6 +130,28 @@ final class BikiSmokeTest {
         then(5, () -> shot(mc, "14-editor"));
         then(20, () -> mc.setScreen(new BikiHubScreen()));
         then(5, () -> shot(mc, "15-menu"));
+        then(5, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Waypointy"); });
+        then(5, () -> shot(mc, "15b-menu-chosen"));
+        then(5, () -> { BikiExtras.removeAll(); BikiExtras.addPoint(); BikiModClient.config.itemPhysics = true; BikiModClient.config.fullbright = true; BikiModClient.config.timeMode = 3; BikiExtras.nextHitColor();
+            mc.setScreen(null); mc.player.setYaw(0f); mc.player.setPitch(30f);
+            var server = mc.getServer(); var id = mc.player.getUuid(); server.execute(() -> {
+                var p = server.getPlayerManager().getPlayer(id);
+                for (var item : new net.minecraft.item.Item[]{net.minecraft.item.Items.DIAMOND_SWORD, net.minecraft.item.Items.APPLE, net.minecraft.item.Items.BRICKS}) {
+                    var drop = new net.minecraft.entity.ItemEntity(server.getOverworld(), p.getX() + (item == net.minecraft.item.Items.APPLE ? 0 : item == net.minecraft.item.Items.BRICKS ? 1 : -1), p.getY() + 0.5, p.getZ() + 2.5, new net.minecraft.item.ItemStack(item));
+                    drop.setPickupDelay(2000); drop.setVelocity(0, 0, 0); server.getOverworld().spawnEntity(drop);
+                }
+                server.getCommandManager().executeWithPrefix(server.getCommandSource(), "say test");
+                server.getCommandManager().executeWithPrefix(server.getCommandSource(), "say test");
+                server.getCommandManager().executeWithPrefix(server.getCommandSource(), "scoreboard objectives add z dummy \"Ziple\"");
+                server.getCommandManager().executeWithPrefix(server.getCommandSource(), "scoreboard objectives setdisplay sidebar z");
+                server.getCommandManager().executeWithPrefix(server.getCommandSource(), "scoreboard players set ktos z 5");
+                p.teleport(server.getOverworld(), p.getX(), p.getY(), p.getZ() - 6, 0f, 25f);
+            }); BikiModClient.config.scoreboard = 1; });
+        then(40, () -> {});
+        then(5, () -> shot(mc, "15c-world"));
+        then(5, () -> mc.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(mc.player)));
+        then(5, () -> shot(mc, "15d-inventory"));
+        then(5, () -> { mc.setScreen(null); BikiModClient.config.fullbright = false; BikiModClient.config.timeMode = 0; BikiModClient.config.scoreboard = 0; BikiExtras.removeAll(); });
         then(40, () -> mc.setScreen(new net.minecraft.client.gui.screen.world.SelectWorldScreen(new BikiTitleScreen())));
         then(5, () -> shot(mc, "16-worlds"));
         then(40, () -> mc.setScreen(new net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen(new BikiTitleScreen())));

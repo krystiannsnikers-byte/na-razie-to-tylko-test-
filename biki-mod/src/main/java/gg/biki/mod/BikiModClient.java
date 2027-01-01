@@ -18,6 +18,7 @@ public final class BikiModClient implements ClientModInitializer {
     private static KeyBinding hubKey;
     private static KeyBinding zoomKey;
     private static KeyBinding lookKey;
+    private static KeyBinding pointKey;
     private static double zoom = 1.0;
     private static long zoomTime;
 
@@ -63,6 +64,8 @@ public final class BikiModClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         config = BikiConfig.load();
         BikiCapFeature.register();
+        BikiExtras.register();
+        ClientTickEvents.END_CLIENT_TICK.register(BikiExtras::tick);
         BikiWidgets.register();
         BikiHuds.register();
         BikiClientFeatures.register();
@@ -80,6 +83,8 @@ public final class BikiModClient implements ClientModInitializer {
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.biki_mod"));
         lookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.biki_mod"));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> { if (!Boolean.getBoolean("biki.smoke")) BikiFreeLook.set(mc, config.freeLook && mc.currentScreen == null && lookKey.isPressed()); });
+        pointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.biki_mod.waypoint", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.biki_mod"));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> { while (pointKey.wasPressed()) if (config.waypoints) BikiExtras.addPoint(); });
         BikiTheme.apply();
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> { BikiHud.render(drawContext); });
         ClientTickEvents.END_CLIENT_TICK.register((MinecraftClient mc) -> {

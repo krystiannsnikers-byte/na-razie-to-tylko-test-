@@ -19,7 +19,14 @@
     "WorldRendererMixin",
     "MouseMixin",
     "ClickableHeight",
-    "InGameOverlayMixin"
+    "InGameOverlayMixin",
+    "OverlayTextureAccessor",
+    "SimpleOptionAccessor",
+    "ItemEntityRendererMixin",
+    "ScoreboardMixin",
+    "BossBarMixin",
+    "ChatHudAccessor",
+    "ChatStackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

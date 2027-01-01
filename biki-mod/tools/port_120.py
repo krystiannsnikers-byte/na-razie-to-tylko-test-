@@ -65,6 +65,8 @@ public abstract class AbstractClientPlayerMixin {
     # Older screen and inventory signatures.
     rep("BikiRing.java", "InventoryScreen.drawEntity(c, x, y, x + w, y + h, (int) (h / 2.45f), 0.0625f, x + w / 2f + 24, y + h / 2f - 8, mc.player);",
         "c.enableScissor(x, y, x + w, y + h);\n            InventoryScreen.drawEntity(c, x + w / 2, y + h - h / 12, (int) (h / 2.45f), -24f, 8f, mc.player);\n            c.disableScissor();")
+    rep("BikiHubScreen.java", "InventoryScreen.drawEntity(c, x, y, x + w, y + h, (int) (h / 2.45f), 0.0625f, mx, my, client.player);",
+        "InventoryScreen.drawEntity(c, x + w / 2, y + h - h / 12, (int) (h / 2.45f), x + w / 2f - mx, y + h / 3f - my, client.player);")
     for name in ["BikiHubScreen.java", "BikiWheelScreen.java", "BikiEmotesScreen.java", "BikiTitleScreen.java", "BikiHudEditorScreen.java"]:
         rep(name, "public void renderBackground(DrawContext c, int mx, int my, float delta) {}", "public void renderBackground(DrawContext c) {}")
     rep("BikiHubScreen.java", "mouseScrolled(double mx, double my, double horizontal, double vertical)", "mouseScrolled(double mx, double my, double vertical)")
