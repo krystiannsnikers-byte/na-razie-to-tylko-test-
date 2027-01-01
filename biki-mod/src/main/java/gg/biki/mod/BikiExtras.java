@@ -160,12 +160,14 @@ public final class BikiExtras {
         for (Waypoint w : points) {
             Vec3d to = new Vec3d(w.x() + 0.5, w.y() + 1.8, w.z() + 0.5).subtract(eye);
             double distance = to.length();
+            if (distance < 2.5) continue; // you are standing there
             if (distance > 10) to = to.multiply(10 / distance);
+            float size = 0.0028f * (float) Math.min(distance, 10); // the same size on screen at any range
             m.push();
             m.translate(to.x, to.y, to.z);
             m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-context.camera().getYaw()));
             m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(context.camera().getPitch()));
-            m.scale(-0.025f, -0.025f, 0.025f);
+            m.scale(-size, -size, size);
             Text label = Text.literal("\u25c6 " + w.name() + "  " + Math.round(distance) + " m");
             mc.textRenderer.draw(label, -mc.textRenderer.getWidth(label) / 2f, 0f, 0xFF7CFFA8, false, m.peek().getPositionMatrix(),
                     context.consumers(), TextRenderer.TextLayerType.SEE_THROUGH, 0x80000000, 0xF000F0);
