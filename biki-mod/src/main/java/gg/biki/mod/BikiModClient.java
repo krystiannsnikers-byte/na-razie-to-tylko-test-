@@ -74,7 +74,7 @@ public final class BikiModClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(BikiWidgets::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiTnt::tick);
         ClientTickEvents.END_CLIENT_TICK.register(BikiEmote::tick);
-        hudEnabled = config.hudEnabled; showLogo = config.showLogo; performanceEnabled = config.performanceEnabled;
+        hudEnabled = config.hudEnabled; showLogo = true; performanceEnabled = config.performanceEnabled;
         keystrokesEnabled = config.keystrokesEnabled; cpsEnabled = config.cpsEnabled; customCrosshairEnabled = config.customCrosshairEnabled;
         if (config.connected()) { api = new BikiApi(config); players = new PlayerCache(api); }
         BikiSmokeTest.register();

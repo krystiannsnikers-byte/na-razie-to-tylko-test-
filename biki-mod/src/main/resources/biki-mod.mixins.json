@@ -26,7 +26,8 @@
     "ScoreboardMixin",
     "BossBarMixin",
     "ChatHudAccessor",
-    "ChatStackMixin"
+    "ChatStackMixin",
+    "PlayerLabelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

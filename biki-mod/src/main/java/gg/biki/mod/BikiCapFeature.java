@@ -21,7 +21,7 @@ import net.minecraft.util.math.RotationAxis;
 /** Draws BIKI hats and wings, plus the cap used by the bow and MJ emotes. */
 public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final ModelPart cap, crown, gems, beanie, brim, pompom, feathers, tips, down;
-    private final ModelPart letter, cloth, band, knot, gasFace, lenses, filter, devilFace, horns, devilEyes, ghostFace, ghostHoles, visor, visorFrame;
+    private final ModelPart letter, cloth, band, knot, gasFace, lenses, filter, devilFace, horns, devilEyes, ghostFace, ghostHoles, visor, visorFrame, halo, ears, earsInside;
 
     private static ModelPart build(ModelPartBuilder builder) {
         ModelData data = new ModelData();
@@ -64,6 +64,11 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
         down = fan(4, 4f, 8f, -28f, 15f, 2.8f, 1f);
         letter = build(ModelPartBuilder.create().uv(0, 0).cuboid(-2.4f, -9.5f, -6.4f, 1.4f, 5f, 0.6f).uv(0, 0).cuboid(-1f, -5.9f, -6.4f, 2.6f, 1.4f, 0.6f));
         // The face is at z = -4; y runs from -8 (top of the head) to 0 (chin). Masks sit just in front of the hat layer.
+        halo = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4f, -12.5f, -4f, 8f, 0.8f, 1.2f).uv(0, 0).cuboid(-4f, -12.5f, 2.8f, 8f, 0.8f, 1.2f)
+                .uv(0, 0).cuboid(-4f, -12.5f, -2.8f, 1.2f, 0.8f, 5.6f).uv(0, 0).cuboid(2.8f, -12.5f, -2.8f, 1.2f, 0.8f, 5.6f));
+        ears = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -11f, -1.5f, 3f, 2.6f, 1.4f).uv(0, 0).cuboid(-4.6f, -12f, -1.5f, 1.6f, 1f, 1.4f)
+                .uv(0, 0).cuboid(1.6f, -11f, -1.5f, 3f, 2.6f, 1.4f).uv(0, 0).cuboid(3f, -12f, -1.5f, 1.6f, 1f, 1.4f));
+        earsInside = build(ModelPartBuilder.create().uv(0, 0).cuboid(-3.8f, -10.4f, -1.8f, 1.6f, 1.6f, 0.4f).uv(0, 0).cuboid(2.2f, -10.4f, -1.8f, 1.6f, 1.6f, 0.4f));
         cloth = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -3.6f, -4.8f, 9.2f, 3.8f, 0.6f)
                 .uv(0, 0).cuboid(-4.8f, -3.4f, -4.6f, 0.4f, 3.2f, 8f).uv(0, 0).cuboid(4.4f, -3.4f, -4.6f, 0.4f, 3.2f, 8f));
         band = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.75f, -7.2f, -4.85f, 9.5f, 1.4f, 9.7f));
@@ -159,6 +164,8 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
             matrices.push();
             getContextModel().head.rotate(matrices);
             switch (mask) {
+                case "halo" -> draw(halo, "gold_block", matrices, vertices, light);
+                case "cat" -> { draw(ears, "black_wool", matrices, vertices, light); draw(earsInside, "pink_wool", matrices, vertices, light); }
                 case "ninja" -> { draw(cloth, "black_wool", matrices, vertices, light); draw(band, "red_wool", matrices, vertices, light); draw(knot, "red_wool", matrices, vertices, light); }
                 case "gas" -> { draw(gasFace, "gray_concrete", matrices, vertices, light); draw(lenses, "lime_stained_glass", matrices, vertices, light); draw(filter, "iron_block", matrices, vertices, light); }
                 case "devil" -> { draw(devilFace, "red_concrete", matrices, vertices, light); draw(horns, "blackstone", matrices, vertices, light); draw(devilEyes, "gold_block", matrices, vertices, light); }

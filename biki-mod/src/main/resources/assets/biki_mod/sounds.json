@@ -58,5 +58,45 @@
   "sounds": [
    "biki_mod:krytyk"
   ]
+ },
+ "ding": {
+  "sounds": [
+   "biki_mod:ding"
+  ]
+ },
+ "krople": {
+  "sounds": [
+   "biki_mod:krople"
+  ]
+ },
+ "osiembit": {
+  "sounds": [
+   "biki_mod:osiembit"
+  ]
+ },
+ "swist": {
+  "sounds": [
+   "biki_mod:swist"
+  ]
+ },
+ "dzwoneczek": {
+  "sounds": [
+   "biki_mod:dzwoneczek"
+  ]
+ },
+ "pstryk": {
+  "sounds": [
+   "biki_mod:pstryk"
+  ]
+ },
+ "bum": {
+  "sounds": [
+   "biki_mod:bum"
+  ]
+ },
+ "harfa": {
+  "sounds": [
+   "biki_mod:harfa"
+  ]
  }
 }

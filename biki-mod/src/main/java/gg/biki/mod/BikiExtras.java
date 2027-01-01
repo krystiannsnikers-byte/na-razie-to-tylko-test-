@@ -56,8 +56,55 @@ public final class BikiExtras {
         c.getMatrices().pop();
     }
 
+    private static final String[] TRAILS = {"brak", "serca", "nutki", "płomienie", "gwiezdny", "niebieski ogień"};
+    public static String trailName() { return TRAILS[Math.floorMod(BikiModClient.config.trail, TRAILS.length)]; }
+    public static void nextTrail() { BikiModClient.config.trail = Math.floorMod(BikiModClient.config.trail + 1, TRAILS.length); BikiModClient.config.save(); }
+    private static int age;
+    private static boolean armorWarned;
+
+    private static void extras(MinecraftClient mc, BikiConfig cfg) {
+        age++;
+        if (cfg.rainbow) gg.biki.mod.ui.Ui.ACCENT = 0xFF000000 | java.awt.Color.HSBtoRGB(age % 120 / 120f, 0.65f, 1f);
+        var p = mc.player;
+        if (p == null || mc.world == null) return;
+        if (cfg.trail > 0 && age % 3 == 0 && (Math.abs(p.getX() - p.prevX) > 0.05 || Math.abs(p.getZ() - p.prevZ) > 0.05)) {
+            var particle = switch (cfg.trail) {
+                case 1 -> net.minecraft.particle.ParticleTypes.HEART;
+                case 2 -> net.minecraft.particle.ParticleTypes.NOTE;
+                case 3 -> net.minecraft.particle.ParticleTypes.FLAME;
+                case 4 -> net.minecraft.particle.ParticleTypes.END_ROD;
+                default -> net.minecraft.particle.ParticleTypes.SOUL_FIRE_FLAME;
+            };
+            mc.world.addParticle(particle, p.prevX, p.getY() + 0.15, p.prevZ, 0, 0.01, 0);
+        }
+        if (cfg.armorAlarm && age % 10 == 0) {
+            int low = BikiHuds.lowestArmor(mc);
+            boolean bad = low >= 0 && low <= 10;
+            if (bad && !armorWarned) {
+                p.sendMessage(Text.literal("\u00a7c\u26a0 Zbroja zaraz pęknie (" + low + "%)"), true);
+                p.playSound(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), 1f, 0.6f);
+            }
+            armorWarned = bad;
+        }
+    }
+
+    /** Red edges that beat like a heart when you are nearly dead. */
+    static void pulse(DrawContext c, MinecraftClient mc) {
+        if (!BikiModClient.config.lowHpPulse || mc.player == null || mc.player.isCreative() || mc.player.getHealth() > 6 || mc.player.getHealth() <= 0) return;
+        int w = mc.getWindow().getScaledWidth(), h = mc.getWindow().getScaledHeight();
+        int alpha = (int) (50 + 60 * Math.abs(Math.sin(System.currentTimeMillis() / 240.0)));
+        for (int i = 0; i < 12; i++) {
+            int color = (alpha * (12 - i) / 12) << 24 | 0xFF1E1E, d = i * 3;
+            c.fill(d, d, w - d, d + 3, color);
+            c.fill(d, h - d - 3, w - d, h - d, color);
+            c.fill(d, d + 3, d + 3, h - d - 3, color);
+            c.fill(w - d - 3, d + 3, w - d, h - d - 3, color);
+        }
+    }
+
     static void tick(MinecraftClient mc) {
         BikiConfig cfg = BikiModClient.config;
+        extras(mc, cfg);
         if (!hitApplied) { hitApplied = true; if (cfg.hitColor != 0) applyHitColor(); }
         // A gamma far above the slider's limit lights up caves; put back to 100% when switched off.
         if (cfg.fullbright || bright) {

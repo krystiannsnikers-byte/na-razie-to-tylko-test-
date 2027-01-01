@@ -27,6 +27,9 @@ if version != "1.20.6":
     rep("mixin/PlayerEntityRendererMixin.java", "MatrixStack;FFFF)V", "MatrixStack;FFF)V")
     rep("mixin/PlayerEntityRendererMixin.java", "float tickDelta, float scale, CallbackInfo ci", "float tickDelta, CallbackInfo ci")
 
+if version != "1.20.6":
+    rep("mixin/PlayerLabelMixin.java", "VertexConsumerProvider;IF)V", "VertexConsumerProvider;I)V")
+
 if version == "1.20.1":
     # No SkinTextures record yet: the cape has its own getters.
     (J / "mixin/AbstractClientPlayerMixin.java").write_text('''package gg.biki.mod.mixin;
@@ -67,7 +70,7 @@ public abstract class AbstractClientPlayerMixin {
         "c.enableScissor(x, y, x + w, y + h);\n            InventoryScreen.drawEntity(c, x + w / 2, y + h - h / 12, (int) (h / 2.45f), -24f, 8f, mc.player);\n            c.disableScissor();")
     rep("BikiHubScreen.java", "InventoryScreen.drawEntity(c, x, y, x + w, y + h, (int) (h / 2.45f), 0.0625f, mx, my, client.player);",
         "InventoryScreen.drawEntity(c, x + w / 2, y + h - h / 12, (int) (h / 2.45f), x + w / 2f - mx, y + h / 3f - my, client.player);")
-    for name in ["BikiHubScreen.java", "BikiWheelScreen.java", "BikiEmotesScreen.java", "BikiTitleScreen.java", "BikiHudEditorScreen.java"]:
+    for name in ["BikiHubScreen.java", "BikiWheelScreen.java", "BikiEmotesScreen.java", "BikiTitleScreen.java", "BikiHudEditorScreen.java", "BikiSongScreen.java"]:
         rep(name, "public void renderBackground(DrawContext c, int mx, int my, float delta) {}", "public void renderBackground(DrawContext c) {}")
     rep("BikiHubScreen.java", "mouseScrolled(double mx, double my, double horizontal, double vertical)", "mouseScrolled(double mx, double my, double vertical)")
 # Before 1.20.3 the world and server lists are not widgets and are moved another way.

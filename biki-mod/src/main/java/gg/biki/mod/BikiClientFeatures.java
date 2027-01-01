@@ -27,9 +27,11 @@ public final class BikiClientFeatures {
     private static final int[] pitches = {2, 2, 2, 2};
     private static final float[] PITCH = {0.5f, 0.75f, 1.0f, 1.25f, 1.6f, 2.0f};
     private static final String[] STYLES = {"klik", "hat", "pling", "dzwonek", "bas", "exp", "kowadło", "szkło", "drewno", "kryształ", "pop", "strzał",
-            "uwu", "owo", "miau", "bonk", "boing", "moneta", "bąbelek", "laser", "pięść", "thock", "piszczek", "krytyk"};
+            "uwu", "owo", "miau", "bonk", "boing", "moneta", "bąbelek", "laser", "pięść", "thock", "piszczek", "krytyk",
+            "ding", "kropla", "8-bit", "świst", "dzwoneczki", "pstryk", "bum", "harfa"};
     /** Our own sound files, in the order of the names after the twelve vanilla ones. */
-    private static final String[] OWN = {"uwu", "owo", "miau", "bonk", "boing", "moneta", "babelek", "laser", "piesc", "thock", "piszczek", "krytyk"};
+    private static final String[] OWN = {"uwu", "owo", "miau", "bonk", "boing", "moneta", "babelek", "laser", "piesc", "thock", "piszczek", "krytyk",
+            "ding", "krople", "osiembit", "swist", "dzwoneczek", "pstryk", "bum", "harfa"};
     private static net.minecraft.util.math.BlockPos mining;
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("biki-sounds.properties");
     private static boolean loaded;

@@ -2,8 +2,8 @@ package gg.biki.mod;
 
 /** Free masks built into the mod. You see yours; the website store does not know them yet. */
 public final class BikiMasks {
-    private static final String[] IDS = {"", "ninja", "gas", "devil", "ghost", "neon"};
-    private static final String[] NAMES = {"brak", "Ninja", "Gazowa", "Diabeł", "Duch", "Gogle neon"};
+    private static final String[] IDS = {"", "ninja", "gas", "devil", "ghost", "neon", "halo", "cat"};
+    private static final String[] NAMES = {"brak", "Ninja", "Gazowa", "Diabeł", "Duch", "Gogle neon", "Aureola", "Kocie uszy"};
     private BikiMasks() {}
     private static int index() {
         String id = BikiModClient.config.mask;

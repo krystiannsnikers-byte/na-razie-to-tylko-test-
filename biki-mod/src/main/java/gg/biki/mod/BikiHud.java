@@ -38,6 +38,7 @@ public final class BikiHud {
  static boolean batched=true;static long spent;static int frames;
  @SuppressWarnings("deprecation")
  public static void render(DrawContext ctx){
+  if(MinecraftClient.getInstance().currentScreen instanceof BikiHubScreen)return;
   long start=System.nanoTime();
   if(batched)ctx.draw(()->renderAll(ctx));else renderAll(ctx);
   spent+=System.nanoTime()-start;frames++;
@@ -54,6 +55,7 @@ public final class BikiHud {
   if(cfg.effectsShown)BikiPanels.effects(ctx,mc,editing);else BikiPanels.effects[2]=0;
   BikiHuds.render(ctx,mc,mc.currentScreen instanceof BikiHudEditorScreen);
   if(mc.currentScreen==null)BikiExtras.cornerLogo(ctx,mc);
+  BikiExtras.pulse(ctx,mc);
   if(BikiModClient.customCrosshairEnabled&&mc.options.getPerspective().isFirstPerson())BikiCrosshair.draw(ctx,crossX+6,crossY+6);
  }
  static void panel(DrawContext c,int x,int y,int w,int h){BikiTheme.panel(c,x,y,w,h);}

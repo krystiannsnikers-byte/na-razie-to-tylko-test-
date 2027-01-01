@@ -132,6 +132,12 @@ final class BikiSmokeTest {
         then(5, () -> shot(mc, "15-menu"));
         then(5, () -> { if (mc.currentScreen instanceof BikiHubScreen hub) hub.debugOpen("Waypointy"); });
         then(5, () -> shot(mc, "15b-menu-chosen"));
+        then(5, () -> mc.setScreen(new BikiSongScreen()));
+        then(5, () -> shot(mc, "15e-song"));
+        then(5, () -> { mc.setScreen(new BikiHubScreen()); BikiHubScreen.spent = 0; BikiHubScreen.frames = 0; });
+        then(100, () -> {});
+        then(5, () -> { System.out.println("HUB_MS " + (BikiHubScreen.spent / 1e6 / Math.max(1, BikiHubScreen.frames)));
+            BikiModClient.config.mask = "halo"; BikiModClient.config.lowHpPulse = true; BikiModClient.config.trail = 1; });
         then(5, () -> { BikiExtras.removeAll(); BikiExtras.addPoint(); BikiModClient.config.itemPhysics = true; BikiModClient.config.fullbright = true; BikiModClient.config.timeMode = 3; BikiExtras.nextHitColor();
             mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
             mc.setScreen(null); mc.player.setYaw(0f); mc.player.setPitch(30f);

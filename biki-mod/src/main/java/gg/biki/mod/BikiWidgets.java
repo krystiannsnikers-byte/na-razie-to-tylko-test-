@@ -17,6 +17,7 @@ import java.util.Locale;
 public final class BikiWidgets {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private static int combo, lastHurt;
+    static int best;
     private static long lastHit;
     private static double speed, lastX, lastZ;
 
@@ -26,6 +27,7 @@ public final class BikiWidgets {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity living && living.hurtTime == 0) {
                 combo++;
+                best = Math.max(best, combo);
                 lastHit = System.currentTimeMillis();
             }
             return ActionResult.PASS;

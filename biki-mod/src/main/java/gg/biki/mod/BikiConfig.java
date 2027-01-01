@@ -54,6 +54,9 @@ public final class BikiConfig {
     /** See BikiExtras; 0 is the normal game. */
     public int hitColor = 0, timeMode = 0, scoreboard = 0;
 
+    public boolean ownNick = true, nickHearts = true, rainbow = false, lowHpPulse = false, armorAlarm = false;
+    public int trail = 0, outlineColor = 0;
+
     public boolean connected() { return apiUrl != null && !apiUrl.isBlank(); }
 
     public static BikiConfig load() {

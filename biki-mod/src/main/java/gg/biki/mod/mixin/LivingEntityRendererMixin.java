@@ -14,6 +14,6 @@ public abstract class LivingEntityRendererMixin {
     @Inject(method = "hasLabel(Lnet/minecraft/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private void biki$ownLabel(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (entity == mc.player && gg.biki.mod.BikiEmote.preview == null && !mc.options.hudHidden && !mc.options.getPerspective().isFirstPerson()) cir.setReturnValue(true);
+        if (entity == mc.player && (gg.biki.mod.BikiModClient.config == null || gg.biki.mod.BikiModClient.config.ownNick) && gg.biki.mod.BikiEmote.preview == null && !mc.options.hudHidden && !mc.options.getPerspective().isFirstPerson()) cir.setReturnValue(true);
     }
 }

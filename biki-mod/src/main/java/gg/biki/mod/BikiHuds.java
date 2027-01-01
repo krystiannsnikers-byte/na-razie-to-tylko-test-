@@ -67,6 +67,21 @@ public final class BikiHuds {
     }
     private static void meter(String id, Function<MinecraftClient, Float> reader) { CHIPS.get(id).meter = reader; }
     private static String one(double v) { return String.format(Locale.ROOT, "%.1f", v); }
+    private static final long START = System.currentTimeMillis();
+    private static float lastHealth, lastDamage;
+    private static String cooldown(MinecraftClient mc, Item item) {
+        float left = mc.player.getItemCooldownManager().getCooldownProgress(item, 0f);
+        return left <= 0 ? "gotowe" : Math.round(left * 100) + "%";
+    }
+    /** Durability of the most worn armour piece, -1 without armour. */
+    static int lowestArmor(MinecraftClient mc) {
+        int low = -1;
+        for (ItemStack s : mc.player.getInventory().armor) if (s.isDamageable()) {
+            int left = (s.getMaxDamage() - s.getDamage()) * 100 / s.getMaxDamage();
+            if (low < 0 || left < low) low = left;
+        }
+        return low;
+    }
     static {
         // ---- PvP
         add("cpsl", "CPS lewy", "PvP", "LPM", Items.IRON_SWORD, mc -> BikiHud.leftCps() + " CPS");
@@ -78,6 +93,21 @@ public final class BikiHuds {
         add("server", "Serwer", "Gra", "Serwer", Items.ENDER_EYE, mc -> mc.getCurrentServerEntry() == null ? "singleplayer" : mc.getCurrentServerEntry().address);
         add("deathpos", "Miejsce śmierci", "Gra", "Zgon", Items.BONE, mc -> deathPos == null ? null : deathPos.getX() + " " + deathPos.getY() + " " + deathPos.getZ());
         add("memory", "Pamięć RAM", "Gra", "RAM", Items.REPEATER, mc -> { Runtime r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1048576 + " MB"; });
+        // ---- more PvP
+        add("hp", "Twoje serca", "PvP", "Serca", Items.APPLE, mc -> one((mc.player.getHealth() + mc.player.getAbsorptionAmount()) / 2));
+        add("armorpct", "Zbroja %", "PvP", "Zbroja", Items.IRON_CHESTPLATE, mc -> { int low = lowestArmor(mc); return low < 0 ? null : low + "%"; });
+        add("tool", "Wytrzymałość broni", "PvP", "Broń", Items.NETHERITE_SWORD, mc -> { var s = mc.player.getMainHandStack(); return s.isDamageable() ? String.valueOf(s.getMaxDamage() - s.getDamage()) : null; });
+        add("bow", "Naciąg łuku", "PvP", "Łuk", Items.BOW, mc -> mc.player.isUsingItem() && mc.player.getActiveItem().isOf(Items.BOW) ? Math.min(100, mc.player.getItemUseTime() * 5) + "%" : null);
+        add("power", "Siła ciosu", "PvP", "Cios", Items.DIAMOND_SWORD, mc -> Math.round(mc.player.getAttackCooldownProgress(0f) * 100) + "%");
+        add("pearlcd", "Odnowienie perły", "PvP", "Perła", Items.ENDER_PEARL, mc -> cooldown(mc, Items.ENDER_PEARL));
+        add("shieldcd", "Odnowienie tarczy", "PvP", "Tarcza", Items.SHIELD, mc -> cooldown(mc, Items.SHIELD));
+        add("lastdmg", "Ostatnie obrażenia", "PvP", "Dostałeś", Items.REDSTONE, mc -> lastDamage <= 0 ? null : one(lastDamage / 2) + " ❤");
+        add("bestcombo", "Rekord combo", "PvP", "Rekord", Items.BLAZE_ROD, mc -> "x" + BikiWidgets.best);
+        counter("arrows", "Strzały", "PvP", Items.ARROW);
+        // ---- more normal play
+        add("session", "Czas gry", "Gra", "Grasz", Items.CLOCK, mc -> { long m = (System.currentTimeMillis() - START) / 60000; return m / 60 + ":" + String.format(Locale.ROOT, "%02d", m % 60); });
+        add("day", "Dzień świata", "Gra", "Dzień", Items.SUNFLOWER, mc -> String.valueOf(mc.world.getTimeOfDay() / 24000 + 1));
+        add("xp", "XP do poziomu", "Gra", "Do lvl", Items.EXPERIENCE_BOTTLE, mc -> String.valueOf(Math.round((1 - mc.player.experienceProgress) * mc.player.getNextLevelExperience())));
         // ---- bars: green when fine, yellow when low, red when it needs attention
         meter("memory", mc -> { Runtime r = Runtime.getRuntime(); return 1f - (r.totalMemory() - r.freeMemory()) / (float) r.maxMemory(); });
     }
@@ -133,6 +163,9 @@ public final class BikiHuds {
         boolean dead = p.getHealth() <= 0;
         if (dead && !wasDead) deathPos = p.getBlockPos();
         wasDead = dead;
+        float health = p.getHealth() + p.getAbsorptionAmount();
+        if (health < lastHealth) lastDamage = lastHealth - health;
+        lastHealth = health;
         if (++ticks % 4 != 0) return;
         for (Chip c : CHIPS.values()) if (c.on) {
             c.value = c.reader.apply(mc);
@@ -153,6 +186,7 @@ public final class BikiHuds {
         int column = screenW - 4 - (System.currentTimeMillis() - BikiHud.sidebarSeen < 500 ? 96 : 0), y = 34, step = Math.round(19 * scale);
         for (Chip c : CHIPS.values()) {
             if (!c.on) continue;
+            if (c.id.startsWith("cps")) c.value = c.reader.apply(mc);
             String value = c.value == null && editing ? "—" : c.value;
             if (value == null) { c.bw = 0; continue; }
             int w = wide, sw = Math.round(w * scale), x = c.x, cy = c.y;

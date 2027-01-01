@@ -23,7 +23,10 @@ public final class BikiHubScreen extends Screen {
     private record Module(String tab, String name, BooleanSupplier on, Runnable click, String button, List<Row> options, ItemStack item, String about) {}
     private record Hit(int x, int y, int w, int h, Runnable run) {}
     private static final String[] TABS = {"Wszystko", "HUD", "PvP", "Gra", "Wygląd", "Dźwięki", "Inne"};
-    private static final int SLOT = 28, HEADER = 32, TABS_W = 30, SIDE_W = 144;
+    private static final int CARD_W = 58, CARD_H = 40, HEADER = 32, TABS_W = 68, SIDE_W = 138;
+    /** Smoke test: how long the window takes to draw. */
+    static long spent;
+    static int frames;
     private static final Item[] TAB_ICONS = {Items.CHEST, Items.COMPASS, Items.DIAMOND_SWORD, Items.GRASS_BLOCK, Items.LEATHER_CHESTPLATE, Items.NOTE_BLOCK, Items.REDSTONE};
     private static final int GREEN = 0xFF2E9E5B, GREEN_HOVER = 0xFF37B96C, RED = 0xFF8E2F45, RED_HOVER = 0xFFAA3953;
     private static int tab;
@@ -68,8 +71,8 @@ public final class BikiHubScreen extends Screen {
     }
 
     @Override protected void init() {
-        pw = Math.min(width - 12, 400);
-        ph = Math.min(height - 12, 236);
+        pw = Math.min(width - 12, 468);
+        ph = Math.min(height - 12, 264);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         String old = search == null ? "" : search.getText();
@@ -145,7 +148,16 @@ public final class BikiHubScreen extends Screen {
         module("Wygląd", "Łączenie czatu", Items.WRITABLE_BOOK, "Powtórki jako (x3)", () -> cfg.chatStack, v -> cfg.chatStack = v);
         module("Wygląd", "Czat bez tła", Items.GLASS_PANE, "Czystszy czat", () -> client.options.getTextBackgroundOpacity().getValue() < 0.01,
                 v -> { client.options.getTextBackgroundOpacity().setValue(v ? 0.0 : 0.5); client.options.write(); });
-        module("Wygląd", "Logo w nicku", Items.NAME_TAG, "Znaczek przy nazwie", () -> BikiModClient.showLogo, BikiModClient::setShowLogo);
+        button("Wygląd", "Nick nad głową", Items.NAME_TAG, "Serca przy nickach", "ZMIEŃ", () -> { cfg.nickHearts = !cfg.nickHearts; cfg.save(); },
+                action(() -> "Serca innych: " + (cfg.nickHearts ? "tak" : "nie"), () -> { cfg.nickHearts = !cfg.nickHearts; cfg.save(); }),
+                action(() -> "Mój nick: " + (cfg.ownNick ? "tak" : "nie"), () -> { cfg.ownNick = !cfg.ownNick; cfg.save(); }));
+        module("Wygląd", "Tęczowy HUD", Items.PRISMARINE_CRYSTALS, "Kolor płynnie się zmienia", () -> cfg.rainbow, v -> { cfg.rainbow = v; if (!v) BikiTheme.apply(); });
+        button("Wygląd", "Ślad za tobą", Items.BLAZE_POWDER, "Cząsteczki przy biegu", "ZMIEŃ", BikiExtras::nextTrail,
+                action(() -> "Ślad: " + BikiExtras.trailName(), BikiExtras::nextTrail));
+        button("Wygląd", "Kolor ramki", Items.LIME_STAINED_GLASS, "Ramka bloku i łóżka", "ZMIEŃ", BikiOutline::nextColor,
+                action(() -> "Ramka: " + BikiOutline.colorName(), BikiOutline::nextColor));
+        module("PvP", "Puls życia", Items.NETHER_STAR, "Nasz: przy 3 sercach", () -> cfg.lowHpPulse, v -> cfg.lowHpPulse = v);
+        module("PvP", "Alarm zbroi", Items.BELL, "Nasz: zbroja pęka", () -> cfg.armorAlarm, v -> cfg.armorAlarm = v);
         module("Wygląd", "Cały HUD", Items.PAINTING, "Wszystko na ekranie", () -> BikiModClient.hudEnabled, BikiModClient::setHudEnabled, move);
         button("Wygląd", "Styl HUD", Items.BRUSH, "Kolory i rozmiar", "ZMIEŃ", BikiTheme::nextColor,
                 action(() -> "Ramka: " + BikiTheme.styleName(), BikiTheme::nextStyle),
@@ -161,6 +173,7 @@ public final class BikiHubScreen extends Screen {
         module("Dźwięki", "Niszczenie", Items.IRON_PICKAXE, "Dźwięk niszczenia", () -> BikiClientFeatures.breakSounds, v -> BikiClientFeatures.breakSounds = v, sound(BikiClientFeatures.BREAK));
         module("Dźwięki", "Klawiatura", Items.LEVER, "Klik klawiszy", () -> BikiClientFeatures.keyboardSounds, v -> BikiClientFeatures.keyboardSounds = v, sound(BikiClientFeatures.KEY));
         module("Dźwięki", "Klik w menu", Items.OAK_BUTTON, "Klik w menu", () -> BikiClientFeatures.mouseSounds, v -> BikiClientFeatures.mouseSounds = v);
+        button("Gra", "Szukaj piosenki", Items.MUSIC_DISC_PIGSTEP, "Szukaj w Spotify", "OTWÓRZ", () -> client.setScreen(new BikiSongScreen()));
         button("Dźwięki", "Spotify", Items.JUKEBOX, "Sterowanie muzyką", "PLAY / PAUZA", BikiClientFeatures::spotifyPlayPause,
                 action(() -> "Następny utwór", BikiClientFeatures::spotifyNext),
                 action(() -> "Poprzedni utwór", BikiClientFeatures::spotifyPrevious));
@@ -199,7 +212,17 @@ public final class BikiHubScreen extends Screen {
         c.fill(x, y, x + w, y + h, 0xFF1E3025);
     }
 
+    @SuppressWarnings("deprecation")
     @Override public void render(DrawContext c, int mx, int my, float delta) {
+        long start = System.nanoTime();
+        c.draw(() -> window(c, mx, my));
+        super.render(c, mx, my, delta);
+        if (hover != null) c.drawTooltip(textRenderer, Text.literal(hover.about()), mx, my);
+        spent += System.nanoTime() - start;
+        frames++;
+    }
+
+    private void window(DrawContext c, int mx, int my) {
         hits.clear();
         hover = null;
         c.getMatrices().push();
@@ -216,55 +239,63 @@ public final class BikiHubScreen extends Screen {
         Ui.icon(c, Ui.SEARCH, px + pw - 129, py + 14, 1, Ui.MUTED);
 
         for (int i = 0; i < TABS.length; i++) {
-            int index = i, x = px + 6, y = py + HEADER + 2 + i * Math.min(28, (ph - HEADER - 6) / TABS.length);
-            slot(c, x, y, 26, i == tab ? 0xFF2E9E5B : Ui.inside(mx, my, x, y, 26, 26) ? 0xFF35503F : 0xFF14221A);
-            c.drawItem(new ItemStack(TAB_ICONS[i]), x + 5, y + 5);
-            hits.add(new Hit(x, y, 26, 26, () -> { tab = index; scroll = 0; search.setText(""); }));
-            if (Ui.inside(mx, my, x, y, 26, 26)) c.drawTooltip(textRenderer, Text.literal(TABS[i]), mx, my);
+            int index = i, x = px + 6, y = py + HEADER + 2 + i * Math.min(30, (ph - HEADER - 6) / TABS.length), th = Math.min(28, (ph - HEADER - 6) / TABS.length - 2);
+            boolean over = Ui.inside(mx, my, x, y, TABS_W - 4, th);
+            Ui.round(c, x, y, TABS_W - 4, th, 5, i == tab ? 0xFF2E9E5B : over ? 0xFF35503F : 0xFF14221A);
+            c.drawItem(new ItemStack(TAB_ICONS[i]), x + 3, y + (th - 16) / 2);
+            small(c, TABS[i], x + 22, y + (th - 6) / 2, Ui.TEXT, TABS_W - 28);
+            hits.add(new Hit(x, y, TABS_W - 4, th, () -> { tab = index; scroll = 0; search.setText(""); }));
         }
 
         renderGrid(c, mx, my);
         renderSide(c, mx, my);
-        super.render(c, mx, my, delta);
-        if (hover != null) c.drawTooltip(textRenderer, Text.literal(hover.name()), mx, my);
+        c.getMatrices().pop();
+    }
+
+    /** Text at three quarters of the size, cut to the given width. */
+    private void small(DrawContext c, String text, int x, int y, int color, int max) {
+        c.getMatrices().push();
+        c.getMatrices().translate(x, y, 0);
+        c.getMatrices().scale(0.75f, 0.75f, 1);
+        c.drawText(textRenderer, Text.literal(textRenderer.trimToWidth(text, (int) (max / 0.75f))), 0, 0, color, false);
         c.getMatrices().pop();
     }
 
     private void renderGrid(DrawContext c, int mx, int my) {
-        int left = px + TABS_W + 8, top = py + HEADER + 2, right = px + pw - SIDE_W - 6, bottom = py + ph - 16;
+        int left = px + TABS_W + 6, top = py + HEADER + 2, right = px + pw - SIDE_W - 6, bottom = py + ph - 16;
         String query = search.getText().toLowerCase(Locale.ROOT).trim();
         List<Module> shown = modules.stream().filter(m -> query.isEmpty()
                 ? tab == 0 || m.tab().equals(TABS[tab])
                 : m.name().toLowerCase(Locale.ROOT).contains(query) || m.tab().toLowerCase(Locale.ROOT).contains(query)).toList();
-        int count = Math.max(3, (right - left) / SLOT), rowsSeen = (bottom - top) / SLOT;
-        int rows = Math.max(rowsSeen, (shown.size() + count - 1) / count);
-        maxScroll = Math.max(0, rows * SLOT - (bottom - top));
+        int count = Math.max(2, (right - left) / CARD_W), w = (right - left) / count;
+        int rows = (shown.size() + count - 1) / count;
+        maxScroll = Math.max(0, rows * CARD_H - (bottom - top));
         scroll = Math.min(scroll, maxScroll);
-        c.enableScissor(left, top, left + count * SLOT, bottom);
+        if (shown.isEmpty()) center(c, "Nic nie znaleziono", (left + right) / 2, top + 20, Ui.MUTED);
+        c.enableScissor(left, top, right, bottom);
         boolean mouseIn = my >= top && my < bottom;
-        for (int i = 0; i < rows * count; i++) {
-            int x = left + i % count * SLOT, y = top + i / count * SLOT - scroll;
-            if (y + SLOT < top || y > bottom) continue;
-            Module m = i < shown.size() ? shown.get(i) : null;
-            boolean over = m != null && mouseIn && Ui.inside(mx, my, x, y, SLOT, SLOT);
-            boolean on = m != null && m.on() != null && m.on().getAsBoolean();
-            slot(c, x, y, SLOT, on ? (over ? 0xFF37B96C : 0xFF237A47) : over ? 0xFF35503F : 0xFF14221A);
-            if (m == null) continue;
-            picture(c, m, x + 6, y + 6, 1f);
-            if (open != null && m.name().equals(open.name())) {
-                c.fill(x + 1, y + 1, x + SLOT - 1, y + 3, 0xFFFFFFFF);
-                c.fill(x + 1, y + SLOT - 3, x + SLOT - 1, y + SLOT - 1, 0xFFFFFFFF);
-            }
+        for (int i = 0; i < shown.size(); i++) {
+            int x = left + i % count * w, y = top + i / count * CARD_H - scroll;
+            if (y + CARD_H < top || y > bottom) continue;
+            Module m = shown.get(i);
+            boolean over = mouseIn && Ui.inside(mx, my, x, y, w, CARD_H);
+            boolean on = m.on() != null && m.on().getAsBoolean();
+            boolean chosen = open != null && m.name().equals(open.name());
+            Ui.round(c, x + 1, y + 1, w - 2, CARD_H - 2, 5, chosen ? 0xFFFFFFFF : on ? Ui.ACCENT : 0xFF31473A);
+            Ui.round(c, x + 2, y + 2, w - 4, CARD_H - 4, 4, on ? (over ? 0xFF2C8A54 : 0xFF1F5F3B) : over ? 0xFF2A4234 : 0xFF14221A);
+            picture(c, m, x + w / 2 - 8, y + 6, 1f);
+            int tw = Math.min(w - 6, textRenderer.getWidth(m.name()) * 3 / 4);
+            small(c, m.name(), x + (w - tw) / 2, y + 27, on || m.on() == null ? 0xFFFFFFFF : Ui.MUTED, w - 6);
             if (over) {
                 hover = m;
-                hits.add(new Hit(x, y, SLOT, SLOT, () -> { open = m; m.click().run(); }));
+                hits.add(new Hit(x, y, w, CARD_H, () -> { open = m; m.click().run(); }));
             }
         }
         c.disableScissor();
         c.drawText(textRenderer, Text.literal(textRenderer.trimToWidth("LPM: włącz   PPM: opcje", right - left)), left, py + ph - 11, Ui.MUTED, false);
         if (maxScroll > 0) {
             int view = bottom - top, bar = Math.max(20, view * view / (view + maxScroll));
-            c.fill(left + count * SLOT + 1, top + (view - bar) * scroll / maxScroll, left + count * SLOT + 3, top + (view - bar) * scroll / maxScroll + bar, Ui.ACCENT);
+            c.fill(right + 1, top + (view - bar) * scroll / maxScroll, right + 3, top + (view - bar) * scroll / maxScroll + bar, Ui.ACCENT);
         }
     }
 
@@ -274,8 +305,8 @@ public final class BikiHubScreen extends Screen {
         c.fill(x, y, x + w, bottom, 0xFF0F1A13);
         if (open == null) {
             center(c, textRenderer.trimToWidth(client.getSession().getUsername(), w - 8), x + w / 2, y + 6, Ui.TEXT);
-            if (client.player != null) preview(c, x + 8, y + 18, w - 16, bottom - y - 34, mx, my);
-            center(c, "Wybierz coś z lewej", x + w / 2, bottom - 11, Ui.MUTED);
+            if (client.player != null && TABS[tab].equals("Wygląd")) preview(c, x + 8, y + 18, w - 16, bottom - y - 34, mx, my);
+            center(c, "Wybierz kafelek", x + w / 2, bottom - 11, Ui.MUTED);
             return;
         }
         slot(c, x + w / 2 - 18, y + 4, 36, 0xFF14221A);
