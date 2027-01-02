@@ -47,9 +47,6 @@ public final class BikiConfig {
         return slots;
     }
     public boolean newEmotes = false;
-    /** Chosen mask (see BikiMasks), empty for none. */
-    public String mask = "";
-
     public boolean cornerLogo = true, waypoints = true, fullbright = false, itemPhysics = false, hideBossbar = false, chatStack = true;
     /** See BikiExtras; 0 is the normal game. */
     public int hitColor = 0, timeMode = 0, scoreboard = 0;

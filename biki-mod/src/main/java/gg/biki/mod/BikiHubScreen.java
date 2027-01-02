@@ -200,7 +200,6 @@ public final class BikiHubScreen extends Screen {
                 action(() -> "Kolor: " + BikiTheme.colorName(), BikiTheme::nextColor),
                 action(() -> "Tło: " + BikiTheme.background() + "%", BikiTheme::nextBackground),
                 action(() -> "Rozmiar: " + BikiTheme.size() + "%", BikiTheme::nextSize), move);
-        button("Wygląd", "Maska", "Szafa: maski", "ZMIEŃ", BikiMasks::next, action(() -> "Maska: " + BikiMasks.name(), BikiMasks::next));
         button("Wygląd", "Emotki", "Szafa: tańce", "OTWÓRZ", () -> client.setScreen(new BikiEmotesScreen()));
         button("Wygląd", "Koło (V)", "Koło emotek", "OTWÓRZ", () -> client.setScreen(new BikiWheelScreen()));
         // ---- sounds

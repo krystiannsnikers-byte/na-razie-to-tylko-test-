@@ -21,7 +21,7 @@ import net.minecraft.util.math.RotationAxis;
 /** Draws BIKI hats and wings, plus the cap used by the bow and MJ emotes. */
 public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final ModelPart cap, crown, gems, beanie, brim, pompom, feathers, tips, down;
-    private final ModelPart letter, cloth, band, knot, gasFace, lenses, filter, devilFace, horns, devilEyes, ghostFace, ghostHoles, visor, visorFrame, halo, ears, earsInside;
+    private final ModelPart letter, cloth, band, knot, devilFace, horns, devilEyes;
 
     private static ModelPart build(ModelPartBuilder builder) {
         ModelData data = new ModelData();
@@ -64,30 +64,16 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
         down = fan(4, 4f, 8f, -28f, 15f, 2.8f, 1f);
         letter = build(ModelPartBuilder.create().uv(0, 0).cuboid(-2.4f, -9.5f, -6.4f, 1.4f, 5f, 0.6f).uv(0, 0).cuboid(-1f, -5.9f, -6.4f, 2.6f, 1.4f, 0.6f));
         // The face is at z = -4; y runs from -8 (top of the head) to 0 (chin). Masks sit just in front of the hat layer.
-        halo = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4f, -12.5f, -4f, 8f, 0.8f, 1.2f).uv(0, 0).cuboid(-4f, -12.5f, 2.8f, 8f, 0.8f, 1.2f)
-                .uv(0, 0).cuboid(-4f, -12.5f, -2.8f, 1.2f, 0.8f, 5.6f).uv(0, 0).cuboid(2.8f, -12.5f, -2.8f, 1.2f, 0.8f, 5.6f));
-        ears = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -11f, -1.5f, 3f, 2.6f, 1.4f).uv(0, 0).cuboid(-4.6f, -12f, -1.5f, 1.6f, 1f, 1.4f)
-                .uv(0, 0).cuboid(1.6f, -11f, -1.5f, 3f, 2.6f, 1.4f).uv(0, 0).cuboid(3f, -12f, -1.5f, 1.6f, 1f, 1.4f));
-        earsInside = build(ModelPartBuilder.create().uv(0, 0).cuboid(-3.8f, -10.4f, -1.8f, 1.6f, 1.6f, 0.4f).uv(0, 0).cuboid(2.2f, -10.4f, -1.8f, 1.6f, 1.6f, 0.4f));
         cloth = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -3.6f, -4.8f, 9.2f, 3.8f, 0.6f)
                 .uv(0, 0).cuboid(-4.8f, -3.4f, -4.6f, 0.4f, 3.2f, 8f).uv(0, 0).cuboid(4.4f, -3.4f, -4.6f, 0.4f, 3.2f, 8f));
         band = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.75f, -7.2f, -4.85f, 9.5f, 1.4f, 9.7f));
         knot = build(ModelPartBuilder.create().uv(0, 0).cuboid(-1f, -7.3f, 4.8f, 2f, 1.6f, 0.8f).uv(0, 0).cuboid(-2f, -6f, 5f, 1f, 3.5f, 0.4f)
                 .uv(0, 0).cuboid(1f, -6f, 5f, 1f, 2.8f, 0.4f));
-        gasFace = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.3f, -6f, -4.8f, 8.6f, 6f, 0.6f));
-        lenses = build(ModelPartBuilder.create().uv(0, 0).cuboid(-3.4f, -5.2f, -5.2f, 2.6f, 2.2f, 0.5f).uv(0, 0).cuboid(0.8f, -5.2f, -5.2f, 2.6f, 2.2f, 0.5f));
-        filter = build(ModelPartBuilder.create().uv(0, 0).cuboid(-1.7f, -2.6f, -6.6f, 3.4f, 2.6f, 2f));
         devilFace = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.3f, -7f, -4.8f, 8.6f, 6.6f, 0.6f));
         horns = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -10f, -4.6f, 1.6f, 3f, 1.6f).uv(0, 0).cuboid(-5.2f, -11.6f, -4.6f, 1.1f, 1.8f, 1.1f)
                 .uv(0, 0).cuboid(3f, -10f, -4.6f, 1.6f, 3f, 1.6f).uv(0, 0).cuboid(4.1f, -11.6f, -4.6f, 1.1f, 1.8f, 1.1f));
         devilEyes = build(ModelPartBuilder.create().uv(0, 0).cuboid(-3f, -5f, -5.1f, 2f, 1f, 0.4f).uv(0, 0).cuboid(1f, -5f, -5.1f, 2f, 1f, 0.4f)
                 .uv(0, 0).cuboid(-2f, -2.4f, -5.1f, 4f, 0.8f, 0.4f));
-        ghostFace = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.3f, -7.4f, -4.8f, 8.6f, 7.4f, 0.6f));
-        ghostHoles = build(ModelPartBuilder.create().uv(0, 0).cuboid(-3f, -5.6f, -5.1f, 1.8f, 2.2f, 0.4f).uv(0, 0).cuboid(1.2f, -5.6f, -5.1f, 1.8f, 2.2f, 0.4f)
-                .uv(0, 0).cuboid(-1.1f, -2.9f, -5.1f, 2.2f, 2.2f, 0.4f));
-        visor = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4f, -5.6f, -5.1f, 8f, 2.2f, 0.4f));
-        visorFrame = build(ModelPartBuilder.create().uv(0, 0).cuboid(-4.6f, -6.1f, -4.9f, 9.2f, 0.5f, 0.5f).uv(0, 0).cuboid(-4.6f, -3.4f, -4.9f, 9.2f, 0.5f, 0.5f)
-                .uv(0, 0).cuboid(-4.8f, -5.4f, -4.7f, 0.4f, 1.6f, 9.2f).uv(0, 0).cuboid(4.4f, -5.4f, -4.7f, 0.4f, 1.6f, 9.2f));
     }
 
     /** Feathers leaving the root at growing angles; the longest ones are on top, like a real wing. */
@@ -158,20 +144,21 @@ public final class BikiCapFeature extends FeatureRenderer<AbstractClientPlayerEn
             draw(letter, "lime_concrete", matrices, vertices, light);
             matrices.pop();
         }
-        var self = net.minecraft.client.MinecraftClient.getInstance().player;
-        String mask = BikiModClient.config == null || self == null || !self.getUuid().equals(player.getUuid()) ? "" : BikiModClient.config.mask;
-        if (mask != null && !mask.isEmpty()) {
+        String mask = "";
+        if (BikiModClient.players != null) {
+            for (PlayerCache.Item item : BikiModClient.players.items(player.getUuid())) if (item.id().startsWith("bk-mask-")) mask = item.id();
+        }
+        if (!mask.isEmpty()) {
             matrices.push();
             getContextModel().head.rotate(matrices);
-            switch (mask) {
-                case "halo" -> draw(halo, "gold_block", matrices, vertices, light);
-                case "cat" -> { draw(ears, "black_wool", matrices, vertices, light); draw(earsInside, "pink_wool", matrices, vertices, light); }
-                case "ninja" -> { draw(cloth, "black_wool", matrices, vertices, light); draw(band, "red_wool", matrices, vertices, light); draw(knot, "red_wool", matrices, vertices, light); }
-                case "gas" -> { draw(gasFace, "gray_concrete", matrices, vertices, light); draw(lenses, "lime_stained_glass", matrices, vertices, light); draw(filter, "iron_block", matrices, vertices, light); }
-                case "devil" -> { draw(devilFace, "red_concrete", matrices, vertices, light); draw(horns, "blackstone", matrices, vertices, light); draw(devilEyes, "gold_block", matrices, vertices, light); }
-                case "ghost" -> { draw(ghostFace, "white_concrete", matrices, vertices, light); draw(ghostHoles, "black_concrete", matrices, vertices, light); }
-                case "neon" -> { draw(visor, "sea_lantern", matrices, vertices, light); draw(visorFrame, "black_concrete", matrices, vertices, light); }
-                default -> { }
+            if (mask.equals("bk-mask-ninja")) {
+                draw(cloth, "black_wool", matrices, vertices, light);
+                draw(band, "red_wool", matrices, vertices, light);
+                draw(knot, "red_wool", matrices, vertices, light);
+            } else if (mask.equals("bk-mask-devil")) {
+                draw(devilFace, "red_concrete", matrices, vertices, light);
+                draw(horns, "blackstone", matrices, vertices, light);
+                draw(devilEyes, "gold_block", matrices, vertices, light);
             }
             matrices.pop();
         }

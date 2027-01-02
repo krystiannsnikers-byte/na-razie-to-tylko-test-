@@ -153,6 +153,32 @@ sp = 'src/pages/Settings.tsx'
 edit(sp, "        <Toggle label={t('set.autoOpt')}", """        <Toggle label="Tryb słabego PC (4 chunki, okno 854×480, bez shaderów i ozdób)" checked={s.weakPc ?? (!!hw && (hw.ramMb <= 6200 || hw.cores <= 2 || hw.legacyGpu))} onChange={(weakPc) => update({ weakPc })} />
         <Toggle label={t('set.autoOpt')}""")
 
+# ---- two free mask cosmetics: kept by the launcher itself, because the website does not sell them
+a = 'electron/api.ts'
+edit(a, "// Emotes are not sold in the launcher.", """const MASKS = [
+  { id: 'bk-mask-ninja', name: 'Maska Ninja', description: 'Czarna chusta na twarz i czerwona opaska. Za darmo.', category: 'accessory', price: 0 },
+  { id: 'bk-mask-devil', name: 'Maska Diabła', description: 'Czerwona maska z rogami. Za darmo.', category: 'accessory', price: 0 },
+];
+const wornMask = () => String(getStore('mask') ?? '');
+const masks = () => MASKS.map((m) => shape(m, true, wornMask() === m.id));
+
+// Emotes are not sold in the launcher.""")
+edit(a, ".map((p) => shape(p, owned.has(p.id))), categories: [] };", ".map((p) => shape(p, owned.has(p.id))).concat(masks()), categories: [] };")
+edit(a, ".map((p) => shape(p, true, !!p.equipped)) };", ".map((p) => shape(p, true, !!p.equipped)).concat(masks()) };")
+edit(a, "export const equip = (productId: string, equipped: boolean) => call('POST', '/api/equip', { productId: String(productId), equipped: !!equipped });", """export async function equip(productId: string, equipped: boolean) {
+  const id = String(productId);
+  if (MASKS.some((m) => m.id === id)) { // one mask at a time
+    if (equipped) setStore('mask', id); else if (wornMask() === id) setStore('mask', '');
+  } else await call('POST', '/api/equip', { productId: id, equipped: !!equipped });
+  return inventory(); // the wardrobe shows the returned list
+}""")
+edit(a, "import { log } from './log';", "import { log } from './log';\nimport { getStore, setStore } from './storage';")
+
+# the 3D preview shows masks and auras too, and what you took off disappears
+edit('src/preview3d.ts', "['capes', 'wings', 'animations', 'hats', 'auras']", "['capes', 'wings', 'animations', 'hats', 'auras', 'accessories']")
+wd = 'src/pages/Wardrobe.tsx'
+edit(wd, "const order = ['capes', 'wings', 'hats', 'animations'];", "const order = ['capes', 'wings', 'hats', 'animations', 'auras', 'accessories'];\n    void applyCosmetic(v, 'none', '');")
+
 # ---- shop: owned things can be put on right there
 st = 'src/pages/Store.tsx'
 edit(st, "  const [open, setOpen] = useState<Product | null>(null);\n", """  const [open, setOpen] = useState<Product | null>(null);
@@ -194,7 +220,12 @@ regex(g, r"async function accountCosmetics\(\) \{.*?\n\}\n", """async function a
     return value;
   }, (e: any) => (String(e?.message).includes('unauthorized') ? none : last ?? none));
   // With a remembered answer the start waits 1.2 s at most; the very first time up to 4 s.
-  return Promise.race([fresh, new Promise<typeof none>((done) => setTimeout(() => done(last ?? none), last ? 1200 : 4000))]);
+  const answer = await Promise.race([fresh, new Promise<typeof none>((done) => setTimeout(() => done(last ?? none), last ? 1200 : 4000))]);
+  // The mask is chosen in the launcher itself, so it does not depend on the website's answer.
+  const mask = String(getStore('mask') ?? '');
+  const worn = (answer.worn as { id: string }[]).filter((w) => !w.id.startsWith('bk-mask-')) as unknown[];
+  if (mask) worn.push({ id: mask, category: 'accessories' });
+  return { ...answer, worn };
 }
 """)
 

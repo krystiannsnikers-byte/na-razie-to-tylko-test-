@@ -37,13 +37,17 @@ public final class PlayerCache {
     }
     public List<Item> items(UUID u) {
         List<Item> known = equipped.get(u);
-        if (known != null) return known;
-        // The server only knows your account nick. On other nicks you still see what the launcher says you wear.
         var player = MinecraftClient.getInstance().player;
         var config = BikiModClient.config;
-        if (player == null || config == null || config.worn == null || !player.getUuid().equals(u)) return List.of();
-        List<Item> mine = new ArrayList<>();
-        for (BikiConfig.Worn w : config.worn) if (w != null && w.id != null && w.category != null) mine.add(new Item(w.id, w.category, ""));
+        if (player == null || config == null || config.worn == null || !player.getUuid().equals(u)) return known == null ? List.of() : known;
+        // The server only links cosmetics to your account nick: on any other nick it answers with an empty
+        // list. Then what the launcher says you wear counts. Masks are only ever known to the launcher.
+        boolean server = known != null && !known.isEmpty();
+        List<Item> mine = new ArrayList<>(server ? known : List.of());
+        for (BikiConfig.Worn w : config.worn) {
+            if (w == null || w.id == null || w.category == null || server && !w.id.startsWith("bk-mask-")) continue;
+            mine.add(new Item(w.id, w.category, ""));
+        }
         return mine;
     }
     public Item first(UUID u, String category) { for (Item i : items(u)) if (i.category().equals(category)) return i; return null; }

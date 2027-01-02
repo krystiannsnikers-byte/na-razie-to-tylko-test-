@@ -53,6 +53,17 @@ async function bkDress(T,lib,v,id,keep){
   [[8.9,1.2,1.5,0x8b3dff],[8.6,.6,2.4,0xf7f1ff],[8,1,3.2,0x8b3dff],[6.8,.9,4.1,0x9a52ff],[5,.8,4.9,0x9a52ff],[3,.6,5.5,0xa764ff]].forEach(([w,h,y,c])=>bkBox(T,g,w,h,w,0,y,0,c));
   for(let i=0;i<3;i++){const c=bkBox(T,g,2.9,2.9,2.9,0,7,0,0xf7f1ff);c.rotation.set(i*.6,i*.9,i*.4);}
   spin=.45;
+ }else if(id==='bk-mask-ninja'){
+  const g=group(p.skin.head,0,0,0);
+  bkBox(T,g,9.2,3.8,.6,0,1.7,4.8,0x17171d);for(const x of [-4.6,4.6])bkBox(T,g,.4,3.2,8,x,1.7,.6,0x17171d);
+  bkBox(T,g,9.5,1.4,9.7,0,6.5,0,0xc8303b);bkBox(T,g,2,1.6,.8,0,6.5,-5.2,0xc8303b);bkBox(T,g,1,3.5,.4,-1.5,4.2,-5.2,0xc8303b);bkBox(T,g,1,2.8,.4,1.5,4.6,-5.2,0xc8303b);
+  spin=.45;
+ }else if(id==='bk-mask-devil'){
+  const g=group(p.skin.head,0,0,0);
+  bkBox(T,g,8.6,6.6,.6,0,3.7,4.8,0xb0252e);
+  for(const side of [-1,1]){bkBox(T,g,1.6,3,1.6,side*3.8,8.5,3.8,0x2a2328);bkBox(T,g,1.1,1.8,1.1,side*4.65,10.7,4.05,0x2a2328);bkBox(T,g,2,1,.4,side*2,4.5,5.2,0xffd34d,true);}
+  bkBox(T,g,4,.8,.4,0,2,5.2,0xffd34d,true);
+  spin=.45;
  }else if(id.startsWith('bk-wings-')){
   const shadow=id==='bk-wings-shadow', wings=[];
   const layers=shadow?[[7,7,18,-46,12,2.6,0,0x1d1230,false],[6,5,13,-36,13,2.2,.5,0x4b2a86,false],[4,4,9,-30,15,3,1,0x7d3fd6,false]]
